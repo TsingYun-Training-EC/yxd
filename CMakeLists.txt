@@ -61,7 +61,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 # 5. 添加 User 文件夹下的头文件搜索路径
 # 注意：每增加一个存放 .h 的子文件夹，建议都在这里加上
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-        "User/App"
+        "User"
+        "User/App/Tasks"
         "User/Algorithms/PID"
         "User/Algorithms/Math"
         "User/Components/CANBus"

@@ -599,6 +599,7 @@ public:
 
     bool NormalOnline() const;
     bool TransmissionOnline() const;
+    bool Online() const;
 
     bool Normal_Online() const;
     bool Transmission_Online() const;

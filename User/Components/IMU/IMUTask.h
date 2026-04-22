@@ -22,7 +22,8 @@ void IMU_CRC16_Update(uint16_t *current_crc, const uint8_t *src, uint32_t length
  * @brief HI91 原始数据帧
  * @note 按照模块输出协议定义，整帧固定长度 82 字节
  */
-typedef __packed struct
+#pragma pack(push, 1)
+typedef struct
 {
     uint8_t frame_header_1;   // 0x5A
     uint8_t frame_header_2;   // 0xA5
@@ -56,6 +57,7 @@ typedef __packed struct
     float quat_Y;
     float quat_Z;
 } IMU_HI91_t;
+#pragma pack(pop)
 
 #define IMU_RX_LEN 82U
 

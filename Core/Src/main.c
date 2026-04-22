@@ -26,9 +26,9 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-#include "IMUTask.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "User_main.h"
 
 /* USER CODE END Includes */
 
@@ -116,10 +116,10 @@ int main(void)
   /* Init scheduler */
   osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */
   MX_FREERTOS_Init();
+  User_Main();
 
   /* Start scheduler */
   osKernelStart();
-  IMU::imu.Init(&IMU_UART);
   /* We should never get here as control is now taken by the scheduler */
 
   /* Infinite loop */

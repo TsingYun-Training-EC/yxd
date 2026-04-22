@@ -563,6 +563,19 @@ bool Judge::TransmissionOnline() const
 #endif
 }
 
+bool Judge::Online() const
+{
+#if defined(ENABLE_JUDGE_NORMAL) && defined(ENABLE_JUDGE_TRANSMISSION)
+    return NormalOnline() || TransmissionOnline();
+#elif defined(ENABLE_JUDGE_NORMAL)
+    return NormalOnline();
+#elif defined(ENABLE_JUDGE_TRANSMISSION)
+    return TransmissionOnline();
+#else
+    return false;
+#endif
+}
+
 bool Judge::Normal_Online() const
 {
     return NormalOnline();
