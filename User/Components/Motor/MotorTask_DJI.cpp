@@ -50,7 +50,7 @@
  * - torqueConst：
  * 经验缩放系数，单位近似为 N·m / raw_current_lsb。
  *
- * @section reduction 减速前后语义说明 
+ * @section reduction 减速前后语义说明
  * - 为了保证串级 PID 控制器量纲统一，所有暴露给上层应用的角度和速度数据，
  * 均已通过 reductionRate 换算为**减速后的物理输出轴侧**数据。
  * - 对于 3508 / 2006：内部已除以对应减速比。
@@ -62,14 +62,14 @@
 
 namespace
 {
-/**
- * @brief DJI 编码器每个 tick 对应的机械角度
- * @details
- * 单圈编码器一圈为 8192 tick，因此：
- * 1 tick = 360 / 8192 deg
- */
-constexpr float kDjiAngleScaleDeg = 360.0f / 8192.0f;
-} // namespace
+    /**
+     * @brief DJI 编码器每个 tick 对应的机械角度
+     * @details
+     * 单圈编码器一圈为 8192 tick，因此：
+     * 1 tick = 360 / 8192 deg
+     */
+    constexpr float kDjiAngleScaleDeg = 360.0f / 8192.0f;
+}  // namespace
 
 Motor_DJI::Motor_DJI()
 {
@@ -99,10 +99,7 @@ Motor_DJI::Motor_DJI()
     SyncLegacyFields();
 }
 
-void Motor_DJI::Init(MotorType_e _type,
-                     uint16_t _CAN_ID,
-                     float s_kp, float s_ki, float s_kd,
-                     float a_kp, float a_ki, float a_kd)
+void Motor_DJI::Init(MotorType_e _type, uint16_t _CAN_ID, float s_kp, float s_ki, float s_kd, float a_kp, float a_ki, float a_kd)
 {
     type = _type;
     CAN_ID = _CAN_ID;
@@ -114,23 +111,23 @@ void Motor_DJI::Init(MotorType_e _type,
 
     switch (type)
     {
-    case DJI_3508:
-        current_limit = 16000.0f;
-        max_speed_rpm = 5000.0f;
-        break;
+        case DJI_3508:
+            current_limit = 16000.0f;
+            max_speed_rpm = 5000.0f;
+            break;
 
-    case DJI_2006:
-        current_limit = 9500.0f;
-        max_speed_rpm = 5000.0f;
-        break;
+        case DJI_2006:
+            current_limit = 9500.0f;
+            max_speed_rpm = 5000.0f;
+            break;
 
-    case DJI_6020:
-        current_limit = 24000.0f;
-        max_speed_rpm = 300.0f;
-        break;
+        case DJI_6020:
+            current_limit = 24000.0f;
+            max_speed_rpm = 300.0f;
+            break;
 
-    default:
-        break;
+        default:
+            break;
     }
 
     /* 速度环：
@@ -165,11 +162,11 @@ void Motor_DJI::EnablePositionLoop(uint8_t enable)
 {
     if (enable != 0U)
     {
-        if (enableAngleloop == 0U) 
+        if (enableAngleloop == 0U)
         {
             // 防抽搐逻辑：开启位置环瞬间，将目标位置与当前实际位置对齐
             target.target_angle = feedback.angle_deg;
-            anglePid.Set_Integral_Error(0.0f); 
+            anglePid.Set_Integral_Error(0.0f);
         }
         enableAngleloop = 1U;
     }
@@ -188,27 +185,27 @@ void Motor_DJI::LoadMotorTypeDefaults()
 {
     switch (type)
     {
-    case DJI_3508:
-        /* 3508 精确物理减速比 */
-        reductionRate = 3591.0f / 187.0f;
-        /* 经验缩放系数：raw_current -> 估算扭矩 N·m */
-        torqueConst = 0.00036621f;
-        break;
+        case DJI_3508:
+            /* 3508 精确物理减速比 */
+            reductionRate = 3591.0f / 187.0f;
+            /* 经验缩放系数：raw_current -> 估算扭矩 N·m */
+            torqueConst = 0.00036621f;
+            break;
 
-    case DJI_2006:
-        reductionRate = 36.0f;
-        torqueConst = 0.00010986f;
-        break;
+        case DJI_2006:
+            reductionRate = 36.0f;
+            torqueConst = 0.00010986f;
+            break;
 
-    case DJI_6020:
-        reductionRate = 1.0f;
-        torqueConst = 0.0f;
-        break;
+        case DJI_6020:
+            reductionRate = 1.0f;
+            torqueConst = 0.0f;
+            break;
 
-    default:
-        reductionRate = 1.0f;
-        torqueConst = 0.0f;
-        break;
+        default:
+            reductionRate = 1.0f;
+            torqueConst = 0.0f;
+            break;
     }
 }
 
@@ -269,7 +266,7 @@ void Motor_DJI::CheckProtection()
     }
 }
 
-void Motor_DJI::RxFromCAN(uint8_t *data)
+void Motor_DJI::RxFromCAN(uint8_t* data)
 {
     const uint8_t was_offline = (everRx == 0);
 
@@ -293,7 +290,7 @@ void Motor_DJI::RxFromCAN(uint8_t *data)
 
     /* 必须除以减速比，统一换算为物理侧输出轴速度，才能和位置环输出对齐 */
     feedback.speed_rpm = static_cast<float>(feedback.raw_speed) / reductionRate;
-    
+
     feedback.torque_current = static_cast<float>(feedback.raw_current) * torqueConst;
 
     SyncLegacyFields();
@@ -326,16 +323,14 @@ void Motor_DJI::Handle()
     SyncLegacyFields();
 }
 
-void Motor_DJI::PackData(uint8_t *data)
+void Motor_DJI::PackData(uint8_t* data)
 {
     if ((CAN_ID < 1U) || (CAN_ID > 8U))
     {
         return;
     }
 
-    const uint8_t index = (CAN_ID <= 4U)
-                              ? static_cast<uint8_t>((CAN_ID - 1U) * 2U)
-                              : static_cast<uint8_t>((CAN_ID - 5U) * 2U);
+    const uint8_t index = (CAN_ID <= 4U) ? static_cast<uint8_t>((CAN_ID - 1U) * 2U) : static_cast<uint8_t>((CAN_ID - 5U) * 2U);
 
     data[index] = static_cast<uint8_t>(intensity >> 8);
     data[index + 1U] = static_cast<uint8_t>(intensity);

@@ -9,10 +9,11 @@
 #include <string.h>
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-void IMU_CRC16_Update(uint16_t *current_crc, const uint8_t *src, uint32_t length_in_bytes);
+    void IMU_CRC16_Update(uint16_t* current_crc, const uint8_t* src, uint32_t length_in_bytes);
 
 #ifdef __cplusplus
 }
@@ -30,7 +31,7 @@ typedef struct
     uint16_t payload_length;  // 76
     uint16_t crc16;
 
-    uint8_t tag;              // 0x91
+    uint8_t tag;  // 0x91
     uint16_t main_status;
     int8_t temperature;
     float air_pressure;
@@ -119,7 +120,7 @@ public:
      * @brief 初始化 IMU 组件
      * @param uart 绑定的 UART 句柄
      */
-    void Init(UART_HandleTypeDef *uart);
+    void Init(UART_HandleTypeDef* uart);
 
     /**
      * @brief 启动一次 DMA 接收
@@ -159,20 +160,20 @@ public:
     /**
      * @brief 获取处理后的数据结构
      */
-    const imu_t &GetData() const;
+    const imu_t& GetData() const;
 
     /**
      * @brief 获取某个数据成员指针
      */
-    const float *GetpData(ImuDataName_e data_name) const;
+    const float* GetpData(ImuDataName_e data_name) const;
 
 private:
-    bool ProcessFrame(const uint8_t *data);
+    bool ProcessFrame(const uint8_t* data);
     void ProcessData();
     void RestartReceive();
 
 private:
-    UART_HandleTypeDef *uart_handle;
+    UART_HandleTypeDef* uart_handle;
 
     uint8_t rx_data[IMU_RX_LEN];
     uint8_t rx_data_copy[IMU_RX_LEN];
@@ -189,4 +190,4 @@ public:
     static IMU imu;
 };
 
-#endif // IMU_TASK_H
+#endif  // IMU_TASK_H

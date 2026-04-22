@@ -13,28 +13,27 @@ namespace
     constexpr float kImuHeader2 = 0xA5;
     constexpr float kImuTag = 0x91U;
     constexpr float kImuPayloadLength = 76U;
-}//namespace
+}  // namespace
 
 IMU IMU::imu;
 
 IMU::IMU()
 {
     uart_handle = nullptr;
-    
-    memset(rx_data,0,sizeof(rx_data));
-    memset(rx_data_copy,0,sizeof(rx_data_copy));
+
+    memset(rx_data, 0, sizeof(rx_data));
+    memset(rx_data_copy, 0, sizeof(rx_data_copy));
 
     rx_available = false;
     last_rx_tick = 0U;
-    last_reset_tick =0U;
+    last_reset_tick = 0U;
     online_flag = false;
 
-    memset(&Data,0,sizeof(Data));
-    memset(&ProcessedData,0,sizeof(ProcessedData));
-
+    memset(&Data, 0, sizeof(Data));
+    memset(&ProcessedData, 0, sizeof(ProcessedData));
 }
 
-void IMU::Init(UART_HandleTypeDef *uart)
+void IMU::Init(UART_HandleTypeDef* uart)
 {
     uart_handle = uart;
 
@@ -44,7 +43,7 @@ void IMU::Init(UART_HandleTypeDef *uart)
     online_flag = false;
 
     memset(&Data, 0, sizeof(Data));
-    memset(&ProcessedData,0,sizeof(ProcessedData));
+    memset(&ProcessedData, 0, sizeof(ProcessedData));
     memset(rx_data, 0, sizeof(rx_data));
     memset(rx_data_copy, 0, sizeof(rx_data_copy));
     StartReceive();
@@ -74,7 +73,7 @@ void IMU::RestartReceive()
 
     (void)HAL_UART_AbortReceive(uart_handle);
 
-    SCB_CleanDCache_by_Addr((uint32_t *)rx_data, IMU_RX_LEN);
+    SCB_CleanDCache_by_Addr((uint32_t*)rx_data, IMU_RX_LEN);
 
     if (HAL_UART_Receive_DMA(uart_handle, rx_data, IMU_RX_LEN) != HAL_OK)
     {
@@ -82,10 +81,9 @@ void IMU::RestartReceive()
     }
 }
 
-
 void IMU::UartRxCpltCallback()
 {
-    SCB_InvalidateDCache_by_Addr((uint32_t *)rx_data,IMU_RX_LEN);
+    SCB_InvalidateDCache_by_Addr((uint32_t*)rx_data, IMU_RX_LEN);
     memcpy(rx_data_copy, rx_data, sizeof(rx_data));
 
     rx_available = true;
@@ -118,16 +116,14 @@ void IMU::Service(uint32_t now_ms)
     }
 }
 
-
-bool IMU::ProcessFrame(const uint8_t *data)
+bool IMU::ProcessFrame(const uint8_t* data)
 {
-    if(data == nullptr)
+    if (data == nullptr)
     {
         return false;
     }
 
-    const IMU_HI91_t*frame = (const IMU_HI91_t*)data;
-
+    const IMU_HI91_t* frame = (const IMU_HI91_t*)data;
 
     const bool header_ok =
         (frame->frame_header_1 == kImuHeader1) &&
@@ -183,33 +179,45 @@ bool IMU::Online() const
     return online_flag;
 }
 
-const imu_t &IMU::GetData() const
+const imu_t& IMU::GetData() const
 {
     return ProcessedData;
 }
 
-const float *IMU::GetpData(ImuDataName_e data_name) const
+const float* IMU::GetpData(ImuDataName_e data_name) const
 {
     switch (data_name)
     {
-    case IMU_DATA_WX: return &ProcessedData.wx;
-    case IMU_DATA_WY: return &ProcessedData.wy;
-    case IMU_DATA_WZ: return &ProcessedData.wz;
-    case IMU_DATA_ROL: return &ProcessedData.rol;
-    case IMU_DATA_PIT: return &ProcessedData.pit;
-    case IMU_DATA_YAW: return &ProcessedData.yaw;
-    case IMU_DATA_NEGATIVE_WX: return &ProcessedData.negative_wx;
-    case IMU_DATA_NEGATIVE_WY: return &ProcessedData.negative_wy;
-    case IMU_DATA_NEGATIVE_WZ: return &ProcessedData.negative_wz;
-    case IMU_DATA_NEGATIVE_ROL: return &ProcessedData.negative_rol;
-    case IMU_DATA_NEGATIVE_PIT: return &ProcessedData.negative_pit;
-    case IMU_DATA_NEGATIVE_YAW: return &ProcessedData.negative_yaw;
-    default: return nullptr;
+        case IMU_DATA_WX:
+            return &ProcessedData.wx;
+        case IMU_DATA_WY:
+            return &ProcessedData.wy;
+        case IMU_DATA_WZ:
+            return &ProcessedData.wz;
+        case IMU_DATA_ROL:
+            return &ProcessedData.rol;
+        case IMU_DATA_PIT:
+            return &ProcessedData.pit;
+        case IMU_DATA_YAW:
+            return &ProcessedData.yaw;
+        case IMU_DATA_NEGATIVE_WX:
+            return &ProcessedData.negative_wx;
+        case IMU_DATA_NEGATIVE_WY:
+            return &ProcessedData.negative_wy;
+        case IMU_DATA_NEGATIVE_WZ:
+            return &ProcessedData.negative_wz;
+        case IMU_DATA_NEGATIVE_ROL:
+            return &ProcessedData.negative_rol;
+        case IMU_DATA_NEGATIVE_PIT:
+            return &ProcessedData.negative_pit;
+        case IMU_DATA_NEGATIVE_YAW:
+            return &ProcessedData.negative_yaw;
+        default:
+            return nullptr;
     }
 }
 
-
-void IMU_CRC16_Update(uint16_t *current_crc, const uint8_t *src, uint32_t length_in_bytes)
+void IMU_CRC16_Update(uint16_t* current_crc, const uint8_t* src, uint32_t length_in_bytes)
 {
     uint32_t crc = *current_crc;
 

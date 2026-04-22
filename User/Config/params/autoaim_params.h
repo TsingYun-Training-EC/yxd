@@ -10,5 +10,5 @@
 
 /* =========================== 自瞄补偿参数 ============================ */
 
-#define AUTOAIM_PITCH_COMP_K           (-1.5f)  /* Pitch 自瞄旋转补偿系数 */
-#define AUTOAIM_YAW_COMP_K             (-10.0f) /* Yaw 自瞄旋转补偿系数 */
+#define AUTOAIM_PITCH_COMP_K (-1.5f) /* Pitch 自瞄旋转补偿系数 */
+#define AUTOAIM_YAW_COMP_K (-10.0f)  /* Yaw 自瞄旋转补偿系数 */

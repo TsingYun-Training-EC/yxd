@@ -117,7 +117,7 @@ public:
      * @brief 初始化 Remote 组件
      * @param uart 绑定的 UART 句柄
      */
-    void Init(UART_HandleTypeDef *uart);
+    void Init(UART_HandleTypeDef* uart);
 
     /**
      * @brief 启动一次串口接收
@@ -169,34 +169,40 @@ public:
     /**
      * @brief 获取当前解析后的数据
      */
-    bool Data_Available() const { return DataAvailable(); }
+    bool Data_Available() const
+    {
+        return DataAvailable();
+    }
 
     /**
      * @brief 获取处理后的遥控器数据
      * @return 数据指针，不做空判断
      */
-    const RemoteData_t *GetData() const;
+    const RemoteData_t* GetData() const;
 
     /**
      * @brief 使能或关闭位置环
      */
-    const RemoteData_t *Get_Data() const { return GetData(); }
+    const RemoteData_t* Get_Data() const
+    {
+        return GetData();
+    }
 
     /**
      * @brief 打包为双板通信格式
      * @param buf 输出缓冲区，至少 12 字节
      */
-    void PackTransferData(uint8_t *buf);
+    void PackTransferData(uint8_t* buf);
 
     /**
      * @brief 从双板通信格式还原遥控器数据
      * @param buf 输入缓冲区，至少 12 字节
      */
-    void UnpackTransferData(uint8_t *buf);
+    void UnpackTransferData(uint8_t* buf);
 
 private:
     void RestartReceive();
-    bool ProcessFrame(const uint8_t *buf);
+    bool ProcessFrame(const uint8_t* buf);
     void ProcessRemoteData();
 
     float ParseJoystickValue(int16_t raw_data);
@@ -204,7 +210,7 @@ private:
     TripleSwitch_e ParseTripleSwitchValue(int16_t raw_data);
 
 private:
-    UART_HandleTypeDef *uart_handle;
+    UART_HandleTypeDef* uart_handle;
 
     uint8_t rc_data[REMOTE_RX_LEN];
     uint8_t rc_data_copy[REMOTE_RX_LEN];
@@ -225,4 +231,4 @@ public:
     static Remote remote;
 };
 
-#endif // REMOTE_TASK_H
+#endif  // REMOTE_TASK_H

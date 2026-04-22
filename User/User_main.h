@@ -1,10 +1,11 @@
 #pragma once
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-void User_Main(void);
+    void User_Main(void);
 
 #ifdef __cplusplus
 }

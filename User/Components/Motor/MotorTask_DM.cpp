@@ -19,10 +19,10 @@
 
 namespace
 {
-constexpr float kRadToDeg = 57.2957795f;
-constexpr float kDegToRad = 0.0174532925f;
-constexpr float kDmMaxTemperature = 85.0f;
-} // namespace
+    constexpr float kRadToDeg = 57.2957795f;
+    constexpr float kDegToRad = 0.0174532925f;
+    constexpr float kDmMaxTemperature = 85.0f;
+}  // namespace
 
 Motor_DM::Motor_DM()
 {
@@ -60,9 +60,7 @@ Motor_DM::Motor_DM()
     SyncLegacyFields();
 }
 
-void Motor_DM::Init(DM_Motor_Mode _mode,
-                    uint16_t _master_id,
-                    uint16_t _can_id)
+void Motor_DM::Init(DM_Motor_Mode _mode, uint16_t _master_id, uint16_t _can_id)
 {
     mode = _mode;
     MasterID = _master_id;
@@ -182,31 +180,31 @@ void Motor_DM::Handle()
      */
     switch (mode)
     {
-    case DM_Motor_MIT:
-        BuildMitFrame();
-        break;
+        case DM_Motor_MIT:
+            BuildMitFrame();
+            break;
 
-    case DM_Motor_POS:
-        BuildPosFrame();
-        break;
+        case DM_Motor_POS:
+            BuildPosFrame();
+            break;
 
-    case DM_Motor_SPD:
-        BuildSpdFrame();
-        break;
+        case DM_Motor_SPD:
+            BuildSpdFrame();
+            break;
 
-    case DM_Motor_FPV:
-        BuildFpvFrame();
-        break;
+        case DM_Motor_FPV:
+            BuildFpvFrame();
+            break;
 
-    default:
-        BuildMitFrame();
-        break;
+        default:
+            BuildMitFrame();
+            break;
     }
 
     SyncLegacyFields();
 }
 
-void Motor_DM::RxFromCAN(uint8_t *data)
+void Motor_DM::RxFromCAN(uint8_t* data)
 {
     if (data == nullptr)
     {
@@ -252,7 +250,7 @@ void Motor_DM::RxFromCAN(uint8_t *data)
     SyncLegacyFields();
 }
 
-void Motor_DM::PackData(uint8_t *data)
+void Motor_DM::PackData(uint8_t* data)
 {
     if (data == nullptr)
     {
@@ -315,7 +313,7 @@ void Motor_DM::CmdWriteParam(DM_ParamId rid, uint32_t value)
     BuildConfigFrame(0x55U, static_cast<uint8_t>(rid), data_union.bytes);
 }
 
-void Motor_DM::ClearTxFrame(uint8_t *data)
+void Motor_DM::ClearTxFrame(uint8_t* data)
 {
     if (data == nullptr)
     {
@@ -363,26 +361,26 @@ void Motor_DM::UpdateTxIdForMode()
 {
     switch (mode)
     {
-    case DM_Motor_POS:
-        CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_POS_MODE);
-        tx_len = 8U;
-        break;
+        case DM_Motor_POS:
+            CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_POS_MODE);
+            tx_len = 8U;
+            break;
 
-    case DM_Motor_SPD:
-        CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_SPD_MODE);
-        tx_len = 4U;
-        break;
+        case DM_Motor_SPD:
+            CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_SPD_MODE);
+            tx_len = 4U;
+            break;
 
-    case DM_Motor_FPV:
-        CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_FPV_MODE);
-        tx_len = 8U;
-        break;
+        case DM_Motor_FPV:
+            CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_FPV_MODE);
+            tx_len = 8U;
+            break;
 
-    case DM_Motor_MIT:
-    default:
-        CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_MIT_MODE);
-        tx_len = 8U;
-        break;
+        case DM_Motor_MIT:
+        default:
+            CAN_ID_Tx = static_cast<uint16_t>(CAN_ID + DM_MIT_MODE);
+            tx_len = 8U;
+            break;
     }
 }
 
@@ -398,26 +396,11 @@ void Motor_DM::BuildMitFrame()
      * D5-D6: kd[11:0]
      * D6-D7: t_ff[11:0]
      */
-    const uint16_t pos_tmp = static_cast<uint16_t>(FloatToUint(target.target_angle * kDegToRad,
-                                                               -limits.p_max,
-                                                               limits.p_max,
-                                                               16));
-    const uint16_t vel_tmp = static_cast<uint16_t>(FloatToUint(target.target_speed,
-                                                               -limits.v_max,
-                                                               limits.v_max,
-                                                               12));
-    const uint16_t kp_tmp = static_cast<uint16_t>(FloatToUint(mit_kp,
-                                                              limits.kp_min,
-                                                              limits.kp_max,
-                                                              12));
-    const uint16_t kd_tmp = static_cast<uint16_t>(FloatToUint(mit_kd,
-                                                              limits.kd_min,
-                                                              limits.kd_max,
-                                                              12));
-    const uint16_t tor_tmp = static_cast<uint16_t>(FloatToUint(target.target_torque + mit_torque_ff,
-                                                               -limits.t_max,
-                                                               limits.t_max,
-                                                               12));
+    const uint16_t pos_tmp = static_cast<uint16_t>(FloatToUint(target.target_angle * kDegToRad, -limits.p_max, limits.p_max, 16));
+    const uint16_t vel_tmp = static_cast<uint16_t>(FloatToUint(target.target_speed, -limits.v_max, limits.v_max, 12));
+    const uint16_t kp_tmp = static_cast<uint16_t>(FloatToUint(mit_kp, limits.kp_min, limits.kp_max, 12));
+    const uint16_t kd_tmp = static_cast<uint16_t>(FloatToUint(mit_kd, limits.kd_min, limits.kd_max, 12));
+    const uint16_t tor_tmp = static_cast<uint16_t>(FloatToUint(target.target_torque + mit_torque_ff, -limits.t_max, limits.t_max, 12));
 
     tx_data[0] = static_cast<uint8_t>(pos_tmp >> 8);
     tx_data[1] = static_cast<uint8_t>(pos_tmp);
@@ -499,7 +482,7 @@ void Motor_DM::BuildCommandFrame(uint8_t last_byte)
     tx_data[7] = last_byte;
 }
 
-void Motor_DM::BuildConfigFrame(uint8_t cmd, uint8_t rid, const uint8_t *payload)
+void Motor_DM::BuildConfigFrame(uint8_t cmd, uint8_t rid, const uint8_t* payload)
 {
     /*
      * 参数读写帧统一发到 0x7FF：

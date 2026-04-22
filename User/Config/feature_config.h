@@ -32,9 +32,9 @@
 #error "ENABLE_JUDGE_NORMAL and ENABLE_JUDGE_TRANSMISSION cannot be enabled at the same time."
 #endif
 
-#define ENABLE_HEAT_PROTECT      1
-#define ENABLE_POWER_LIMITATION  1
-#define ENABLE_WATCHDOG          1
+#define ENABLE_HEAT_PROTECT 1
+#define ENABLE_POWER_LIMITATION 1
+#define ENABLE_WATCHDOG 1
 
 #define ENABLE_SERIALPLOT
 #define SERIALPLOT_ENABLE

@@ -158,23 +158,23 @@ typedef enum
  */
 typedef enum
 {
-    DM_RID_UV_VALUE  = 0x00, /**< 低压保护值。 */
-    DM_RID_KT_VALUE  = 0x01, /**< 扭矩系数。 */
-    DM_RID_OT_VALUE  = 0x02, /**< 过温保护值。 */
-    DM_RID_OC_VALUE  = 0x03, /**< 过流保护值。 */
-    DM_RID_ACC       = 0x04, /**< 加速度。 */
-    DM_RID_DEC       = 0x05, /**< 减速度。 */
-    DM_RID_MAX_SPD   = 0x06, /**< 最大速度。 */
-    DM_RID_MST_ID    = 0x07, /**< 反馈 ID。 */
-    DM_RID_ESC_ID    = 0x08, /**< 接收 ID。 */
-    DM_RID_TIMEOUT   = 0x09, /**< 通讯超时时间。 */
+    DM_RID_UV_VALUE = 0x00,  /**< 低压保护值。 */
+    DM_RID_KT_VALUE = 0x01,  /**< 扭矩系数。 */
+    DM_RID_OT_VALUE = 0x02,  /**< 过温保护值。 */
+    DM_RID_OC_VALUE = 0x03,  /**< 过流保护值。 */
+    DM_RID_ACC = 0x04,       /**< 加速度。 */
+    DM_RID_DEC = 0x05,       /**< 减速度。 */
+    DM_RID_MAX_SPD = 0x06,   /**< 最大速度。 */
+    DM_RID_MST_ID = 0x07,    /**< 反馈 ID。 */
+    DM_RID_ESC_ID = 0x08,    /**< 接收 ID。 */
+    DM_RID_TIMEOUT = 0x09,   /**< 通讯超时时间。 */
     DM_RID_CTRL_MODE = 0x0A, /**< 控制模式。 */
-    DM_RID_PMAX      = 0x15, /**< MIT 位置映射范围。 */
-    DM_RID_VMAX      = 0x16, /**< MIT 速度映射范围。 */
-    DM_RID_TMAX      = 0x17, /**< MIT 扭矩映射范围。 */
-    DM_RID_CAN_BR    = 0x23, /**< CAN 波特率代码。 */
-    DM_RID_P_M       = 0x50, /**< 电机当前位置。 */
-    DM_RID_XOUT      = 0x51, /**< 输出轴位置。 */
+    DM_RID_PMAX = 0x15,      /**< MIT 位置映射范围。 */
+    DM_RID_VMAX = 0x16,      /**< MIT 速度映射范围。 */
+    DM_RID_TMAX = 0x17,      /**< MIT 扭矩映射范围。 */
+    DM_RID_CAN_BR = 0x23,    /**< CAN 波特率代码。 */
+    DM_RID_P_M = 0x50,       /**< 电机当前位置。 */
+    DM_RID_XOUT = 0x51,      /**< 输出轴位置。 */
 } DM_ParamId;
 
 /**
@@ -212,10 +212,10 @@ typedef struct
  */
 typedef struct
 {
-    uint8_t motor_id;    /**< 反馈帧中的电机 ID 低位字段。 */
-    float angle_deg;     /**< 输出轴角度，单位 deg。 */
-    float speed_rad_s;   /**< 输出轴速度，单位 rad/s。 */
-    float torque_nm;     /**< 输出轴扭矩，单位 Nm。 */
+    uint8_t motor_id;  /**< 反馈帧中的电机 ID 低位字段。 */
+    float angle_deg;   /**< 输出轴角度，单位 deg。 */
+    float speed_rad_s; /**< 输出轴速度，单位 rad/s。 */
+    float torque_nm;   /**< 输出轴扭矩，单位 Nm。 */
 } MotorDmFeedback_t;
 
 /**
@@ -273,9 +273,7 @@ public:
      * 这是最基础的初始化接口。
      * 如果你只是想用位置模式 / 速度模式，通常这个接口就够了。
      */
-    void Init(DM_Motor_Mode _mode,
-              uint16_t _master_id,
-              uint16_t _can_id);
+    void Init(DM_Motor_Mode _mode, uint16_t _master_id, uint16_t _can_id);
 
     /**
      * @brief 兼容老框架风格的初始化接口。
@@ -289,12 +287,7 @@ public:
      *
      * @note
      */
-    void InitDM(DM_Motor_Mode _mode,
-                uint16_t _master_id,
-                uint16_t _can_id,
-                float mit_kp_init,
-                float mit_kd_init,
-                float mit_torque_init)
+    void InitDM(DM_Motor_Mode _mode, uint16_t _master_id, uint16_t _can_id, float mit_kp_init, float mit_kd_init, float mit_torque_init)
     {
         Init(_mode, _master_id, _can_id);
         SetMitControl(mit_kp_init, mit_kd_init, mit_torque_init);
@@ -347,7 +340,10 @@ public:
      *
      * @param enable true 使能，false 关闭。
      */
-    void EnablePositionControl(bool enable) { EnablePositionLoop(enable ? 1U : 0U); }
+    void EnablePositionControl(bool enable)
+    {
+        EnablePositionLoop(enable ? 1U : 0U);
+    }
 
     /**
      * @brief 清零当前输出目标。
@@ -386,14 +382,14 @@ public:
      * - `realAngle / realSpeed / realTorque`
      * - 在线状态相关计数
      */
-    void RxFromCAN(uint8_t *data);
+    void RxFromCAN(uint8_t* data);
 
     /**
      * @brief 拷贝当前待发送帧到外部缓冲区。
      *
      * @param data 外部发送缓冲区，长度至少 8 字节。
      */
-    void PackData(uint8_t *data);
+    void PackData(uint8_t* data);
 
     /**
      * @brief 生成使能命令。
@@ -449,29 +445,41 @@ public:
     /**
      * @brief 使能。
      */
-    void Cmd_Enable() { CmdEnable(); }
+    void Cmd_Enable()
+    {
+        CmdEnable();
+    }
 
     /**
      * @brief 失能。
      */
-    void Cmd_Disable() { CmdDisable(); }
+    void Cmd_Disable()
+    {
+        CmdDisable();
+    }
 
     /**
      * @brief 保存零点。
      */
-    void Cmd_SaveZero() { CmdSaveZero(); }
+    void Cmd_SaveZero()
+    {
+        CmdSaveZero();
+    }
 
     /**
      * @brief 清错。
      */
-    void Cmd_ClearErr() { CmdClearError(); }
+    void Cmd_ClearErr()
+    {
+        CmdClearError();
+    }
 
     /**
      * @brief 清空一个发送缓冲区。
      *
      * @param data 8 字节缓冲区。
      */
-    static void ClearTxFrame(uint8_t *data);
+    static void ClearTxFrame(uint8_t* data);
 
 public:
     DM_Motor_Mode mode; /**< 当前模式。 */
@@ -489,9 +497,9 @@ public:
     float realSpeed;    /**< 实际速度，单位 rad/s。 */
     float realTorque;   /**< 实际扭矩，单位 Nm。 */
 
-    float mit_kp;         /**< MIT 模式 Kp。 */
-    float mit_kd;         /**< MIT 模式 Kd。 */
-    float mit_torque_ff;  /**< MIT 模式扭矩前馈。 */
+    float mit_kp;        /**< MIT 模式 Kp。 */
+    float mit_kd;        /**< MIT 模式 Kd。 */
+    float mit_torque_ff; /**< MIT 模式扭矩前馈。 */
 
     uint32_t rx_timeout_cnt; /**< 接收超时计数。 */
     uint8_t is_safety_stop;  /**< 保护停止标志。 */
@@ -562,7 +570,7 @@ private:
     /**
      * @brief 生成 0x33 / 0x55 这类配置读写帧。
      */
-    void BuildConfigFrame(uint8_t cmd, uint8_t rid, const uint8_t *payload);
+    void BuildConfigFrame(uint8_t cmd, uint8_t rid, const uint8_t* payload);
 
     /**
      * @brief 同步兼容字段到结构化字段。
@@ -580,4 +588,4 @@ private:
     void CheckProtection();
 };
 
-#endif // MOTOR_TASK_DM_H
+#endif  // MOTOR_TASK_DM_H

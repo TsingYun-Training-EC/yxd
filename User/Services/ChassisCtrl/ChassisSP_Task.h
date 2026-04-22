@@ -12,7 +12,7 @@ typedef enum
     CHASSIS_MODE_FOLLOW,
     CHASSIS_MODE_SPIN,
     CHASSIS_MODE_DEBUG,
-}Chassis_Mode_e;
+} Chassis_Mode_e;
 
 class Chassis_SP
 {
@@ -29,11 +29,14 @@ public:
     void SetTargetRotateVelocity(float wz);
     void Stop();
 
-    Chassis_Mode_e GetMode() const{return mode_;};
+    Chassis_Mode_e GetMode() const
+    {
+        return mode_;
+    };
 
 private:
-    static void MotorRxCallback(void*device,const CAN_Frame_t*frame);
-    static void MotorOfflineCallback(void *device);
+    static void MotorRxCallback(void* device, const CAN_Frame_t* frame);
+    static void MotorOfflineCallback(void* device);
 
     void RegisterMotorCanDevices();
     void ComputeFollowMode();
@@ -44,6 +47,7 @@ private:
     void UpdateMotors();
     void SendMotorCommand();
     void ClearMotorCommand();
+
 private:
     Motor_DJI motor_fl_;
     Motor_DJI motor_fr_;
@@ -67,4 +71,4 @@ private:
 
     float yaw_error_deg_;
 };
-#endif //CHASSIS_TASK_H 
+#endif  // CHASSIS_TASK_H
