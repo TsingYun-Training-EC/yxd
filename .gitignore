@@ -12,7 +12,22 @@ CTestTestfile.cmake
 _deps
 CMakeUserPresets.json
 
+# 某些IDE的输出目录
+build/
+install/
+bin/
+obj/
+
+# C++
+*.o
+*.so
+*.a
+
 # IDE
 .vscode
 .vs
 .idea
+
+# 其他
+.DS_Store
+.codex
