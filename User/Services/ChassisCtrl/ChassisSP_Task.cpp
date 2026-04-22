@@ -26,4 +26,42 @@ namespace
 
 Chassis_SP Chassis_SP::chassis_sp;
 
+Chassis_SP::Chassis_SP()
+{
+    memset(&can_fl_, 0, sizeof(can_fl_));
+    memset(&can_fr_, 0, sizeof(can_fr_));
+    memset(&can_bl_, 0, sizeof(can_bl_));
+    memset(&can_br_, 0, sizeof(can_br_));
 
+    mode_ = CHASSIS_MODE_STOP;
+
+    target_vx_ = 0.0f;
+    target_vy_ = 0.0f;
+    target_wz_ = 0.0f;
+
+    actual_vx_ = 0.0f;
+    actual_vy_ = 0.0f;
+    actual_wz_ = 0.0f;
+
+    yaw_error_deg_ = 0.0f;
+}
+
+void Chassis_SP::Init()
+{
+   motor_fl_.Init(DJI_3508,
+                   FL_MOTOR_ID,
+                   CHASSIS_MOTOR_PID_KP,
+                   CHASSIS_MOTOR_PID_KI,
+                   CHASSIS_MOTOR_PID_KD,
+                   0.0f,
+                   0.0f,
+                   0.0f);
+
+    motor_fr_.Init(DJI_3508,
+                   FR_MOTOR_ID,
+                   CHASSIS_MOTOR_PID_KP,
+                   CHASSIS_MOTOR_PID_KI,
+                   CHASSIS_MOTOR_PID_KD,
+                   0.0f,
+                   0.0f,
+                   0.0f);
