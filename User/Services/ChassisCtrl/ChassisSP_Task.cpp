@@ -9,10 +9,10 @@
 
 /**
  * @file ChassisSP_Task.cpp
- * @brief Implementation of four-wheel chassis speed controller.
+ * @brief 四轮底盘速度控制器实现。
  * @details
- * This module converts target chassis velocity to wheel motor rpm commands,
- * applies follow/spin mode logic, and sends grouped DJI CAN commands.
+ * 本模块将底盘目标速度转换为轮电机转速指令，
+ * 执行跟随/陀螺模式逻辑，并按分组发送 DJI CAN 控制帧。
  */
 
 namespace
@@ -72,7 +72,7 @@ namespace
 Chassis_SP Chassis_SP::chassis_sp;
 
 /**
- * @brief Construct object and clear runtime states.
+ * @brief 构造对象并清空运行时状态。
  */
 Chassis_SP::Chassis_SP()
 {
@@ -100,7 +100,7 @@ Chassis_SP::Chassis_SP()
 }
 
 /**
- * @brief Initialize motor loops, follow PID and CAN device registration.
+ * @brief 初始化电机控制环、跟随 PID 与 CAN 设备注册。
  */
 void Chassis_SP::Init()
 {
@@ -127,8 +127,8 @@ void Chassis_SP::Init()
 }
 
 /**
- * @brief Update chassis mode and reset related states when needed.
- * @param mode Target control mode.
+ * @brief 更新底盘模式，并在需要时重置相关状态。
+ * @param mode 目标控制模式。
  */
 void Chassis_SP::SetMode(Chassis_Mode_e mode)
 {
@@ -155,10 +155,10 @@ void Chassis_SP::SetMode(Chassis_Mode_e mode)
 }
 
 /**
- * @brief Set full target velocity command.
- * @param vx Translation velocity x, unit: m/s.
- * @param vy Translation velocity y, unit: m/s.
- * @param wz Rotation velocity z, unit: rad/s.
+ * @brief 设置完整目标速度指令。
+ * @param vx x 向平移速度，单位：m/s。
+ * @param vy y 向平移速度，单位：m/s。
+ * @param wz z 向旋转角速度，单位：rad/s。
  */
 void Chassis_SP::SetTargetVelocity(float vx, float vy, float wz)
 {
@@ -168,9 +168,9 @@ void Chassis_SP::SetTargetVelocity(float vx, float vy, float wz)
 }
 
 /**
- * @brief Set translation velocity command only.
- * @param vx Translation velocity x, unit: m/s.
- * @param vy Translation velocity y, unit: m/s.
+ * @brief 仅设置平移速度指令。
+ * @param vx x 向平移速度，单位：m/s。
+ * @param vy y 向平移速度，单位：m/s。
  */
 void Chassis_SP::SetTargetVelocity(float vx, float vy)
 {
@@ -179,8 +179,8 @@ void Chassis_SP::SetTargetVelocity(float vx, float vy)
 }
 
 /**
- * @brief Set rotation velocity command only.
- * @param wz Rotation velocity z, unit: rad/s.
+ * @brief 仅设置旋转速度指令。
+ * @param wz z 向旋转角速度，单位：rad/s。
  */
 void Chassis_SP::SetTargetRotateVelocity(float wz)
 {
@@ -188,8 +188,8 @@ void Chassis_SP::SetTargetRotateVelocity(float wz)
 }
 
 /**
- * @brief Update yaw error input for follow/spin solver.
- * @param yaw_error_deg Yaw error in degree.
+ * @brief 更新跟随/陀螺求解使用的航向误差输入。
+ * @param yaw_error_deg 航向误差（角度制）。
  */
 void Chassis_SP::SetYawErrorDeg(float yaw_error_deg)
 {
@@ -197,7 +197,7 @@ void Chassis_SP::SetYawErrorDeg(float yaw_error_deg)
 }
 
 /**
- * @brief Force stop state and clear control-related states.
+ * @brief 强制进入停止状态并清空控制相关状态。
  */
 void Chassis_SP::Stop()
 {
@@ -217,9 +217,9 @@ void Chassis_SP::Stop()
 }
 
 /**
- * @brief Handle one motor feedback frame.
- * @param device Pointer to Motor_DJI instance.
- * @param frame CAN frame data.
+ * @brief 处理单帧电机反馈数据。
+ * @param device Motor_DJI 实例指针。
+ * @param frame CAN 帧数据。
  */
 void Chassis_SP::MotorRxCallback(void* device, const CAN_Frame_t* frame)
 {
@@ -233,8 +233,8 @@ void Chassis_SP::MotorRxCallback(void* device, const CAN_Frame_t* frame)
 }
 
 /**
- * @brief Offline callback to zero the motor output.
- * @param device Pointer to Motor_DJI instance.
+ * @brief 电机离线回调，将输出置零。
+ * @param device Motor_DJI 实例指针。
  */
 void Chassis_SP::MotorOfflineCallback(void* device)
 {
@@ -249,11 +249,11 @@ void Chassis_SP::MotorOfflineCallback(void* device)
 }
 
 /**
- * @brief Register four chassis motors in CAN device manager.
+ * @brief 在 CAN 设备管理器中注册四个底盘电机。
  */
 void Chassis_SP::RegisterMotorCanDevices()
 {
-    // 记得重点关注一下底盘电机每个走哪路can,这里默认都走同一路can了,如果更改,可以自行更改参数
+    // 注意核对底盘四个电机实际接入的 CAN 总线通道；这里默认都在同一路 CAN 上，可按需求修改配置。
     const CanType_e motor_bus = ToCanType(CAN_BUS_CHASSIS_MOTOR_CHANNEL);
 
     memset(&can_fl_, 0, sizeof(can_fl_));
@@ -302,10 +302,10 @@ void Chassis_SP::RegisterMotorCanDevices()
 }
 
 /**
- * @brief Solve follow mode command.
+ * @brief 计算跟随模式下的控制指令。
  * @details
- * Uses yaw error LPF + yaw PID output for rotation, while rotating
- * translation command from upper frame to chassis command frame.
+ * 使用航向误差低通滤波 + 航向 PID 输出旋转分量，
+ * 同时将上层平移指令旋转到当前底盘指令坐标系。
  */
 void Chassis_SP::ComputeFollowMode()
 {
@@ -328,10 +328,10 @@ void Chassis_SP::ComputeFollowMode()
 }
 
 /**
- * @brief Solve spin mode command.
+ * @brief 计算陀螺模式下的控制指令。
  * @details
- * Keeps translation command available and applies explicit target wz.
- * If target wz is near zero, falls back to configured default spin speed.
+ * 保留平移指令，并优先使用显式设置的目标角速度 wz。
+ * 当目标 wz 接近 0 时，回退到配置的默认陀螺速度。
  */
 void Chassis_SP::ComputeSpinMode()
 {
@@ -354,7 +354,7 @@ void Chassis_SP::ComputeSpinMode()
 }
 
 /**
- * @brief Limit translation speed magnitude.
+ * @brief 限制平移速度模长。
  */
 void Chassis_SP::LimitTranslationSpeed()
 {
@@ -370,7 +370,7 @@ void Chassis_SP::LimitTranslationSpeed()
 }
 
 /**
- * @brief Limit rotation speed according to remaining motor rpm budget.
+ * @brief 根据电机剩余转速裕量限制旋转速度。
  */
 void Chassis_SP::LimitRotationSpeed()
 {
@@ -407,7 +407,7 @@ void Chassis_SP::LimitRotationSpeed()
 }
 
 /**
- * @brief Convert chassis command to wheel speed targets and estimate actual speed.
+ * @brief 将底盘指令解算为轮速目标，并估计实际底盘速度。
  */
 void Chassis_SP::DecodeWheelSpeed()
 {
@@ -478,7 +478,7 @@ void Chassis_SP::DecodeWheelSpeed()
 }
 
 /**
- * @brief Update all wheel motor internal loops.
+ * @brief 更新全部轮电机内部控制环。
  */
 void Chassis_SP::UpdateMotors()
 {
@@ -489,7 +489,7 @@ void Chassis_SP::UpdateMotors()
 }
 
 /**
- * @brief Clear command and force wheel output to zero.
+ * @brief 清空控制指令并强制轮电机输出为零。
  */
 void Chassis_SP::ClearMotorCommand()
 {
@@ -513,7 +513,7 @@ void Chassis_SP::ClearMotorCommand()
 }
 
 /**
- * @brief Send grouped DJI motor command frames on configured CAN bus.
+ * @brief 在配置的 CAN 总线上发送分组后的 DJI 电机控制帧。
  */
 void Chassis_SP::SendMotorCommand()
 {
@@ -555,7 +555,7 @@ void Chassis_SP::SendMotorCommand()
 }
 
 /**
- * @brief Execute one full chassis control cycle based on current mode.
+ * @brief 根据当前模式执行一轮完整底盘控制周期。
  */
 void Chassis_SP::Service()
 {

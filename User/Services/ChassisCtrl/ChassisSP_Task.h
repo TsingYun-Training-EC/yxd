@@ -9,93 +9,93 @@
 
 /**
  * @file ChassisSP_Task.h
- * @brief Four-wheel chassis speed controller for omni/mecanum kinematics.
+ * @brief 四轮底盘速度控制器（适配全向轮/麦克纳姆轮运动学）。
  */
 
 /**
- * @brief Chassis control mode.
+ * @brief 底盘控制模式。
  */
 typedef enum
 {
-    CHASSIS_MODE_STOP = 0, /**< Output zero command and hold motors in stop state. */
-    CHASSIS_MODE_FOLLOW,   /**< Follow yaw reference by PID, translation command remains available. */
-    CHASSIS_MODE_SPIN,     /**< Keep spinning at target/default angular speed while allowing translation. */
-    CHASSIS_MODE_DEBUG,    /**< Directly use target (vx, vy, wz) without follow/spin logic. */
+    CHASSIS_MODE_STOP = 0, /**< 输出零指令，电机保持停转状态。 */
+    CHASSIS_MODE_FOLLOW,   /**< 通过 PID 跟随航向角参考，平移指令仍可用。 */
+    CHASSIS_MODE_SPIN,     /**< 按目标/默认角速度持续小陀螺旋转，同时允许平移。 */
+    CHASSIS_MODE_DEBUG,    /**< 直接使用目标 (vx, vy, wz)，不经过跟随/旋转逻辑。 */
 } Chassis_Mode_e;
 
 /**
- * @brief Speed-level chassis controller for 4 DJI wheel motors.
+ * @brief 面向 4 个 DJI 轮电机的速度级底盘控制器。
  *
  * @details
- *  - Maintains four wheel motor speed loops.
- *  - Supports follow mode, spin mode, debug direct-drive mode, and stop mode.
- *  - Applies translation/rotation limiting before wheel speed decoding.
- *  - Decodes wheel feedback to estimated chassis velocity (vx, vy, wz).
+ *  - 维护四个轮电机速度环控制。
+ *  - 支持跟随模式、陀螺模式、调试直驱模式和停止模式。
+ *  - 在轮速解算前执行平移/旋转限幅。
+ *  - 根据轮反馈反解底盘速度估计值 (vx, vy, wz)。
  */
 class Chassis_SP
 {
 public:
-    /** @brief Global singleton instance. */
+    /** @brief 全局单例对象。 */
     static Chassis_SP chassis_sp;
 
     /**
-     * @brief Construct controller object and reset all internal states.
+     * @brief 构造控制器对象并重置全部内部状态。
      */
     Chassis_SP();
 
     /**
-     * @brief Initialize motor PID loops, follow PID, CAN registration and stop state.
+     * @brief 初始化电机 PID 环、跟随 PID、CAN 注册及停止状态。
      */
     void Init();
 
     /**
-     * @brief Run one control cycle.
+     * @brief 运行一次控制周期。
      * @details
-     * Call periodically in RTOS task (recommended 1 kHz).
+     * 在 RTOS 任务中周期调用（推荐 1 kHz）。
      */
     void Service();
 
     /**
-     * @brief Set chassis work mode.
-     * @param mode Target control mode.
+     * @brief 设置底盘工作模式。
+     * @param mode 目标控制模式。
      */
     void SetMode(Chassis_Mode_e mode);
 
     /**
-     * @brief Set target translation and rotation velocity.
-     * @param vx Target x-axis velocity in chassis command frame, unit: m/s.
-     * @param vy Target y-axis velocity in chassis command frame, unit: m/s.
-     * @param wz Target z-axis angular velocity, unit: rad/s.
+     * @brief 设置目标平移与旋转速度。
+     * @param vx 底盘指令坐标系下 x 轴目标速度，单位：m/s。
+     * @param vy 底盘指令坐标系下 y 轴目标速度，单位：m/s。
+     * @param wz z 轴目标角速度，单位：rad/s。
      */
     void SetTargetVelocity(float vx, float vy, float wz);
 
     /**
-     * @brief Set target translation velocity and keep current target rotation.
-     * @param vx Target x-axis velocity, unit: m/s.
-     * @param vy Target y-axis velocity, unit: m/s.
+     * @brief 设置目标平移速度，保持当前目标旋转速度不变。
+     * @param vx x 轴目标速度，单位：m/s。
+     * @param vy y 轴目标速度，单位：m/s。
      */
     void SetTargetVelocity(float vx, float vy);
 
     /**
-     * @brief Set target rotation velocity.
-     * @param wz Target z-axis angular velocity, unit: rad/s.
+     * @brief 设置目标旋转速度。
+     * @param wz z 轴目标角速度，单位：rad/s。
      */
     void SetTargetRotateVelocity(float wz);
 
     /**
-     * @brief Update current yaw error used by follow/spin coordinate transform.
-     * @param yaw_error_deg Relative yaw error in degree, normalized into [-180, 180].
+     * @brief 更新当前航向角误差，用于跟随/陀螺模式坐标变换。
+     * @param yaw_error_deg 相对航向误差（角度），会归一化到 [-180, 180]。
      */
     void SetYawErrorDeg(float yaw_error_deg);
 
     /**
-     * @brief Reset command and force stop mode.
+     * @brief 清空指令并强制进入停止模式。
      */
     void Stop();
 
     /**
-     * @brief Get current control mode.
-     * @return Current chassis mode.
+     * @brief 获取当前控制模式。
+     * @return 当前底盘模式。
      */
     Chassis_Mode_e GetMode() const
     {
@@ -103,8 +103,8 @@ public:
     }
 
     /**
-     * @brief Get estimated actual x velocity.
-     * @return Estimated vx, unit: m/s.
+     * @brief 获取估计实际 x 向速度。
+     * @return 估计 vx，单位：m/s。
      */
     float GetActualVx() const
     {
@@ -112,8 +112,8 @@ public:
     }
 
     /**
-     * @brief Get estimated actual y velocity.
-     * @return Estimated vy, unit: m/s.
+     * @brief 获取估计实际 y 向速度。
+     * @return 估计 vy，单位：m/s。
      */
     float GetActualVy() const
     {
@@ -121,8 +121,8 @@ public:
     }
 
     /**
-     * @brief Get estimated actual angular velocity around z.
-     * @return Estimated wz, unit: rad/s.
+     * @brief 获取估计实际 z 轴角速度。
+     * @return 估计 wz，单位：rad/s。
      */
     float GetActualWz() const
     {
@@ -131,60 +131,60 @@ public:
 
 private:
     /**
-     * @brief CAN receive callback for one wheel motor feedback frame.
-     * @param device Motor_DJI object pointer.
-     * @param frame Received CAN frame.
+     * @brief 单个轮电机反馈帧的 CAN 接收回调。
+     * @param device Motor_DJI 对象指针。
+     * @param frame 接收到的 CAN 帧。
      */
     static void MotorRxCallback(void* device, const CAN_Frame_t* frame);
 
     /**
-     * @brief Offline callback for one wheel motor.
-     * @param device Motor_DJI object pointer.
+     * @brief 单个轮电机离线回调。
+     * @param device Motor_DJI 对象指针。
      */
     static void MotorOfflineCallback(void* device);
 
     /**
-     * @brief Register four wheel motors to CAN device manager.
+     * @brief 向 CAN 设备管理器注册四个轮电机。
      */
     void RegisterMotorCanDevices();
 
     /**
-     * @brief Follow mode solver: yaw PID + command frame transform.
+     * @brief 跟随模式求解：航向 PID + 指令坐标变换。
      */
     void ComputeFollowMode();
 
     /**
-     * @brief Spin mode solver: command frame transform + spin speed selection.
+     * @brief 陀螺模式求解：指令坐标变换 + 旋转速度选择。
      */
     void ComputeSpinMode();
 
     /**
-     * @brief Limit command translation speed by configured maximum.
+     * @brief 按配置最大值限制平移速度指令。
      */
     void LimitTranslationSpeed();
 
     /**
-     * @brief Limit rotation speed by remaining motor rpm margin.
+     * @brief 根据电机剩余转速裕量限制旋转速度。
      */
     void LimitRotationSpeed();
 
     /**
-     * @brief Decode chassis command to per-wheel target speed and estimate actual speed.
+     * @brief 将底盘指令解算为各轮目标转速，并估计实际底盘速度。
      */
     void DecodeWheelSpeed();
 
     /**
-     * @brief Run motor internal controllers.
+     * @brief 执行电机内部控制器。
      */
     void UpdateMotors();
 
     /**
-     * @brief Pack and send DJI motor command frames by ID group.
+     * @brief 按 ID 分组打包并发送 DJI 电机控制帧。
      */
     void SendMotorCommand();
 
     /**
-     * @brief Clear command, clear speed estimation and set zero output to motors.
+     * @brief 清空指令与速度估计，并将电机输出置零。
      */
     void ClearMotorCommand();
 
