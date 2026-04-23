@@ -12,7 +12,7 @@ typedef enum
     CHASSIS_MODE_FOLLOW,
     CHASSIS_MODE_SPIN,
     CHASSIS_MODE_DEBUG,
-}Chassis_Mode_e;
+} Chassis_Mode_e;
 
 class Chassis_SP
 {
@@ -29,10 +29,10 @@ public:
     void SetTargetRotateVelocity(float wz);
     void Stop();
 
-    Chassis_Mode_e GetMode() const{return mode_;};
+    Chassis_Mode_e GetMode() const { return mode_; };
 
 private:
-    static void MotorRxCallback(void*device,const CAN_Frame_t*frame);
+    static void MotorRxCallback(void *device, const CAN_Frame_t *frame);
     static void MotorOfflineCallback(void *device);
 
     void RegisterMotorCanDevices();
@@ -44,16 +44,17 @@ private:
     void UpdateMotors();
     void SendMotorCommand();
     void ClearMotorCommand();
-private:
-    Motor_DJI motor_fl_;
-    Motor_DJI motor_fr_;
-    Motor_DJI motor_bl_;
-    Motor_DJI motor_br_;
 
-    CAN_Device_t can_fl_;
-    CAN_Device_t can_fr_;
-    CAN_Device_t can_bl_;
-    CAN_Device_t can_br_;
+private:
+    Motor_DJI Chassis_Motor_FL_;
+    Motor_DJI Chassis_Motor_FR_;
+    Motor_DJI Chassis_Motor_BL_;
+    Motor_DJI Chassis_Motor_BR_;
+
+    CAN_Device_t CAN_Device_FL_;
+    CAN_Device_t CAN_Device_FR_;
+    CAN_Device_t CAN_Device_BL_;
+    CAN_Device_t CAN_Device_BR_;
 
     Chassis_Mode_e mode_;
 
@@ -67,4 +68,4 @@ private:
 
     float yaw_error_deg_;
 };
-#endif //CHASSIS_TASK_H 
+#endif // CHASSIS_TASK_H

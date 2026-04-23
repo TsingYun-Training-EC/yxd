@@ -1,0 +1,76 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Algorithms\Math\Driver_math.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Algorithms\PID\PIDTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\App\Tasks\TaskManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\BSP\ISR\ISR_Callback.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\BoardLink\BoardLinkTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\CANBus\CANTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\IMU\IMUTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\Judge\JudgeTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\Motor\MotorTask_DJI.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\Motor\MotorTask_DM.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\Remote\RemoteTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\SuperCap\SuperCapTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Components\UI\UITask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\ChassisCtrl\ChassisFR_Task.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\ChassisCtrl\ChassisSP_Task.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\Debug\DebugTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\GimbalCtrl\GimbalTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\HealthMonitor\HealthMonitor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\PowerMgr\PowerCtrl.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\Services\ShootCtrl\ShootTask.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\User\User_main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="D:\Robo_bubing\TsingYun_Electronic_Control_Framework_RTOS\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{1DCF2B33-3B25-3341-A32A-729BDCF665FE}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

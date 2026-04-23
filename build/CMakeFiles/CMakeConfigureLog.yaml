@@ -1,0 +1,613 @@
+
+---
+events:
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineSystem.cmake:233 (message)"
+      - "CMakeLists.txt:32 (project)"
+    message: |
+      The system is: Windows - 10.0.26100 - AMD64
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCCompiler.cmake:123 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:32 (project)"
+    message: |
+      Compiling the C compiler identification source file "CMakeCCompilerId.c" succeeded.
+      Compiler:  
+      Build flags: 
+      Id flags:  
+      
+      The output was:
+      0
+      閫傜敤浜?.NET Framework MSBuild 鐗堟湰 17.14.14+a129329f1
+      鐢熸垚鍚姩鏃堕棿涓?2026/4/22 12:51:18銆?
+      
+      鑺傜偣 1 涓婄殑椤圭洰鈥淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\3.28.1\\CompilerIdC\\CompilerIdC.vcxproj鈥?榛樿鐩爣)銆?
+      PrepareForBuild:
+        姝ｅ湪鍒涘缓鐩綍鈥淒ebug\\鈥濄€?
+        宸插惎鐢ㄧ粨鏋勫寲杈撳嚭銆傜紪璇戝櫒璇婃柇鐨勬牸寮忚缃皢鍙嶆槧閿欒灞傛缁撴瀯銆傛湁鍏宠缁嗕俊鎭紝璇峰弬闃?https://aka.ms/cpp/structured-output銆?
+        姝ｅ湪鍒涘缓鐩綍鈥淒ebug\\CompilerIdC.tlog\\鈥濄€?
+      InitializeBuildStatus:
+        姝ｅ湪鍒涘缓鈥淒ebug\\CompilerIdC.tlog\\unsuccessfulbuild鈥濓紝鍥犱负宸叉寚瀹氣€淎lwaysCreate鈥濄€?
+        姝ｅ湪瀵光€淒ebug\\CompilerIdC.tlog\\unsuccessfulbuild鈥濇墽琛?Touch 浠诲姟銆?
+      ClCompile:
+        D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /nologo /W0 /WX- /diagnostics:column /Od /D _MBCS /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"Debug\\\\" /Fd"Debug\\vc143.pdb" /external:W0 /Gd /TC /FC /errorReport:queue CMakeCCompilerId.c
+        CMakeCCompilerId.c
+      Link:
+        D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdC.exe" /INCREMENTAL:NO /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdC.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdC.lib" /MACHINE:X64 Debug\\CMakeCCompilerId.obj
+        CompilerIdC.vcxproj -> D:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\3.28.1\\CompilerIdC\\CompilerIdC.exe
+      PostBuildEvent:
+        for %%i in (cl.exe) do @echo CMAKE_C_COMPILER=%%~$PATH:i
+        :VCEnd
+        CMAKE_C_COMPILER=D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe
+      FinalizeBuildStatus:
+        姝ｅ湪鍒犻櫎鏂囦欢鈥淒ebug\\CompilerIdC.tlog\\unsuccessfulbuild鈥濄€?
+        姝ｅ湪瀵光€淒ebug\\CompilerIdC.tlog\\CompilerIdC.lastbuildstate鈥濇墽琛?Touch 浠诲姟銆?
+      宸插畬鎴愮敓鎴愰」鐩€淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\3.28.1\\CompilerIdC\\CompilerIdC.vcxproj鈥?榛樿鐩爣)鐨勬搷浣溿€?
+      
+      宸叉垚鍔熺敓鎴愩€?
+          0 涓鍛?
+          0 涓敊璇?
+      
+      宸茬敤鏃堕棿 00:00:04.41
+      
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "CompilerIdC.exe"
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "CompilerIdC.vcxproj"
+      
+      The C compiler identification is MSVC, found in:
+        D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/3.28.1/CompilerIdC/CompilerIdC.exe
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:32 (project)"
+    message: |
+      Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
+      Compiler:  
+      Build flags: 
+      Id flags:  
+      
+      The output was:
+      0
+      閫傜敤浜?.NET Framework MSBuild 鐗堟湰 17.14.14+a129329f1
+      鐢熸垚鍚姩鏃堕棿涓?2026/4/22 12:51:23銆?
+      
+      鑺傜偣 1 涓婄殑椤圭洰鈥淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\3.28.1\\CompilerIdCXX\\CompilerIdCXX.vcxproj鈥?榛樿鐩爣)銆?
+      PrepareForBuild:
+        姝ｅ湪鍒涘缓鐩綍鈥淒ebug\\鈥濄€?
+        宸插惎鐢ㄧ粨鏋勫寲杈撳嚭銆傜紪璇戝櫒璇婃柇鐨勬牸寮忚缃皢鍙嶆槧閿欒灞傛缁撴瀯銆傛湁鍏宠缁嗕俊鎭紝璇峰弬闃?https://aka.ms/cpp/structured-output銆?
+        姝ｅ湪鍒涘缓鐩綍鈥淒ebug\\CompilerIdCXX.tlog\\鈥濄€?
+      InitializeBuildStatus:
+        姝ｅ湪鍒涘缓鈥淒ebug\\CompilerIdCXX.tlog\\unsuccessfulbuild鈥濓紝鍥犱负宸叉寚瀹氣€淎lwaysCreate鈥濄€?
+        姝ｅ湪瀵光€淒ebug\\CompilerIdCXX.tlog\\unsuccessfulbuild鈥濇墽琛?Touch 浠诲姟銆?
+      ClCompile:
+        D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /nologo /W0 /WX- /diagnostics:column /Od /D _MBCS /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"Debug\\\\" /Fd"Debug\\vc143.pdb" /external:W0 /Gd /TP /FC /errorReport:queue CMakeCXXCompilerId.cpp
+        CMakeCXXCompilerId.cpp
+      Link:
+        D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdCXX.exe" /INCREMENTAL:NO /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdCXX.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdCXX.lib" /MACHINE:X64 Debug\\CMakeCXXCompilerId.obj
+        CompilerIdCXX.vcxproj -> D:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\3.28.1\\CompilerIdCXX\\CompilerIdCXX.exe
+      PostBuildEvent:
+        for %%i in (cl.exe) do @echo CMAKE_CXX_COMPILER=%%~$PATH:i
+        :VCEnd
+        CMAKE_CXX_COMPILER=D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe
+      FinalizeBuildStatus:
+        姝ｅ湪鍒犻櫎鏂囦欢鈥淒ebug\\CompilerIdCXX.tlog\\unsuccessfulbuild鈥濄€?
+        姝ｅ湪瀵光€淒ebug\\CompilerIdCXX.tlog\\CompilerIdCXX.lastbuildstate鈥濇墽琛?Touch 浠诲姟銆?
+      宸插畬鎴愮敓鎴愰」鐩€淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\3.28.1\\CompilerIdCXX\\CompilerIdCXX.vcxproj鈥?榛樿鐩爣)鐨勬搷浣溿€?
+      
+      宸叉垚鍔熺敓鎴愩€?
+          0 涓鍛?
+          0 涓敊璇?
+      
+      宸茬敤鏃堕棿 00:00:01.04
+      
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.exe"
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.vcxproj"
+      
+      The CXX compiler identification is MSVC, found in:
+        D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/3.28.1/CompilerIdCXX/CompilerIdCXX.exe
+      
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:32 (project)"
+    checks:
+      - "Detecting C compiler ABI info"
+    directories:
+      source: "D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-juy7rl"
+      binary: "D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-juy7rl"
+    cmakeVariables:
+      CMAKE_C_FLAGS: "/DWIN32 /D_WINDOWS"
+      CMAKE_C_FLAGS_DEBUG: "/Zi /Ob0 /Od /RTC1"
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+    buildResult:
+      variable: "CMAKE_C_ABI_COMPILED"
+      cached: true
+      stdout: |
+        Change Dir: 'D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-juy7rl'
+        
+        Run Build Command(s): "D:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_b80c3.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        閫傜敤浜?.NET Framework MSBuild 鐗堟湰 17.14.14+a129329f1
+        鐢熸垚鍚姩鏃堕棿涓?2026/4/22 12:51:25銆?
+        
+        鑺傜偣 1 涓婄殑椤圭洰鈥淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-juy7rl\\cmTC_b80c3.vcxproj鈥?榛樿鐩爣)銆?
+        PrepareForBuild:
+          姝ｅ湪鍒涘缓鐩綍鈥渃mTC_b80c3.dir\\Debug\\鈥濄€?
+          宸插惎鐢ㄧ粨鏋勫寲杈撳嚭銆傜紪璇戝櫒璇婃柇鐨勬牸寮忚缃皢鍙嶆槧閿欒灞傛缁撴瀯銆傛湁鍏宠缁嗕俊鎭紝璇峰弬闃?https://aka.ms/cpp/structured-output銆?
+          姝ｅ湪鍒涘缓鐩綍鈥淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-juy7rl\\Debug\\鈥濄€?
+          姝ｅ湪鍒涘缓鐩綍鈥渃mTC_b80c3.dir\\Debug\\cmTC_b80c3.tlog\\鈥濄€?
+        InitializeBuildStatus:
+          姝ｅ湪鍒涘缓鈥渃mTC_b80c3.dir\\Debug\\cmTC_b80c3.tlog\\unsuccessfulbuild鈥濓紝鍥犱负宸叉寚瀹氣€淎lwaysCreate鈥濄€?
+          姝ｅ湪瀵光€渃mTC_b80c3.dir\\Debug\\cmTC_b80c3.tlog\\unsuccessfulbuild鈥濇墽琛?Touch 浠诲姟銆?
+        ClCompile:
+          D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c11 /Fo"cmTC_b80c3.dir\\Debug\\\\" /Fd"cmTC_b80c3.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "D:\\STM32CubeCLT_1.21.0\\CMake\\share\\cmake-3.28\\Modules\\CMakeCCompilerABI.c"
+          鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+          鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+          cl /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c11 /Fo"cmTC_b80c3.dir\\Debug\\\\" /Fd"cmTC_b80c3.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "D:\\STM32CubeCLT_1.21.0\\CMake\\share\\cmake-3.28\\Modules\\CMakeCCompilerABI.c"
+          CMakeCCompilerABI.c
+        Link:
+          D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"D:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-juy7rl\\Debug\\cmTC_b80c3.exe" /INCREMENTAL /ILK:"cmTC_b80c3.dir\\Debug\\cmTC_b80c3.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-juy7rl/Debug/cmTC_b80c3.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-juy7rl/Debug/cmTC_b80c3.lib" /MACHINE:X64  /machine:x64 cmTC_b80c3.dir\\Debug\\CMakeCCompilerABI.obj
+          cmTC_b80c3.vcxproj -> D:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-juy7rl\\Debug\\cmTC_b80c3.exe
+        FinalizeBuildStatus:
+          姝ｅ湪鍒犻櫎鏂囦欢鈥渃mTC_b80c3.dir\\Debug\\cmTC_b80c3.tlog\\unsuccessfulbuild鈥濄€?
+          姝ｅ湪瀵光€渃mTC_b80c3.dir\\Debug\\cmTC_b80c3.tlog\\cmTC_b80c3.lastbuildstate鈥濇墽琛?Touch 浠诲姟銆?
+        宸插畬鎴愮敓鎴愰」鐩€淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-juy7rl\\cmTC_b80c3.vcxproj鈥?榛樿鐩爣)鐨勬搷浣溿€?
+        
+        宸叉垚鍔熺敓鎴愩€?
+            0 涓鍛?
+            0 涓敊璇?
+        
+        宸茬敤鏃堕棿 00:00:01.07
+        
+      exitCode: 0
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:32 (project)"
+    checks:
+      - "Detecting CXX compiler ABI info"
+    directories:
+      source: "D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-ts7bpo"
+      binary: "D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-ts7bpo"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /EHsc"
+      CMAKE_CXX_FLAGS_DEBUG: "/Zi /Ob0 /Od /RTC1"
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+    buildResult:
+      variable: "CMAKE_CXX_ABI_COMPILED"
+      cached: true
+      stdout: |
+        Change Dir: 'D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-ts7bpo'
+        
+        Run Build Command(s): "D:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_78e00.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        閫傜敤浜?.NET Framework MSBuild 鐗堟湰 17.14.14+a129329f1
+        鐢熸垚鍚姩鏃堕棿涓?2026/4/22 12:51:27銆?
+        
+        鑺傜偣 1 涓婄殑椤圭洰鈥淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-ts7bpo\\cmTC_78e00.vcxproj鈥?榛樿鐩爣)銆?
+        PrepareForBuild:
+          姝ｅ湪鍒涘缓鐩綍鈥渃mTC_78e00.dir\\Debug\\鈥濄€?
+          宸插惎鐢ㄧ粨鏋勫寲杈撳嚭銆傜紪璇戝櫒璇婃柇鐨勬牸寮忚缃皢鍙嶆槧閿欒灞傛缁撴瀯銆傛湁鍏宠缁嗕俊鎭紝璇峰弬闃?https://aka.ms/cpp/structured-output銆?
+          姝ｅ湪鍒涘缓鐩綍鈥淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-ts7bpo\\Debug\\鈥濄€?
+          姝ｅ湪鍒涘缓鐩綍鈥渃mTC_78e00.dir\\Debug\\cmTC_78e00.tlog\\鈥濄€?
+        InitializeBuildStatus:
+          姝ｅ湪鍒涘缓鈥渃mTC_78e00.dir\\Debug\\cmTC_78e00.tlog\\unsuccessfulbuild鈥濓紝鍥犱负宸叉寚瀹氣€淎lwaysCreate鈥濄€?
+          姝ｅ湪瀵光€渃mTC_78e00.dir\\Debug\\cmTC_78e00.tlog\\unsuccessfulbuild鈥濇墽琛?Touch 浠诲姟銆?
+        ClCompile:
+          D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_78e00.dir\\Debug\\\\" /Fd"cmTC_78e00.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue "D:\\STM32CubeCLT_1.21.0\\CMake\\share\\cmake-3.28\\Modules\\CMakeCXXCompilerABI.cpp"
+          鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+          鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+          cl /c /Zi /W1 /WX- /diagnostics:column /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_78e00.dir\\Debug\\\\" /Fd"cmTC_78e00.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue "D:\\STM32CubeCLT_1.21.0\\CMake\\share\\cmake-3.28\\Modules\\CMakeCXXCompilerABI.cpp"
+          CMakeCXXCompilerABI.cpp
+        Link:
+          D:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"D:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-ts7bpo\\Debug\\cmTC_78e00.exe" /INCREMENTAL /ILK:"cmTC_78e00.dir\\Debug\\cmTC_78e00.ilk" /NOLOGO kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-ts7bpo/Debug/cmTC_78e00.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/CMakeScratch/TryCompile-ts7bpo/Debug/cmTC_78e00.lib" /MACHINE:X64  /machine:x64 cmTC_78e00.dir\\Debug\\CMakeCXXCompilerABI.obj
+          cmTC_78e00.vcxproj -> D:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-ts7bpo\\Debug\\cmTC_78e00.exe
+        FinalizeBuildStatus:
+          姝ｅ湪鍒犻櫎鏂囦欢鈥渃mTC_78e00.dir\\Debug\\cmTC_78e00.tlog\\unsuccessfulbuild鈥濄€?
+          姝ｅ湪瀵光€渃mTC_78e00.dir\\Debug\\cmTC_78e00.tlog\\cmTC_78e00.lastbuildstate鈥濇墽琛?Touch 浠诲姟銆?
+        宸插畬鎴愮敓鎴愰」鐩€淒:\\Robo_bubing\\TsingYun_Electronic_Control_Framework_RTOS\\build\\CMakeFiles\\CMakeScratch\\TryCompile-ts7bpo\\cmTC_78e00.vcxproj鈥?榛樿鐩爣)鐨勬搷浣溿€?
+        
+        宸叉垚鍔熺敓鎴愩€?
+            0 涓鍛?
+            0 涓敊璇?
+        
+        宸茬敤鏃堕棿 00:00:01.04
+        
+      exitCode: 0
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is GNU using "--version" did not match "(GNU assembler)|(GCC)|(Free Software Foundation)":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is AppleClang using "--version" did not match "(Apple (clang|LLVM) version)":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is Clang using "--version" did not match "(clang version)":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is ARMClang using "--version" did not match "armclang":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is OrangeC using "--version" did not match "occ \\(OrangeC\\) Version":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is HP using "-V" did not match "HP C":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?error D8004 :鈥?V鈥濋渶瑕佸弬鏁?
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is Intel using "--version" did not match "(ICC)":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is IntelLLVM using "--version" did not match "(Intel[^
+      ]+oneAPI)":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?-version鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is SunPro using "-V" did not match "Sun C":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?error D8004 :鈥?V鈥濋渶瑕佸弬鏁?
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1144 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is XL using "-qversion" did not match "XL C":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+      cl: 鍛戒护琛?warning D9002 :蹇界暐鏈煡閫夐」鈥?qversion鈥?
+      cl: 鍛戒护琛?error D8003 :缂哄皯婧愭枃浠跺悕
+  -
+    kind: "message-v1"
+    backtrace:
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineCompilerId.cmake:1131 (message)"
+      - "D:/STM32CubeCLT_1.21.0/CMake/share/cmake-3.28/Modules/CMakeDetermineASMCompiler.cmake:131 (CMAKE_DETERMINE_COMPILER_ID_VENDOR)"
+      - "CMakeLists.txt:36 (enable_language)"
+    message: |
+      Checking whether the ASM compiler is MSVC using "-?" matched "Microsoft":
+      鐢ㄤ簬 x64 鐨?Microsoft (R) C/C++ 浼樺寲缂栬瘧鍣?19.44.35211 鐗?
+      鐗堟潈鎵€鏈?C) Microsoft Corporation銆備繚鐣欐墍鏈夋潈鍒┿€?
+      
+                   C/C++ 缂栬瘧鍣ㄩ€夐」
+      
+      
+                     -浼樺寲-
+      
+      /O1 鏈€澶т紭鍖?浼橀€夌┖闂?                  /O2 鏈€澶т紭鍖?浼橀€夐€熷害)
+      /Ob<n> 鍐呰仈鎵╁睍(榛樿 n=0)               /Od 绂佺敤浼樺寲(榛樿)
+      /Og 鍚敤鍏ㄥ眬浼樺寲                        /Oi[-] 鍚敤鍐呴儴鍑芥暟
+      /Os 浼橀€変唬鐮佺┖闂?                       /Ot 浼橀€変唬鐮侀€熷害
+      /Ox 浼樺寲(浼橀€夐€熷害)                      
+      /favor:<blend|AMD64|INTEL64|ATOM> 閫夋嫨浼樺寲鎵€閽堝鐨勫鐞嗗櫒锛屼负浠ヤ笅鍊间箣涓€:
+         blend - 閽堝鍑犵涓嶅悓 x64 澶勭悊鍣ㄧ殑浼樺寲缁勫悎
+         AMD64 - 64 浣?AMD 澶勭悊鍣?
+         INTEL64 - Intel(R)64 鏋舵瀯澶勭悊鍣?
+         ATOM - Intel(R) Atom(TM) 澶勭悊鍣?
+      
+                     -浠ｇ爜鐢熸垚-
+      
+      /Gu[-] 纭繚 distinct 鍑芥暟鍏锋湁闈為噸澶嶅湴鍧€ /Gw[-] 鍒嗛殧閾炬帴鍣ㄧ殑鍏ㄥ眬鍙橀噺
+      /GF 鍚敤鍙瀛楃涓叉睜                    /Gy[-] 鍒嗛殧閾炬帴鍣ㄥ嚱鏁?
+      /GS[-] 鍚敤瀹夊叏妫€鏌?                    /GR[-] 鍚敤 C++ RTTI
+      /guard:cf[-] 鍚敤 CFG (鎺у埗娴佷繚鎶?      /guard:ehcont[-] 鍚敤 EH 缁х画鍏冩暟鎹?CET)
+      /EHs 鍚敤 C++ EH (娌℃湁 SEH 寮傚父)        /EHa 鍚敤 C++ EH (w/ SEH 寮傚父)
+      /EHc 澶栭儴 "C" 榛樿涓?nothrow            /EHr 濮嬬粓鐢熸垚 noexcept 杩愯鏃剁粓姝㈡鏌?
+      /fp:<contract|except[-]|fast|precise|strict> 閫夋嫨娴偣妯″瀷:
+         鍗忓畾 - 鐢熸垚浠ｇ爜鏃惰€冭檻娴偣鏀剁缉
+         except[-] - 鍦ㄧ敓鎴愪唬鐮佹椂鑰冭檻娴偣寮傚父
+         fast - "fast" 娴偣妯″瀷锛涚粨鏋滃彲棰勬祴鎬ф瘮杈冧綆
+         precise - "precise" 娴偣妯″瀷锛涚粨鏋滃彲棰勬祴
+         strict - "strict" 娴偣妯″瀷(鎰忓懗鐫€ /fp:except)
+      鍗充娇浣跨敤 /fp:except锛?Qfast_transcendentals 涔熺敓鎴愬唴鑱斿唴閮?FP
+      /Qspectre[-] 瀵?CVE 2017-5753 鍚敤缂撹В鎺柦
+      /Qpar[-] 鍚敤骞惰浠ｇ爜鐢熸垚               
+      /Qpar-report:1 鑷姩骞惰鍖栬瘖鏂紱鎸囩ず宸插苟琛屽寲寰幆
+      /Qpar-report:2 鑷姩骞惰鍖栬瘖鏂紱鎸囩ず鏈苟琛屽寲寰幆
+      /Qvec-report:1 鑷姩鍚戦噺鍖栬瘖鏂紱鎸囩ず宸插悜閲忓寲寰幆
+      /Qvec-report:2 鑷姩鍚戦噺鍖栬瘖鏂紱鎸囩ず鏈悜閲忓寲寰幆
+      /GL[-] 鍚敤閾炬帴鏃朵唬鐮佺敓鎴?              
+      /volatile:<iso|ms> 閫夋嫨鍙彉妯″瀷:
+         iso - Acquire/release 璇箟瀵瑰彲鍙樿闂笉涓€瀹氭湁鏁?
+         ms - Acquire/release 璇箟瀵瑰彲鍙樿闂竴瀹氭湁鏁?
+      /GA 涓?Windows 搴旂敤绋嬪簭杩涜浼樺寲         /Ge 瀵规墍鏈夊嚱鏁板己鍒跺爢鏍堟鏌?
+      /Gs[num] 鎺у埗鍫嗘爤妫€鏌ヨ皟鐢?              /Gh 鍚敤 _penter 鍑芥暟璋冪敤
+      /GH 鍚敤 _pexit 鍑芥暟璋冪敤                /GT 鐢熸垚绾ょ▼瀹夊叏 TLS 璁块棶
+      /RTC1 鍚敤蹇€熸鏌?/RTCsu)              /RTCc 杞崲涓鸿緝灏忕殑绫诲瀷妫€鏌?
+      /RTCs 鍫嗘爤甯ц繍琛屾椂妫€鏌?                 /RTCu 鏈垵濮嬪寲鐨勫眬閮ㄧ敤娉曟鏌?
+      /clr[锛歰ption] 缂栬瘧鍏叡璇█杩愯鏃讹紝鍏朵腑閫夐」涓猴細
+          pure 锛?鐢熸垚浠?IL 鐨勮緭鍑烘枃浠?(娌℃湁鏈満鍙墽琛屼唬鐮?
+          瀹夊叏 锛?鐢熸垚浠?IL 鍙獙璇佺殑杈撳嚭鏂囦欢
+          netcore 锛?鐢熸垚闈㈠悜 .NET Core 杩愯鏃剁殑绋嬪簭闆?
+          noAssembly 锛?涓嶇敓鎴愮▼搴忛泦
+          nostdlib 锛?鎼滅储绋嬪簭闆嗘椂蹇界暐绯荤粺 .NET Framework 鐩綍
+          nostdimport 锛?涓嶉殣寮忓鍏ヤ换浣曞繀闇€鐨勭▼搴忛泦
+          initialAppDomain 锛?鍚敤 Visual C++ 2002 鐨勫垵濮?AppDomain 琛屼负
+          implicitKeepAlive- 锛?鍏抽棴 System锛氾細GC锛氾細KeepAlive 鐨勯殣寮忓彂鍑?姝?
+          char_t- 锛?鍏抽棴瀵筩har8_t銆乧har16_t鍜宑har32_t鐨勫厓鏁版嵁鏀寔
+          ECMAParamArray 锛?瀵瑰弬鏁版暟缁勭殑閲嶈浇浣跨敤 ECMA-372/372/14.6 涓寚瀹氱殑瑙勫垯 (/clr)
+          ECMAParamArray- 浣跨敤甯︽湁鍙傛暟鏁扮粍鐨勬柊瑙勫垯锛?/clr锛歯etcore)
+      /fsanitize=瑙ｅ喅鍚敤鍦板潃娑堟瘨浠ｇ爜鐢熸垚     
+      /homeparams 寮哄埗灏嗕紶鍏ュ瘎瀛樺櫒鐨勫弬鏁板啓鍏ュ埌鍫嗘爤涓?
+      /GZ 鍚敤鍫嗘爤妫€鏌?/RTCs)                 /Gv __vectorcall 璋冪敤绾﹀畾
+      (棰勮鐗?/dynamicdeopt 鍚敤鍔ㄦ€佽皟璇曪紱鏀剧疆鍙栨秷浼樺寲鐨勬柇鐐癸紝骞堕€氳繃鎸夐渶鍑芥暟鍙栨秷浼樺寲闅忔椂闅忓湴鍗曟鎵ц
+      (棰勮) /dynamicdeopt:suffix <suffix> 鐢ㄤ簬鍘讳紭鍖栬緭鍑虹殑鏂囦欢鎵╁睍鍚嶅悗缂€(榛樿鍊? .alt)
+      (棰勮) /dynamicdeopt:sync 鍦ㄧ敓鎴愪紭鍖栬緭鍑哄悗鐢熸垚鍘讳紭鍖栬緭鍑猴紝鑰屼笉鏄苟琛岀敓鎴?
+      /arch:<SSE2|SSE4.2|AVX|AVX2|AVX512|AVX10.x> 鏈€浣?CPU 浣撶郴缁撴瀯瑕佹眰锛屼互涓嬩箣涓€:
+         SSE2 - (榛樿)鍏佽浣跨敤閫氳繃鏀寔 SSE2 鐨?CPU 鎻愪緵鐨勬寚浠?
+         SSE4.2 - 鍏佽浣跨敤閫氳繃鏀寔 SSE4.2 鐨?CPU 鎻愪緵鐨勬寚浠?
+         AVX - 鍏佽浣跨敤閫氳繃鏀寔 AVX 鐨?CPU 鎻愪緵鐨勬寚浠?
+         AVX2 - 鍏佽浣跨敤閫氳繃鏀寔 AVX2 鐨?CPU 鎻愪緵鐨勬寚浠?
+         AVX512 - 鍏佽浣跨敤閫氳繃鏀寔 AVX-512 鐨?CPU 鎻愪緵鐨勬寚浠?
+         AVX - 鍏佽浣跨敤閫氳繃鏀寔 AVX10.x 鐨?CPU 鎻愪緵鐨勬寚浠ゃ€倄 鐨勬湁鏁堝€间负 1
+      /QIntel-jcc-erratum 涓?Intel JCC Erratum 鍚敤缂撹В鎺柦
+      /Qspectre-load 瀵瑰姞杞藉唴瀛樼殑鎵€鏈夋寚浠ゅ惎鐢?spectre 缂撹В鎺柦
+      /Qspectre-load-cf 瀵瑰姞杞藉唴瀛樼殑鎵€鏈夋帶鍒舵祦鎸囦护鍚敤 spectre 缂撹В鎺柦
+      /Qspectre-jmp[-] 涓烘棤鏉′欢璺宠浆鎸囦护鍚敤 Spectre 缂撹В
+      /fpcvt:<IA|BC> 鏃犵鍙锋暣鏁拌浆鎹㈠吋瀹规€т负 FP
+        IA - 涓?VCVTTSD2USI 鎸囦护鍏煎鐨勭粨鏋?
+        BC - 涓?VS2017 鍙婃洿浣庣増鏈殑缂栬瘧鍣ㄥ吋瀹圭殑缁撴灉
+      /jumptablerdata 鍦?.rdata 閮ㄥ垎涓斁缃?switch case 璇彞鐨勮烦杞〃
+      /vlen=<256|512> 涓鸿嚜鍔ㄤ唬鐮佺敓鎴愰€夋嫨 256 鎴?512 鐨勭煝閲忛暱搴?
+      /vlen 鏍规嵁 /arch 璁剧疆閫夋嫨榛樿鐭㈤噺闀垮害   
+      
+                     -杈撳嚭鏂囦欢-
+      
+      /Fa[file] 鍛藉悕绋嬪簭闆嗗垪琛ㄦ枃浠?           /FA[scu] 閰嶇疆绋嬪簭闆嗗垪琛?
+      /Fd[file] 鍛藉悕 .PDB 鏂囦欢                /Fe<file> 鍛藉悕鍙墽琛屾枃浠?
+      /Fm[file] 鍛藉悕鏄犲皠鏂囦欢                  /Fo<file> 鍛藉悕瀵硅薄鏂囦欢
+      /Fp<file> 鍛藉悕棰勭紪璇戝ご鏂囦欢              /Fr[file] 鍛藉悕婧愭祻瑙堝櫒鏂囦欢
+      /FR[file] 鍛藉悕鎵╁睍 .SBR 鏂囦欢            /Fi[file] 鍛藉悕棰勫鐞嗙殑鏂囦欢
+      /Fd: <file> 鍛藉悕 .PDB 鏂囦欢              /Fe: <file> 鍛藉悕鍙墽琛屾枃浠?
+      /Fm: <file> 鍛藉悕鏄犲皠鏂囦欢                /Fo: <file> 鍛藉悕瀵硅薄鏂囦欢
+      /Fp: <file> 鍛藉悕 .PCH 鏂囦欢              /FR: <file> 鍛藉悕鎵╁睍 .SBR 鏂囦欢
+      /Fi: <file> 鍛藉悕棰勫鐞嗙殑鏂囦欢            /Ft<dir> 涓?#import 鐢熸垚鐨勫ご鏂囦欢鐨勫湴鍧€
+      /doc[file] 澶勭悊 XML 鏂囨。娉ㄩ噴锛屽苟鍙€夋嫨鍛藉悕 .xdc 鏂囦欢
+      
+                     -棰勫鐞嗗櫒-
+      
+      /AI<dir> 娣诲姞鍒扮▼搴忛泦鎼滅储璺緞           /FU<file> 瀵煎叆 .NET 绋嬪簭闆?妯″潡
+      /FU:asFriend<file> 灏?.NET 绋嬪簭闆?妯″潡瀵煎叆涓哄弸鍏?
+      /C 涓嶆娊鍑烘敞閲?                          /D<name>{=|#}<text> 瀹氫箟瀹?
+      /E 棰勫鐞嗗埌 stdout                      /EP 棰勫鐞嗗埌 stdout锛屾棤琛屽彿
+      /P 棰勫鐞嗗埌鏂囦欢                         /Fx 灏嗘彃鍏ョ殑浠ｇ爜鍚堝苟鍒版枃浠朵腑
+      /FI<file> 鍛藉悕寮哄埗鍖呭惈鏂囦欢              /U<name> 绉婚櫎棰勫畾涔夌殑瀹?
+      /u 绉婚櫎鎵€鏈夐瀹氫箟鐨勫畯                   /I<dir> 娣诲姞鍒板寘鍚悳绱㈣矾寰?
+      /X 蹇界暐鈥滄爣鍑嗕綅缃€?                    /PH 鍦ㄩ澶勭悊鏃剁敓鎴?#pragma file_hash
+      /PD 鎵撳嵃鎵€鏈夊畯瀹氫箟                      
+      
+                      -璇█-
+      
+      /std:<c++14|c++17|c++20|c++latest> C++ 鏍囧噯鐗?
+          c++14 - ISO/IEC 14882:2014 (榛樿鍊?
+          c++17 - ISO/IEC 14882:2017
+          c++20 - ISO/IEC 14882:2020
+          c++latest - 鏈€鏂拌崏妗堟爣鍑?鍔熻兘闆嗗彲鑳芥洿鏀?
+      /std:<c11|c17|clatest> C 鏍囧噯鐗堟湰
+         c11 - ISO/IEC 9899:2011
+         c17 - ISO/IEC 9899:2018
+         clatest - 鏈€鏂拌崏绋挎爣鍑?鍔熻兘闆嗗彲鑳戒細鏇存敼)
+      /permissive[-] 鍚敤涓€浜涗笉绗﹀悎鏍煎紡鐨勪唬鐮佽繘琛岀紪璇?
+                    (鍔熻兘闆嗗彲鑳戒細鏇存敼)(鍦?C++20 鍙婃洿楂樼増鏈腑榛樿鍏抽棴)
+      /Za 绂佺敤鎵╁睍(涓嶅缓璁敤浜?C++)            /ZW 鍚敤 WinRT 璇█鎵╁睍
+      /Zs 鍙繘琛岃娉曟鏌?                     
+      /await 鍚敤鍙仮澶嶅嚱鏁版墿灞?
+      /await:strict 鍚敤浣跨敤鏃╂湡璇█鐗堟湰鐨勬爣鍑?C++20 鍗忓悓渚嬬▼鏀寔
+      /constexpr:depth<N>     constexpr 璇勪及鐨勯€掑綊娣卞害闄愬埗(榛樿鍊? 512)
+      /constexpr:backtrace<N> 鍦ㄨ瘖鏂腑鏄剧ず N constexpr 璇勪及(榛樿鍊? 10)
+      /constexpr:steps<N>     鍦?N 涓楠ゅ悗缁堟 constexpr 璇勪及(榛樿鍊? 1048576)
+      /Zi 鍚敤璋冭瘯淇℃伅                        /Z7 鍚敤鏃у紡璋冭瘯淇℃伅
+      /Zo[-] 涓轰紭鍖栫殑浠ｇ爜鐢熸垚鏇翠赴瀵岀殑璋冭瘯淇℃伅(榛樿寮€鍚?
+      /ZH:[MD5|SHA1|SHA_256] 鍝堝笇绠楁硶锛岀敤浜庡湪璋冭瘯淇℃伅涓绠楁枃浠舵牎楠屽拰(榛樿鍊? SHA_256)
+      /Zp[n] 鍦?n 瀛楄妭杈圭晫涓婂寘瑁呯粨鏋?         /Zl 鐪佺暐 .OBJ 涓殑榛樿搴撳悕
+      /vd{0|1|2} 绂佺敤/鍚敤 vtordisp           /vm<x> 鎸囧悜鎴愬憳鐨勬寚閽堢被鍨?
+      /Zc:arg1[,arg2] 璇█涓€鑷存€э紝杩欓噷鐨勫弬鏁板彲浠ユ槸:
+       forScope[-]      瀵硅寖鍥磋鍒欏己鍒朵娇鐢ㄦ爣鍑?C++
+       wchar_t[-]      wchar_t 鏄湰鏈虹被鍨嬶紝涓嶆槸 typedef
+       auto[-]               瀵?auto 寮哄埗浣跨敤鏂扮殑鏍囧噯 C++ 鍚箟
+       trigraphs[-]          鍚敤涓夊厓绁?榛樿鍏抽棴)
+       rvalueCast[-]     寮哄埗瀹炴柦鏍囧噯 C++ 鏄惧紡绫诲瀷杞崲瑙勫垯
+                             (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       strictStrings[-]      绂佺敤瀛楃涓叉枃鏈埌 [char|wchar_t]*
+                             杞崲(鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       implicitNoexcept[-]  鍦ㄥ繀闇€鐨勫嚱鏁颁笂鍚敤闅愬紡 noexcept
+       threadSafeInit[-]   鍚敤绾跨▼瀹夊叏鐨勬湰鍦伴潤鎬佸垵濮嬪寲
+       inline[-]             鍒犻櫎鏈紩鐢ㄧ殑鍑芥暟鎴栨暟鎹紝濡傛灉鍏朵负
+                             COMDAT 鎴栦粎鍏锋湁鍐呴儴閾炬帴(榛樿鎯呭喌涓嬪叧闂?
+       sizedDealloc[-]       鍚敤 C++14 鍏ㄥ眬澶у皬鐨勮В闄ゅ垎閰?
+                             鍑芥暟(榛樿鍚敤)
+       throwingNew[-]        鍋囪杩愮畻绗?new 鍦ㄦ晠闅滄椂寮曞彂(榛樿鍏抽棴)
+       referenceBinding[-]   涓存椂锛屼笉浼氱粦瀹氬埌闈炲父閲?
+                             鍊煎紩鐢?榛樿鎯呭喌涓嬩负 C++20 鎴栨洿楂樼増鏈紝鐢?/permissive-闅愬惈)
+       twoPhase-             绂佺敤涓ら樁娈靛悕绉版煡鎵?
+       ternary[-]            瀵规潯浠惰繍绠楃寮哄埗鎵ц C++11 瑙勫垯
+                             (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       noexceptTypes[-]      寮哄埗鎵ц C++17 noexcept 瑙勫垯(鍦?C++17 鎴栨洿楂樼増鏈腑榛樿寮€鍚?
+       alignedNew[-]         瀵瑰姩鎬佸垎閰嶇殑瀵硅薄鍚敤 C++17 瀵归綈鏂瑰紡(榛樿寮€鍚?
+       hiddenFriend[-]       寮哄埗鎵ц鏍囧噯 C++ 闅愯棌鍙嬪厓瑙勫垯
+                             (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       externC[-]            瀵?'extern "C"' 鍑芥暟寮哄埗鎵ц鏍囧噯 C++ 瑙勫垯
+                             (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       lambda[-]             浣跨敤鏇存柊鐨?lambda 澶勭悊鍣ㄦ彁渚涙洿濂界殑 lambda 鏀寔
+                             (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       tlsGuards[-]          鐢熸垚 TLS 鍙橀噺鍒濆鍖栫殑杩愯鏃舵鏌?榛樿鎯呭喌涓嬪惎鐢?
+       zeroSizeArrayNew[-]   閽堝澶у皬涓洪浂鐨勫璞℃暟缁勭殑璋冪敤瀵硅薄 new/delete (榛樿鍚敤)
+       static_assert[-]      涓ユ牸澶勭悊 "static_assert" (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿澶勪簬鎵撳紑鐘舵€侊紝
+                             鐢?/permissive- 闅愬惈)
+       gotoScope[-]          鏃犳硶璺宠繃鍙橀噺鐨勫垵濮嬪寲(鐢?/permissive- 鏆楃ず)
+       templateScope[-]      寮哄埗鎵ц鏍囧噯 C++ 妯℃澘鍙傛暟闃村奖瑙勫垯
+       enumTypes[-]          鍚敤鏍囧噯 C++ 鍩虹鏋氫妇绫诲瀷(榛樿鎯呭喌涓嬪叧闂?
+       checkGwOdr[-]         寮哄埗瀹炴柦鏍囧噯 C++ 涓€涓畾涔夎鍒欒繚鍙?
+                             鍚敤 /Gw 鏃?榛樿鍏抽棴)
+       nrvo[-]               鍚敤鍙€夊鍒跺拰绉诲姩娑堥櫎(鍦?C++20 鎴栨洿楂樼増鏈腑榛樿寮€鍚紝
+                             鐢?/permissive 鎴?/O2 闅愬惈)
+       __STDC__鍦?C 涓皢 __STDC__ 瀹氫箟涓?1
+       __cplusplus[-]        __cplusplus 瀹忔姤鍛婃敮鎸佺殑 C++ 鏍囧噯(榛樿鍏抽棴)
+       char8_t[-]            灏?C++20 鏈満`u8`鏂囨湰鏀寔鍚敤涓篳const char8_t`
+                             (榛樿鎯呭喌涓嬩负 C++20 鎴栨洿楂樼増鏈?
+       externConstexpr[-]    涓?C++ 涓殑 constexpr 鍙橀噺鍚敤澶栭儴閾炬帴
+                             (鍦?C++20 鎴栨洿楂樼増鏈腑榛樿鍚敤锛岀敱 /permissive-闅愬惈)
+       preprocessor[-]       鍦?C/C++ 涓惎鐢ㄦ爣鍑嗕竴鑷存€ч澶勭悊鍣?
+                             (榛樿鎯呭喌涓嬩负 C11 鎴栨洿楂樼増鏈?
+      /ZI 鍚敤鈥滅紪杈戝苟缁х画鈥濊皟璇曚俊鎭?         /openmp 鍚敤 OpenMP 2.0 璇█鎵╁睍
+      /openmp:experimental 浼氬惎鐢?OpenMP 2.0 璇█鎵╁睍骞堕€夋嫨 OpenMP 3.0+ 璇█鎵╁睍
+      浣跨敤 LLVM 杩愯鏃?/openmp:llvm OpenMP 璇█鎵╁睍
+      
+                     - 鏉傞」 -
+      
+      @<file> 閫夐」鍝嶅簲鏂囦欢                    /?, /help 鎵撳嵃姝ゅ府鍔╂秷鎭?
+      /bigobj 鐢熸垚鎵╁睍鐨勫璞℃牸寮?             /c 鍙紪璇戯紝涓嶉摼鎺?
+      /FC 璇婃柇涓娇鐢ㄥ畬鏁磋矾寰勫悕                /H<num> 鏈€澶у閮ㄥ悕绉伴暱搴?
+      /J 榛樿 char 绫诲瀷鏄?unsigned            /MP[n] 鏈€澶氫娇鐢ㄢ€渘鈥濅釜杩涚▼杩涜缂栬瘧
+      /nologo 鍙栨秷鏄剧ず鐗堟潈淇℃伅                /showIncludes 鏄剧ず鍖呭惈鏂囦欢鍚?
+      /Tc<source file> 灏嗘枃浠剁紪璇戜负 .c        /Tp<source file> 灏嗘枃浠剁紪璇戜负 .cpp
+      /TC 灏嗘墍鏈夋枃浠剁紪璇戜负 .c                 /TP 灏嗘墍鏈夋枃浠剁紪璇戜负 .cpp
+      /V<string> 璁剧疆鐗堟湰瀛楃涓?              /Yc[file] 鍒涘缓 .PCH 鏂囦欢
+      /Yd 灏嗚皟璇曚俊鎭斁鍦ㄦ瘡涓?.OBJ 涓?         /Yl[sym] 涓鸿皟璇曞簱鎻掑叆 .PCH 寮曠敤
+      /Yu[file] 浣跨敤 .PCH 鏂囦欢                /Y- 绂佺敤鎵€鏈?PCH 閫夐」
+      /Zm<n> 鏈€澶у唴瀛樺垎閰?榛樿鍊肩殑鐧惧垎姣?     /FS 寮哄埗浣跨敤 MSPDBSRV.EXE
+      /source-charset:<iana-name>|.nnnn 闆嗘簮瀛楃闆?
+      /execution-charset:<iana-name>|.nnnn 闆嗘墽琛屽瓧绗﹂泦
+      /utf-8 闆嗘簮鍜屽埌 UTF-8 鐨勬墽琛屽瓧绗﹂泦      
+      /validate-charset[-] 楠岃瘉 UTF-8 鏂囦欢鏄惁鍙湁鍚堟硶瀛楃
+      /fastfail[-] 鍚敤 fast-fail 妯″紡        /JMC[-] 鍚敤鏈満鈥滀粎鎴戠殑浠ｇ爜鈥?
+      /presetPadding[-] 灏嗗熀浜庡爢鏍堢殑绫荤被鍨嬬殑濉厖鍒濆鍖栦负闆?
+      /volatileMetadata[-] 瀵规槗澶卞瓨鍌ㄥ櫒璁块棶鐢熸垚鍏冩暟鎹?
+      /sourcelink [file] 鍖呭惈婧愰摼鎺ヤ俊鎭殑鏂囦欢 
+      
+                      -閾炬帴-
+      
+      /LD 鍒涘缓 .DLL                           /LDd 鍒涘缓 .DLL 璋冭瘯搴?
+      /LN 鍒涘缓 .netmodule                     /F<num> 璁剧疆鍫嗘爤澶у皬
+      /link [閾炬帴鍣ㄩ€夐」鍜屽簱]                  /MD 涓?MSVCRT.LIB 閾炬帴
+      /MT 涓?LIBCMT.LIB 閾炬帴                  /MDd 涓?MSVCRTD.LIB 璋冭瘯搴撻摼鎺?
+      /MTd 涓?LIBCMTD.LIB 璋冭瘯搴撻摼鎺?         
+      
+                     -浠ｇ爜鍒嗘瀽-
+      
+      /analyze[-] 鍚敤鏈満鍒嗘瀽                /analyze:quiet[-] 娌℃湁瀵规帶鍒跺彴鐨勮鍛?
+      /analyze:log<name> 瀵规枃浠剁殑璀﹀憡         /analyze:autolog Log to *.pftlog
+      /analyze:autolog:ext<ext> Log to *.<ext>/analyze:autolog- 鏃犳棩蹇楁枃浠?
+      /analyze:WX- 璀﹀憡涓嶄弗閲?                /analyze:stacksize<num> 鏈€澶у爢鏍堝抚
+      /analyze:max_paths<num> 鏈€澶ц矾寰?       /analyze:only Analyze, no code gen
+      
+                                    -璇婃柇-
+      
+      /diagnostics:<args,...> 鎺у埗璇婃柇娑堟伅鐨勬牸寮?
+                   浼犵粺鍨?- 淇濈暀涔嬪墠鐨勬牸寮?
+                   鍒梉-] - 鎵撳嵃鍒椾俊鎭?
+                   鑴卞瓧鍙穂-] - 鎵撳嵃鍒楀拰婧愮殑鎸囩ず琛?
+      /Wall 鍚敤鎵€鏈夎鍛?                     /w   绂佺敤鎵€鏈夎鍛?
+      /W<n> 璁剧疆璀﹀憡绛夌骇(榛樿 n=1)            
+      /Wv:xx[.yy[.zzzzz]] 绂佺敤鍦?xx.yy.zzzzz 鐗堟湰鍚庡紩鍏ョ殑璀﹀憡鍔熻兘
+      /WX 灏嗚鍛婅涓洪敊璇?                     /WL 鍚敤鍗曡璇婃柇
+      /wd<n> 绂佺敤璀﹀憡 n                       /we<n> 灏嗚鍛?n 瑙嗕负閿欒
+      /wo<n> 鍙戝嚭涓€娆¤鍛?n                   /w<l><n> 涓?n 璁剧疆璀﹀憡绛夌骇 1-4
+      /external:I <path>      - 澶栭儴鏍囧ご鐨勪綅缃?
+      /external:env:<var>    - 澶栭儴鏍囧ご浣嶇疆鐨勭幆澧冨彉閲?
+      /external:anglebrackets - 灏嗘墍鏈夐€氳繃 <> 鍖呭惈鐨勬爣澶磋涓哄閮?
+      /external:W<n>          - 澶栭儴鏍囧ご鐨勮鍛婄瓑绾?
+      /external:templates[-]  - 璺ㄦā鏉垮疄渚嬪寲閾捐瘎浼拌鍛婄骇鍒?
+      /sdl 鏀寔鍏朵粬瀹夊叏鍔熻兘鍜岃鍛?            
+      /閫夐」: 涓ユ牸鏃犳硶璇嗗埆鐨勭紪璇戝櫒閫夐」鏄竴涓敊璇?
+      
+...
