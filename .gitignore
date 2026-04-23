@@ -1,0 +1,33 @@
+# https://github.com/github/gitignore/blob/main/CMake.gitignore
+CMakeLists.txt.user
+CMakeCache.txt
+CMakeFiles
+CMakeScripts
+Testing
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+_deps
+CMakeUserPresets.json
+
+# 某些IDE的输出目录
+build/
+install/
+bin/
+obj/
+
+# C++
+*.o
+*.so
+*.a
+
+# IDE
+.vscode
+.vs
+.idea
+
+# 其他
+.DS_Store
+.codex

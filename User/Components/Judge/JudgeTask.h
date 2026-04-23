@@ -420,23 +420,19 @@ constexpr uint16_t TRANSMISSION_REMOTE_CMD_ID = 0xF304;
 
 /* ========================= 接收/发送缓冲参数 ========================= */
 
-size_t UART_Get_ReceivedLength(UART_HandleTypeDef *huart);
+size_t UART_Get_ReceivedLength(UART_HandleTypeDef* huart);
 
 const size_t JUDGE_RX_RECV_LEN = 128;
 const size_t JUDGE_RX_BUFFER_LEN = 1024;
 
-typedef void(*JudgeFrameReceivedCallback_t)(uint16_t command_id,
-                                            const uint8_t *data,
-                                            size_t size);
-
-
+typedef void (*JudgeFrameReceivedCallback_t)(uint16_t command_id, const uint8_t* data, size_t size);
 
 constexpr size_t JUDGE_TX_BUFFER_LEN = 1024;
 constexpr size_t JUDGE_TX_SEND_LIMIT = 256;
 
 /* ========================= 数据接收回调 ========================= */
 
-typedef void(*JudgeReceiveCallback_t)(const uint8_t *data, size_t size);
+typedef void (*JudgeReceiveCallback_t)(const uint8_t* data, size_t size);
 
 /* ========================= JudgeData_t ========================= */
 
@@ -475,20 +471,17 @@ class JudgeDataTypeInfo
 {
 public:
     uint16_t command_id;
-    void *copy_target = nullptr;
+    void* copy_target = nullptr;
     size_t copy_expected_size;
     JudgeReceiveCallback_t callback = nullptr;
 
-    JudgeDataTypeInfo(uint16_t command_id_,
-                      void *copy_target_,
-                      size_t copy_expected_size_,
-                      JudgeReceiveCallback_t callback_);
+    JudgeDataTypeInfo(uint16_t command_id_, void* copy_target_, size_t copy_expected_size_, JudgeReceiveCallback_t callback_);
 
     static JudgeDataTypeInfo LIST_END;
 };
 
-JudgeDataTypeInfo *Get_Judge_Normal_DataTypes();
-JudgeDataTypeInfo *Get_Judge_Transmission_DataTypes();
+JudgeDataTypeInfo* Get_Judge_Normal_DataTypes();
+JudgeDataTypeInfo* Get_Judge_Transmission_DataTypes();
 
 /* ========================= UART接收器 ========================= */
 
@@ -500,11 +493,11 @@ private:
     size_t buffer_count;
 
     void Process_Buffer();
-    size_t Process_Frame(const uint8_t *content, size_t available_size);
-    size_t Process_TransmissionRemoteFrame(const uint8_t *content, size_t available_size);
+    size_t Process_Frame(const uint8_t* content, size_t available_size);
+    size_t Process_TransmissionRemoteFrame(const uint8_t* content, size_t available_size);
 
 public:
-    UART_HandleTypeDef *HUart;
+    UART_HandleTypeDef* HUart;
     JudgeFrameReceivedCallback_t FrameReceivedCallback;
     bool Online;
     bool EnableTransmissionRemoteProtocol = false;
@@ -512,21 +505,19 @@ public:
     uint32_t last_rx_tick;
     uint32_t last_reset_tick;
 
-    void Init(UART_HandleTypeDef *huart,
-              JudgeFrameReceivedCallback_t callback,
-              bool enable_transmission_remote_protocol = false);
+    void Init(UART_HandleTypeDef* huart, JudgeFrameReceivedCallback_t callback, bool enable_transmission_remote_protocol = false);
 
     void StartReceive();
     void Reset();
     void Service(uint32_t now_ms);
 
-    void Handle(); // 老接口兼容
+    void Handle();  // 老接口兼容
     void UartRxCpltCallback();
 };
 
 /* ========================= UART发送器 ========================= */
 
-bool UART_TransmitReady(UART_HandleTypeDef *huart);
+bool UART_TransmitReady(UART_HandleTypeDef* huart);
 
 class JudgeUartSender
 {
@@ -535,21 +526,17 @@ private:
     uint8_t buffer[JUDGE_TX_BUFFER_LEN];
     size_t buffer_count;
 
-    size_t ConstructFrame(uint8_t *buf,
-                          size_t available_length,
-                          uint16_t command_id,
-                          const uint8_t *data,
-                          size_t data_length);
+    size_t ConstructFrame(uint8_t* buf, size_t available_length, uint16_t command_id, const uint8_t* data, size_t data_length);
 
 public:
-    UART_HandleTypeDef *HUart;
+    UART_HandleTypeDef* HUart;
 
-    void Init(UART_HandleTypeDef *huart);
-    void Send(uint16_t command_id, const uint8_t *data, size_t data_length);
+    void Init(UART_HandleTypeDef* huart);
+    void Send(uint16_t command_id, const uint8_t* data, size_t data_length);
 
     void Reset();
     void Service();
-    void Handle(); // 老接口兼容
+    void Handle();  // 老接口兼容
 };
 
 /* ========================= Judge主类 ========================= */
@@ -563,33 +550,24 @@ private:
     JudgeUartSender normal_sender;
     JudgeUartSender transmission_sender;
 
-    void Process_Data(uint16_t command_id,
-                      const uint8_t *data,
-                      size_t size,
-                      const JudgeDataTypeInfo *data_type_list);
+    void Process_Data(uint16_t command_id, const uint8_t* data, size_t size, const JudgeDataTypeInfo* data_type_list);
 
-    void Process_DataWithType(const JudgeDataTypeInfo &info,
-                              const uint8_t *data,
-                              size_t size);
+    void Process_DataWithType(const JudgeDataTypeInfo& info, const uint8_t* data, size_t size);
 
-    static void Normal_FrameReceivedCallback(uint16_t command_id,
-                                             const uint8_t *data,
-                                             size_t size);
+    static void Normal_FrameReceivedCallback(uint16_t command_id, const uint8_t* data, size_t size);
 
-    static void Transmission_FrameReceivedCallback(uint16_t command_id,
-                                                   const uint8_t *data,
-                                                   size_t size);
+    static void Transmission_FrameReceivedCallback(uint16_t command_id, const uint8_t* data, size_t size);
 
 public:
     JudgeData_t Data;
 
     void Init();
-    void InitNormal(UART_HandleTypeDef *huart);
-    void InitTransmission(UART_HandleTypeDef *huart);
+    void InitNormal(UART_HandleTypeDef* huart);
+    void InitTransmission(UART_HandleTypeDef* huart);
 
-    void Reset();               // 老接口兼容
+    void Reset();  // 老接口兼容
     void Service(uint32_t now_ms);
-    void Handle();              // 老接口兼容
+    void Handle();  // 老接口兼容
 
     void NormalUartRxCpltCallback();
     void TransmissionUartRxCpltCallback();
@@ -604,23 +582,19 @@ public:
     bool Normal_Online() const;
     bool Transmission_Online() const;
 
-    void Normal_Send(uint16_t command_id, const uint8_t *data, size_t data_length);
-    void Transmission_Send(uint16_t command_id, const uint8_t *data, size_t data_length);
+    void Normal_Send(uint16_t command_id, const uint8_t* data, size_t data_length);
+    void Transmission_Send(uint16_t command_id, const uint8_t* data, size_t data_length);
 
-    template <typename TData>
-    void Send(const TData &data_object)
+    template<typename TData>
+    void Send(const TData& data_object)
     {
         if (TData::ROUTE == JUDGE_NORMAL_ROUTE)
         {
-            Normal_Send(TData::CMD_ID,
-                        (const uint8_t *)(&data_object),
-                        sizeof(TData));
+            Normal_Send(TData::CMD_ID, (const uint8_t*)(&data_object), sizeof(TData));
         }
         else
         {
-            Transmission_Send(TData::CMD_ID,
-                              (const uint8_t *)(&data_object),
-                              sizeof(TData));
+            Transmission_Send(TData::CMD_ID, (const uint8_t*)(&data_object), sizeof(TData));
         }
     }
 
@@ -633,23 +607,23 @@ typedef uint16_t Key_t;
 
 namespace Keys
 {
-    constexpr Key_t W     = 1U << 0;
-    constexpr Key_t S     = 1U << 1;
-    constexpr Key_t A     = 1U << 2;
-    constexpr Key_t D     = 1U << 3;
+    constexpr Key_t W = 1U << 0;
+    constexpr Key_t S = 1U << 1;
+    constexpr Key_t A = 1U << 2;
+    constexpr Key_t D = 1U << 3;
     constexpr Key_t SHIFT = 1U << 4;
-    constexpr Key_t CTRL  = 1U << 5;
-    constexpr Key_t Q     = 1U << 6;
-    constexpr Key_t E     = 1U << 7;
-    constexpr Key_t R     = 1U << 8;
-    constexpr Key_t F     = 1U << 9;
-    constexpr Key_t G     = 1U << 10;
-    constexpr Key_t Z     = 1U << 11;
-    constexpr Key_t X     = 1U << 12;
-    constexpr Key_t C     = 1U << 13;
-    constexpr Key_t V     = 1U << 14;
-    constexpr Key_t B     = 1U << 15;
-}
+    constexpr Key_t CTRL = 1U << 5;
+    constexpr Key_t Q = 1U << 6;
+    constexpr Key_t E = 1U << 7;
+    constexpr Key_t R = 1U << 8;
+    constexpr Key_t F = 1U << 9;
+    constexpr Key_t G = 1U << 10;
+    constexpr Key_t Z = 1U << 11;
+    constexpr Key_t X = 1U << 12;
+    constexpr Key_t C = 1U << 13;
+    constexpr Key_t V = 1U << 14;
+    constexpr Key_t B = 1U << 15;
+}  // namespace Keys
 
 int16_t KeyMouse_GetMouseXSpeed();
 int16_t KeyMouse_GetMouseYSpeed();

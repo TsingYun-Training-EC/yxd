@@ -22,18 +22,18 @@
 #define THREE_TO_THREE
 
 #if defined(ONE_TO_ONE)
-    #define POWER_MAX                  70.0f
-    #define CHASSIS_RATE_NORMAL        0.25f
-    #define CHASSIS_RATE_CAP           0.60f
-    #define CHASSIS_RATE_NORMAL_SHIFT  0.50f
+#define POWER_MAX 70.0f
+#define CHASSIS_RATE_NORMAL 0.25f
+#define CHASSIS_RATE_CAP 0.60f
+#define CHASSIS_RATE_NORMAL_SHIFT 0.50f
 #elif defined(THREE_TO_THREE)
-    #define POWER_MAX                  72.0f
-    #define CHASSIS_RATE_NORMAL        0.30f
-    #define CHASSIS_RATE_CAP           0.70f
-    #define CHASSIS_RATE_NORMAL_SHIFT  0.50f
+#define POWER_MAX 72.0f
+#define CHASSIS_RATE_NORMAL 0.30f
+#define CHASSIS_RATE_CAP 0.70f
+#define CHASSIS_RATE_NORMAL_SHIFT 0.50f
 #else
-    #define POWER_MAX                  70.0f
-    #define CHASSIS_RATE_NORMAL        0.30f
-    #define CHASSIS_RATE_CAP           0.80f
-    #define CHASSIS_RATE_NORMAL_SHIFT  0.50f
+#define POWER_MAX 70.0f
+#define CHASSIS_RATE_NORMAL 0.30f
+#define CHASSIS_RATE_CAP 0.80f
+#define CHASSIS_RATE_NORMAL_SHIFT 0.50f
 #endif

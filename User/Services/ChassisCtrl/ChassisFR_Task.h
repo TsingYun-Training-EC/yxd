@@ -5,5 +5,4 @@
 #include <MotorTask_DJI.h>
 #include <MotorTask_DM.h>
 
-
 #endif /* CHASSISFR_TASK_H */

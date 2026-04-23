@@ -1,16 +1,16 @@
 /**
-  ******************************************************************************
-  * @FileName            JudgeTask.cpp
-  * @Description         裁判系统通信模块（RTOS适配版）
-  * @author              Sheng Shangyun & Zang Chenrui
-  * @note
-  *                      基于老框架迁移：
-  *                      1. 保留 Receiver / Sender / DataRouter 结构
-  *                      2. 保留协议解析与数据路由表
-  *                      3. 将 watchdog 从循环计数改成时间戳
-  *                      4. 将 Handle/Reset 风格扩展为 Init/Service 风格
-  ******************************************************************************
-  */
+ ******************************************************************************
+ * @FileName            JudgeTask.cpp
+ * @Description         裁判系统通信模块（RTOS适配版）
+ * @author              Sheng Shangyun & Zang Chenrui
+ * @note
+ *                      基于老框架迁移：
+ *                      1. 保留 Receiver / Sender / DataRouter 结构
+ *                      2. 保留协议解析与数据路由表
+ *                      3. 将 watchdog 从循环计数改成时间戳
+ *                      4. 将 Handle/Reset 风格扩展为 Init/Service 风格
+ ******************************************************************************
+ */
 
 #include "JudgeTask.h"
 
@@ -26,9 +26,7 @@
 
 /* ========================= 工具函数 ========================= */
 
-static uint32_t ExtractBitsLittleEndian(const uint8_t *data,
-                                        uint16_t bit_offset,
-                                        uint8_t bit_length)
+static uint32_t ExtractBitsLittleEndian(const uint8_t* data, uint16_t bit_offset, uint8_t bit_length)
 {
     uint32_t value = 0U;
     for (uint8_t bit = 0U; bit < bit_length; bit++)
@@ -42,17 +40,15 @@ static uint32_t ExtractBitsLittleEndian(const uint8_t *data,
 
 /* ========================= UART接收辅助 ========================= */
 
-size_t UART_Get_ReceivedLength(UART_HandleTypeDef *huart)
+size_t UART_Get_ReceivedLength(UART_HandleTypeDef* huart)
 {
-    DMA_Stream_TypeDef *instance = (DMA_Stream_TypeDef *)huart->hdmarx->Instance;
+    DMA_Stream_TypeDef* instance = (DMA_Stream_TypeDef*)huart->hdmarx->Instance;
     return huart->RxXferSize - instance->NDTR;
 }
 
 /* ========================= JudgeUartReceiver ========================= */
 
-void JudgeUartReceiver::Init(UART_HandleTypeDef *huart,
-                             JudgeFrameReceivedCallback_t callback,
-                             bool enable_transmission_remote_protocol)
+void JudgeUartReceiver::Init(UART_HandleTypeDef* huart, JudgeFrameReceivedCallback_t callback, bool enable_transmission_remote_protocol)
 {
     HUart = huart;
     FrameReceivedCallback = callback;
@@ -87,7 +83,7 @@ void JudgeUartReceiver::Reset()
     }
 
     HAL_UART_AbortReceive(HUart);
-    SCB_CleanDCache_by_Addr((uint32_t *)rx_data, JUDGE_RX_RECV_LEN);
+    SCB_CleanDCache_by_Addr((uint32_t*)rx_data, JUDGE_RX_RECV_LEN);
 
     if (HAL_UART_Receive_DMA(HUart, rx_data, JUDGE_RX_RECV_LEN) != HAL_OK)
     {
@@ -137,9 +133,9 @@ void JudgeUartReceiver::UartRxCpltCallback()
         buffer_count = 0U;
     }
 
-    SCB_InvalidateDCache_by_Addr((uint32_t *)rx_data, JUDGE_RX_RECV_LEN);
+    SCB_InvalidateDCache_by_Addr((uint32_t*)rx_data, JUDGE_RX_RECV_LEN);
     memcpy(buffer + buffer_count, rx_data, recv_len);
-    SCB_CleanDCache_by_Addr((uint32_t *)rx_data, JUDGE_RX_RECV_LEN);
+    SCB_CleanDCache_by_Addr((uint32_t*)rx_data, JUDGE_RX_RECV_LEN);
 
     buffer_count += recv_len;
     last_rx_tick = HAL_GetTick();
@@ -160,8 +156,7 @@ void JudgeUartReceiver::Process_Buffer()
     {
         if (buffer[read_pos] == JUDGE_FRAME_SOF)
         {
-            size_t frame_length = Process_Frame(buffer + read_pos,
-                                                buffer_count - read_pos);
+            size_t frame_length = Process_Frame(buffer + read_pos, buffer_count - read_pos);
 
             if (frame_length != 0U)
             {
@@ -179,8 +174,7 @@ void JudgeUartReceiver::Process_Buffer()
             (read_pos + 1U) < buffer_count &&
             buffer[read_pos + 1U] == TRANSMISSION_REMOTE_SOF_2)
         {
-            size_t frame_length = Process_TransmissionRemoteFrame(buffer + read_pos,
-                                                                  buffer_count - read_pos);
+            size_t frame_length = Process_TransmissionRemoteFrame(buffer + read_pos, buffer_count - read_pos);
 
             if (frame_length != 0U)
             {
@@ -209,7 +203,7 @@ void JudgeUartReceiver::Process_Buffer()
     }
 }
 
-size_t JudgeUartReceiver::Process_Frame(const uint8_t *content, size_t available_size)
+size_t JudgeUartReceiver::Process_Frame(const uint8_t* content, size_t available_size)
 {
     /* frame_header(5) + cmd_id(2) + crc16(2) => 最短 9 字节 */
     if (available_size < 9U)
@@ -222,7 +216,7 @@ size_t JudgeUartReceiver::Process_Frame(const uint8_t *content, size_t available
         return 0U;
     }
 
-    if (!myVerify_CRC8_Check_Sum((uint8_t *)content, 5U))
+    if (!myVerify_CRC8_Check_Sum((uint8_t*)content, 5U))
     {
         return 0U;
     }
@@ -235,13 +229,13 @@ size_t JudgeUartReceiver::Process_Frame(const uint8_t *content, size_t available
         return 0U;
     }
 
-    if (!myVerify_CRC16_Check_Sum((uint8_t *)content, frame_total_length))
+    if (!myVerify_CRC16_Check_Sum((uint8_t*)content, frame_total_length))
     {
         return 0U;
     }
 
     uint16_t command_id = MAKE_UINT16(content[5], content[6]);
-    const uint8_t *data_begin = content + 7U;
+    const uint8_t* data_begin = content + 7U;
 
     if (FrameReceivedCallback != nullptr)
     {
@@ -251,8 +245,7 @@ size_t JudgeUartReceiver::Process_Frame(const uint8_t *content, size_t available
     return frame_total_length;
 }
 
-size_t JudgeUartReceiver::Process_TransmissionRemoteFrame(const uint8_t *content,
-                                                          size_t available_size)
+size_t JudgeUartReceiver::Process_TransmissionRemoteFrame(const uint8_t* content, size_t available_size)
 {
     if (available_size < TRANSMISSION_REMOTE_FRAME_LEN)
     {
@@ -265,16 +258,14 @@ size_t JudgeUartReceiver::Process_TransmissionRemoteFrame(const uint8_t *content
         return 0U;
     }
 
-    if (!myVerify_CRC16_Check_Sum((uint8_t *)content, TRANSMISSION_REMOTE_FRAME_LEN))
+    if (!myVerify_CRC16_Check_Sum((uint8_t*)content, TRANSMISSION_REMOTE_FRAME_LEN))
     {
         return 0U;
     }
 
     if (FrameReceivedCallback != nullptr)
     {
-        FrameReceivedCallback(TRANSMISSION_REMOTE_CMD_ID,
-                              content,
-                              TRANSMISSION_REMOTE_FRAME_LEN);
+        FrameReceivedCallback(TRANSMISSION_REMOTE_CMD_ID, content, TRANSMISSION_REMOTE_FRAME_LEN);
     }
 
     return TRANSMISSION_REMOTE_FRAME_LEN;
@@ -282,14 +273,10 @@ size_t JudgeUartReceiver::Process_TransmissionRemoteFrame(const uint8_t *content
 
 /* ========================= JudgeDataTypeInfo ========================= */
 
-JudgeDataTypeInfo::JudgeDataTypeInfo(uint16_t command_id_,
-                                     void *copy_target_,
-                                     size_t copy_expected_size_,
-                                     JudgeReceiveCallback_t callback_)
-    : command_id(command_id_),
-      copy_target(copy_target_),
-      copy_expected_size(copy_expected_size_),
-      callback(callback_)
+JudgeDataTypeInfo::JudgeDataTypeInfo(uint16_t command_id_, void* copy_target_, size_t copy_expected_size_, JudgeReceiveCallback_t callback_) : command_id(command_id_),
+                                                                                                                                               copy_target(copy_target_),
+                                                                                                                                               copy_expected_size(copy_expected_size_),
+                                                                                                                                               callback(callback_)
 {
 }
 
@@ -297,16 +284,13 @@ JudgeDataTypeInfo JudgeDataTypeInfo::LIST_END = {0, nullptr, 0, nullptr};
 
 /* ========================= Judge主类数据分发 ========================= */
 
-void Judge::Process_Data(uint16_t command_id,
-                         const uint8_t *data,
-                         size_t size,
-                         const JudgeDataTypeInfo *data_type_list)
+void Judge::Process_Data(uint16_t command_id, const uint8_t* data, size_t size, const JudgeDataTypeInfo* data_type_list)
 {
     for (uint32_t index = 0U;
          data_type_list[index].command_id != JudgeDataTypeInfo::LIST_END.command_id;
          index++)
     {
-        const auto &info = data_type_list[index];
+        const auto& info = data_type_list[index];
         if (info.command_id == command_id)
         {
             Process_DataWithType(info, data, size);
@@ -315,9 +299,7 @@ void Judge::Process_Data(uint16_t command_id,
     }
 }
 
-void Judge::Process_DataWithType(const JudgeDataTypeInfo &info,
-                                 const uint8_t *data,
-                                 size_t size)
+void Judge::Process_DataWithType(const JudgeDataTypeInfo& info, const uint8_t* data, size_t size)
 {
     if (info.copy_target != nullptr && size == info.copy_expected_size)
     {
@@ -332,26 +314,20 @@ void Judge::Process_DataWithType(const JudgeDataTypeInfo &info,
 
 /* ========================= JudgeUartSender ========================= */
 
-bool UART_TransmitReady(UART_HandleTypeDef *huart)
+bool UART_TransmitReady(UART_HandleTypeDef* huart)
 {
     return huart->gState == HAL_UART_STATE_READY;
 }
 
-void JudgeUartSender::Init(UART_HandleTypeDef *huart)
+void JudgeUartSender::Init(UART_HandleTypeDef* huart)
 {
     HUart = huart;
     Reset();
 }
 
-void JudgeUartSender::Send(uint16_t command_id,
-                           const uint8_t *data,
-                           size_t data_length)
+void JudgeUartSender::Send(uint16_t command_id, const uint8_t* data, size_t data_length)
 {
-    size_t frame_length = ConstructFrame(buffer + buffer_count,
-                                         JUDGE_TX_BUFFER_LEN - buffer_count,
-                                         command_id,
-                                         data,
-                                         data_length);
+    size_t frame_length = ConstructFrame(buffer + buffer_count, JUDGE_TX_BUFFER_LEN - buffer_count, command_id, data, data_length);
 
     if (frame_length == 0U)
     {
@@ -377,7 +353,7 @@ void JudgeUartSender::Service()
     memcpy(tx_data, buffer, send_count);
     memmove(buffer, buffer + send_count, buffer_count - send_count);
 
-    SCB_CleanDCache_by_Addr((uint32_t *)tx_data, JUDGE_TX_SEND_LIMIT);
+    SCB_CleanDCache_by_Addr((uint32_t*)tx_data, JUDGE_TX_SEND_LIMIT);
 
     if (HAL_UART_Transmit_DMA(HUart, tx_data, send_count) == HAL_OK)
     {
@@ -388,7 +364,7 @@ void JudgeUartSender::Service()
         Error_Handler();
     }
 
-    SCB_InvalidateDCache_by_Addr((uint32_t *)tx_data, JUDGE_TX_SEND_LIMIT);
+    SCB_InvalidateDCache_by_Addr((uint32_t*)tx_data, JUDGE_TX_SEND_LIMIT);
 }
 
 void JudgeUartSender::Handle()
@@ -396,11 +372,7 @@ void JudgeUartSender::Handle()
     Service();
 }
 
-size_t JudgeUartSender::ConstructFrame(uint8_t *buf,
-                                       size_t available_length,
-                                       uint16_t command_id,
-                                       const uint8_t *data,
-                                       size_t data_length)
+size_t JudgeUartSender::ConstructFrame(uint8_t* buf, size_t available_length, uint16_t command_id, const uint8_t* data, size_t data_length)
 {
     size_t frame_length = data_length + 9U;
     if (frame_length > available_length)
@@ -450,7 +422,7 @@ void Judge::Init()
     memset(&Data, 0, sizeof(Data));
 }
 
-void Judge::InitNormal(UART_HandleTypeDef *huart)
+void Judge::InitNormal(UART_HandleTypeDef* huart)
 {
 #ifdef ENABLE_JUDGE_NORMAL
     normal_receiver.Init(huart, Judge::Normal_FrameReceivedCallback, false);
@@ -462,12 +434,10 @@ void Judge::InitNormal(UART_HandleTypeDef *huart)
 #endif
 }
 
-void Judge::InitTransmission(UART_HandleTypeDef *huart)
+void Judge::InitTransmission(UART_HandleTypeDef* huart)
 {
 #ifdef ENABLE_JUDGE_TRANSMISSION
-    transmission_receiver.Init(huart,
-                               Judge::Transmission_FrameReceivedCallback,
-                               true);
+    transmission_receiver.Init(huart, Judge::Transmission_FrameReceivedCallback, true);
     transmission_receiver.StartReceive();
 
     transmission_sender.Init(huart);
@@ -507,16 +477,12 @@ void Judge::Handle()
     Service(HAL_GetTick());
 }
 
-void Judge::Normal_FrameReceivedCallback(uint16_t command_id,
-                                         const uint8_t *data,
-                                         size_t size)
+void Judge::Normal_FrameReceivedCallback(uint16_t command_id, const uint8_t* data, size_t size)
 {
     Judge::judge.Process_Data(command_id, data, size, Get_Judge_Normal_DataTypes());
 }
 
-void Judge::Transmission_FrameReceivedCallback(uint16_t command_id,
-                                               const uint8_t *data,
-                                               size_t size)
+void Judge::Transmission_FrameReceivedCallback(uint16_t command_id, const uint8_t* data, size_t size)
 {
     Judge::judge.Process_Data(command_id, data, size, Get_Judge_Transmission_DataTypes());
 }
@@ -586,7 +552,7 @@ bool Judge::Transmission_Online() const
     return TransmissionOnline();
 }
 
-void Judge::Normal_Send(uint16_t command_id, const uint8_t *data, size_t data_length)
+void Judge::Normal_Send(uint16_t command_id, const uint8_t* data, size_t data_length)
 {
 #ifdef ENABLE_JUDGE_NORMAL
     normal_sender.Send(command_id, data, data_length);
@@ -597,7 +563,7 @@ void Judge::Normal_Send(uint16_t command_id, const uint8_t *data, size_t data_le
 #endif
 }
 
-void Judge::Transmission_Send(uint16_t command_id, const uint8_t *data, size_t data_length)
+void Judge::Transmission_Send(uint16_t command_id, const uint8_t* data, size_t data_length)
 {
 #ifdef ENABLE_JUDGE_TRANSMISSION
     transmission_sender.Send(command_id, data, data_length);
@@ -643,7 +609,7 @@ bool KeyMouse_GetKey(Key_t key)
 
 /* ========================= 特殊数据解析 ========================= */
 
-void Judge_Process_CustomRobotData(const uint8_t *data, size_t size)
+void Judge_Process_CustomRobotData(const uint8_t* data, size_t size)
 {
     if (size > sizeof(ext_custom_robot_data_t::data))
     {
@@ -658,7 +624,7 @@ void Judge_Process_CustomRobotData(const uint8_t *data, size_t size)
     Judge::judge.Data.CustomRobotData.data_size = size;
 }
 
-void Judge_Process_TransmissionRemoteData(const uint8_t *data, size_t size)
+void Judge_Process_TransmissionRemoteData(const uint8_t* data, size_t size)
 {
     if (size != TRANSMISSION_REMOTE_FRAME_LEN)
     {
@@ -670,12 +636,12 @@ void Judge_Process_TransmissionRemoteData(const uint8_t *data, size_t size)
         return;
     }
 
-    if (!myVerify_CRC16_Check_Sum((uint8_t *)data, TRANSMISSION_REMOTE_FRAME_LEN))
+    if (!myVerify_CRC16_Check_Sum((uint8_t*)data, TRANSMISSION_REMOTE_FRAME_LEN))
     {
         return;
     }
 
-    auto &remote_data = Judge::judge.Data.TransmissionRemoteData;
+    auto& remote_data = Judge::judge.Data.TransmissionRemoteData;
     remote_data.channel_0 = (uint16_t)ExtractBitsLittleEndian(data, 16, 11);
     remote_data.channel_1 = (uint16_t)ExtractBitsLittleEndian(data, 27, 11);
     remote_data.channel_2 = (uint16_t)ExtractBitsLittleEndian(data, 38, 11);
@@ -687,7 +653,7 @@ void Judge_Process_TransmissionRemoteData(const uint8_t *data, size_t size)
     remote_data.wheel = (uint16_t)ExtractBitsLittleEndian(data, 65, 11);
     remote_data.trigger = (uint8_t)ExtractBitsLittleEndian(data, 76, 1);
 
-    auto &keymouse_data = Judge::judge.Data.RemoteControl;
+    auto& keymouse_data = Judge::judge.Data.RemoteControl;
     keymouse_data.mouse_x = (int16_t)ExtractBitsLittleEndian(data, 80, 16);
     keymouse_data.mouse_y = (int16_t)ExtractBitsLittleEndian(data, 96, 16);
     keymouse_data.mouse_z = (int16_t)ExtractBitsLittleEndian(data, 112, 16);
@@ -710,7 +676,7 @@ void Judge_Process_TransmissionRemoteData(const uint8_t *data, size_t size)
 
 #define COPY_TO(TARGET) (&(TARGET)), (sizeof(decltype(TARGET)))
 
-JudgeDataTypeInfo *Get_Judge_Normal_DataTypes()
+JudgeDataTypeInfo* Get_Judge_Normal_DataTypes()
 {
     static JudgeDataTypeInfo Judge_Normal_DataTypes[] = {
         /* 10Hz */
@@ -747,7 +713,7 @@ JudgeDataTypeInfo *Get_Judge_Normal_DataTypes()
     return Judge_Normal_DataTypes;
 }
 
-JudgeDataTypeInfo *Get_Judge_Transmission_DataTypes()
+JudgeDataTypeInfo* Get_Judge_Transmission_DataTypes()
 {
     static JudgeDataTypeInfo Judge_Transmission_DataTypes[] = {
         /* 30Hz */

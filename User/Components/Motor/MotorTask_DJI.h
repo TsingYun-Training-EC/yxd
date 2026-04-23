@@ -20,10 +20,10 @@ typedef enum
  */
 typedef struct
 {
-    uint16_t raw_angle;   /**< 原始编码器读数，单位：tick */
-    int16_t raw_speed;    /**< 原始转速反馈，单位：rpm */
-    int16_t raw_current;  /**< 原始电流反馈，单位：驱动器原始值 */
-    uint8_t temperature;  /**< 温度反馈，单位：摄氏度 */
+    uint16_t raw_angle;  /**< 原始编码器读数，单位：tick */
+    int16_t raw_speed;   /**< 原始转速反馈，单位：rpm */
+    int16_t raw_current; /**< 原始电流反馈，单位：驱动器原始值 */
+    uint8_t temperature; /**< 温度反馈，单位：摄氏度 */
 
     float angle_deg;      /**< 解算后的累计角度，单位：deg */
     float speed_rpm;      /**< 解算后的转速，单位：rpm */
@@ -76,14 +76,7 @@ public:
      * @param a_ki 位置环 I
      * @param a_kd 位置环 D
      */
-    void Init(MotorType_e _type,
-              uint16_t _CAN_ID,
-              float s_kp,
-              float s_ki,
-              float s_kd,
-              float a_kp,
-              float a_ki,
-              float a_kd);
+    void Init(MotorType_e _type, uint16_t _CAN_ID, float s_kp, float s_ki, float s_kd, float a_kp, float a_ki, float a_kd);
 
     /**
      * @brief 使能或关闭位置环
@@ -109,7 +102,7 @@ public:
      * @brief 解析来自 CAN 总线的反馈数据
      * @param data 8 字节反馈数据
      */
-    void RxFromCAN(uint8_t *data);
+    void RxFromCAN(uint8_t* data);
 
     /**
      * @brief 将当前输出打包到 8 字节控制帧中
@@ -119,7 +112,7 @@ public:
      *          如果要拼一个新的 DJI 控制帧，建议先调用 ClearTxFrame(data) 清零缓冲区，
      *          再依次对同一发送帧内的多个电机调用 PackData(data)。
      */
-    void PackData(uint8_t *data);
+    void PackData(uint8_t* data);
 
     /**
      * @brief 清空一个 DJI 电机发送帧缓冲区
@@ -127,30 +120,30 @@ public:
      * @note
      *          推荐在开始拼装一帧新的 DJI 电机控制数据前先调用本函数。
      */
-    static void ClearTxFrame(uint8_t *data);
+    static void ClearTxFrame(uint8_t* data);
 
 public:
-    MotorType_e type;        /**< 电机类型 */
-    uint16_t CAN_ID;         /**< 电机逻辑 ID */
-    float targetAngle;       /**< 目标角度，单位：deg */
-    float targetSpeed;       /**< 目标速度，单位：rpm */
-    float realAngle;         /**< 实际累计角度，单位：deg */
-    float realSpeed;         /**< 实际速度，单位：rpm */
-    float torqueConst;       /**< 扭矩缩放系数，单位：N·m / raw_current_lsb */
+    MotorType_e type;  /**< 电机类型 */
+    uint16_t CAN_ID;   /**< 电机逻辑 ID */
+    float targetAngle; /**< 目标角度，单位：deg */
+    float targetSpeed; /**< 目标速度，单位：rpm */
+    float realAngle;   /**< 实际累计角度，单位：deg */
+    float realSpeed;   /**< 实际速度，单位：rpm */
+    float torqueConst; /**< 扭矩缩放系数，单位：N·m / raw_current_lsb */
 
-    int16_t intensity;       /**< 输出控制量，单位：驱动器控制原始值 */
+    int16_t intensity; /**< 输出控制量，单位：驱动器控制原始值 */
 
-    Class_PID speedPid;      /**< 速度环 PID */
-    Class_PID anglePid;      /**< 位置环 PID */
+    Class_PID speedPid; /**< 速度环 PID */
+    Class_PID anglePid; /**< 位置环 PID */
 
     uint32_t rx_timeout_cnt; /**< 接收超时计数，单位：control tick */
     uint8_t is_safety_stop;  /**< 安全停机标志 */
     uint8_t enableAngleloop; /**< 位置环使能标志 */
 
-    int everRx;              /**< 是否曾收到反馈 */
-    int firstEnter;          /**< 是否首次进入反馈解算 */
-    float lastRead;          /**< 上一次原始角度读数 */
-    float reductionRate;     /**< 减速比，单位：无量纲 */
+    int everRx;          /**< 是否曾收到反馈 */
+    int firstEnter;      /**< 是否首次进入反馈解算 */
+    float lastRead;      /**< 上一次原始角度读数 */
+    float reductionRate; /**< 减速比，单位：无量纲 */
 
     MotorDjiFeedback_t feedback; /**< 结构化反馈数据 */
     MotorDjiTarget_t target;     /**< 结构化目标数据 */
@@ -186,4 +179,4 @@ private:
     void CheckProtection();
 };
 
-#endif // MOTOR_TASK_DJI_H
+#endif  // MOTOR_TASK_DJI_H

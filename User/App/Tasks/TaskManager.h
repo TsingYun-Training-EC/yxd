@@ -1,10 +1,11 @@
 #pragma once
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-void TaskManager_Init(void);
+    void TaskManager_Init(void);
 
 #ifdef __cplusplus
 }
