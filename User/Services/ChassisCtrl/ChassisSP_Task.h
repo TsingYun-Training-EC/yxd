@@ -49,15 +49,15 @@ private:
     void ClearMotorCommand();
 
 private:
-    Motor_DJI motor_fl_;
-    Motor_DJI motor_fr_;
-    Motor_DJI motor_bl_;
-    Motor_DJI motor_br_;
+    Motor_DJI Chassis_Motor_FL;
+    Motor_DJI Chassis_Motor_FR;
+    Motor_DJI Chassis_Motor_BL;
+    Motor_DJI Chassis_Motor_BR;
 
-    CAN_Device_t can_fl_;
-    CAN_Device_t can_fr_;
-    CAN_Device_t can_bl_;
-    CAN_Device_t can_br_;
+    CAN_Device_t CAN_Device_FL;
+    CAN_Device_t CAN_Device_FR;
+    CAN_Device_t CAN_Device_BL;
+    CAN_Device_t CAN_Device_BR;
 
     Chassis_Mode_e mode_;
 
