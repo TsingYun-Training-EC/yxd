@@ -25,6 +25,25 @@ enum Enum_PID_D_First
 };
 
 /**
+ * @brief PID参数
+ */
+struct PID_Para_t
+{
+    float K_P = 0.0f;                                // 比例系数
+    float K_I = 0.0f;                                // 积分系数
+    float K_D = 0.0f;                                // 微分系数
+    float K_F = 0.0f;                                // 前馈系数
+    float I_Out_Max = 0.0f;                          // 积分项输出限幅，0 表示不限制
+    float Out_Max = 0.0f;                            // 总输出限幅，0 表示不限制
+    float D_T = 0.001f;                              // 控制周期，单位：s
+    float Dead_Zone = 0.0f;                          // 死区，小于该误差时视为 0
+    float I_Variable_Speed_A = 0.0f;                 // 变速积分阈值 A
+    float I_Variable_Speed_B = 0.0f;                 // 变速积分区间 B
+    float I_Separate_Threshold = 0.0f;               // 积分分离阈值，0 表示不启用
+    Enum_PID_D_First D_First = PID_D_First_DISABLE;  // 微分模式选择
+};
+
+/**
  * @brief 可复用 PID 控制器。
  * @details
  *          1. 所有成员都有默认初始化值。
@@ -52,18 +71,15 @@ public:
      * @note
      *          调用本函数后会自动清空内部历史状态和积分状态。
      */
-    void Init(float __K_P,
-              float __K_I,
-              float __K_D,
-              float __K_F = 0.0f,
-              float __I_Out_Max = 0.0f,
-              float __Out_Max = 0.0f,
-              float __D_T = 0.001f,
-              float __Dead_Zone = 0.0f,
-              float __I_Variable_Speed_A = 0.0f,
-              float __I_Variable_Speed_B = 0.0f,
-              float __I_Separate_Threshold = 0.0f,
-              Enum_PID_D_First __D_First = PID_D_First_DISABLE);
+    void Init(float __K_P, float __K_I, float __K_D, float __K_F = 0.0f, float __I_Out_Max = 0.0f, float __Out_Max = 0.0f, float __D_T = 0.001f, float __Dead_Zone = 0.0f, float __I_Variable_Speed_A = 0.0f, float __I_Variable_Speed_B = 0.0f, float __I_Separate_Threshold = 0.0f, Enum_PID_D_First __D_First = PID_D_First_DISABLE);
+
+    /**
+     * @brief 初始化 PID 参数。
+     * @param para 参数结构体
+     * @note
+     *          调用本函数后会自动清空内部历史状态和积分状态。
+     */
+    void Init(const PID_Para_t& para);
 
     /**
      * @brief 获取当前积分内部状态。
@@ -175,34 +191,34 @@ protected:
     void Reset_State();
 
 protected:
-    float D_T = 0.001f;                    /**< 控制周期，单位：s */
-    float Dead_Zone = 0.0f;                /**< 死区 */
+    float D_T = 0.001f;                             /**< 控制周期，单位：s */
+    float Dead_Zone = 0.0f;                         /**< 死区 */
     Enum_PID_D_First D_First = PID_D_First_DISABLE; /**< 微分先行模式 */
 
-    float Pre_Now = 0.0f;                  /**< 上一次反馈值 */
-    float Pre_Target = 0.0f;               /**< 上一次目标值 */
-    float Pre_Out = 0.0f;                  /**< 上一次输出值 */
-    float Pre_Error = 0.0f;                /**< 上一次误差 */
+    float Pre_Now = 0.0f;    /**< 上一次反馈值 */
+    float Pre_Target = 0.0f; /**< 上一次目标值 */
+    float Pre_Out = 0.0f;    /**< 上一次输出值 */
+    float Pre_Error = 0.0f;  /**< 上一次误差 */
 
-    float Out = 0.0f;                      /**< 当前输出 */
+    float Out = 0.0f; /**< 当前输出 */
 
-    float K_P = 0.0f;                      /**< 比例系数 */
-    float K_I = 0.0f;                      /**< 积分系数 */
-    float K_D = 0.0f;                      /**< 微分系数 */
-    float K_F = 0.0f;                      /**< 前馈系数 */
+    float K_P = 0.0f; /**< 比例系数 */
+    float K_I = 0.0f; /**< 积分系数 */
+    float K_D = 0.0f; /**< 微分系数 */
+    float K_F = 0.0f; /**< 前馈系数 */
 
-    float I_Out_Max = 0.0f;                /**< 积分项限幅 */
-    float Out_Max = 0.0f;                  /**< 总输出限幅 */
+    float I_Out_Max = 0.0f; /**< 积分项限幅 */
+    float Out_Max = 0.0f;   /**< 总输出限幅 */
 
-    float I_Variable_Speed_A = 0.0f;       /**< 变速积分阈值 A */
-    float I_Variable_Speed_B = 0.0f;       /**< 变速积分区间 B */
-    float I_Separate_Threshold = 0.0f;     /**< 积分分离阈值 */
+    float I_Variable_Speed_A = 0.0f;   /**< 变速积分阈值 A */
+    float I_Variable_Speed_B = 0.0f;   /**< 变速积分区间 B */
+    float I_Separate_Threshold = 0.0f; /**< 积分分离阈值 */
 
-    float Target = 0.0f;                   /**< 当前目标值 */
-    float Now = 0.0f;                      /**< 当前反馈值 */
+    float Target = 0.0f; /**< 当前目标值 */
+    float Now = 0.0f;    /**< 当前反馈值 */
 
-    float Integral_Error = 0.0f;           /**< 积分内部状态 */
-    float D_Out_Filtered = 0.0f;           /**< 微分项滤波状态 */
+    float Integral_Error = 0.0f; /**< 积分内部状态 */
+    float D_Out_Filtered = 0.0f; /**< 微分项滤波状态 */
 };
 
-#endif // PIDTASK_H
+#endif  // PIDTASK_H
