@@ -122,7 +122,7 @@ private:
     void updateDataCache()
     {
         assert(topic_cache != nullptr);
-        uint32_t current_time = HAL_GetTick();
+        uint32_t current_time = MessageCenter::GetTimestamp();
 
         DISABLE_IRQ
         {
@@ -153,7 +153,7 @@ private:
 
     void refreshDataCache()
     {
-        if (data_cache_timestamp != HAL_GetTick())
+        if (data_cache_timestamp != MessageCenter::GetTimestamp())
         {
             updateDataCache();
         }

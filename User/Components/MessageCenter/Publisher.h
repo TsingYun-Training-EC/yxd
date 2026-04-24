@@ -176,7 +176,7 @@ private:
         if (expiry == MESSAGE_NO_EXPIRY)
             expiry_time = MESSAGE_NO_EXPIRY;
         else
-            expiry_time = HAL_GetTick() + expiry;
+            expiry_time = MessageCenter::GetTimestamp() + expiry;
 
         refreshTopicCache();
 

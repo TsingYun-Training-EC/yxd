@@ -33,6 +33,8 @@ public:
     Topic* getTopic(const char* name, std::type_index T_type, bool create_if_nonexist);
 
 public:
+    static uint32_t GetTimestamp();
+
     static MessageCenter center;
 };
 

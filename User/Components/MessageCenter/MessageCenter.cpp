@@ -37,4 +37,9 @@ Topic* MessageCenter::getTopic(const char* name, std::type_index T_type, bool cr
     }
 }
 
+uint32_t MessageCenter::GetTimestamp()
+{
+    return HAL_GetTick();
+}
+
 MessageCenter MessageCenter::center;
