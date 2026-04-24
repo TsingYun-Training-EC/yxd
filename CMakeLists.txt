@@ -60,6 +60,8 @@ set(USER_INCLUDE_DIRECTORIES
         "User/Components/Remote"
         "User/Components/SuperCap"
         "User/Components/UI"
+        "User/Components/MessageCenter"
+        "User/BSP/IRQ"
         "User/BSP/Board"
         "User/BSP/ISR"
         "User/Common"
