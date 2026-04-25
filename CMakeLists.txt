@@ -45,34 +45,16 @@ file(GLOB_RECURSE USER_SOURCES
         "User/*.s"
 )
 
-# 添加 User 文件夹下的头文件搜索路径
-# 注意：每增加一个存放 .h 的子文件夹，建议都在这里加上
-set(USER_INCLUDE_DIRECTORIES
-        "User"
-        "User/App/Tasks"
-        "User/Algorithms/PID"
-        "User/Algorithms/Math"
-        "User/Components/CANBus"
-        "User/Components/IMU"
-        "User/Components/BoardLink"
-        "User/Components/Judge"
-        "User/Components/Motor"
-        "User/Components/Remote"
-        "User/Components/SuperCap"
-        "User/Components/UI"
-        "User/BSP/Board"
-        "User/BSP/ISR"
-        "User/Common"
-        "User/Config"
-        "User/Config/params"
-        "User/Middleware"
-        "User/Services/ChassisCtrl"
-        "User/Services/Debug"
-        "User/Services/PowerMgr"
-        "User/Services/ShootCtrl"
-        "User/Services/GimbalCtrl"
-        "User/Services/HealthMonitor"
+# 自动递归搜索 User 文件夹下的所有头文件，提取目录，去重
+file(GLOB_RECURSE USER_HEADER_FILES
+        "User/*.h"
+        "User/*.hpp"
 )
+foreach(HEADER_FILE ${USER_HEADER_FILES})
+    get_filename_component(HEADER_DIR ${HEADER_FILE} DIRECTORY)
+    list(APPEND USER_INCLUDE_DIRECTORIES ${HEADER_DIR})
+endforeach()
+list(REMOVE_DUPLICATES USER_INCLUDE_DIRECTORIES)
 
 # 函数: 创建一个构建目标，添加通用配置
 function(CreateTarget target_name)
