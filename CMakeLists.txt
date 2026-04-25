@@ -38,18 +38,29 @@ enable_language(C CXX ASM)
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
-# 3. 自动递归搜索 User 文件夹下的所有源文件 (.c, .cpp, .s)
-file(GLOB_RECURSE USER_SOURCES
-        "User/*.c"
-        "User/*.cpp"
-        "User/*.s"
-)
+# 函数: 搜索并添加指定目录下的头文件和源文件
+function(SearchFilesFrom search_path)
+    # 自动递归搜索所有源文件 (.c, .cpp, .s)
+    file(GLOB_RECURSE path_sources
+            "${search_path}/*.c"
+            "${search_path}/*.cpp"
+            "${search_path}/*.s"
+    )
+    set(USER_SOURCES ${USER_SOURCES} ${path_sources} PARENT_SCOPE)
 
-# 自动递归搜索 User 文件夹下的所有头文件，提取目录，去重
-file(GLOB_RECURSE USER_HEADER_FILES
-        "User/*.h"
-        "User/*.hpp"
-)
+    # 自动递归搜索所有头文件 (.h, .hpp)
+    file(GLOB_RECURSE path_header_files
+            "${search_path}/*.h"
+            "${search_path}/*.hpp"
+    )
+    set(USER_HEADER_FILES ${USER_HEADER_FILES} ${path_header_files} PARENT_SCOPE)
+endfunction()
+
+# 搜索头文件和源文件
+SearchFilesFrom("User")
+SearchFilesFrom("Middlewares/Third_Party/SEGGER_RTT")
+
+# 对头文件提取其目录，去重
 foreach(HEADER_FILE ${USER_HEADER_FILES})
     get_filename_component(HEADER_DIR ${HEADER_FILE} DIRECTORY)
     list(APPEND USER_INCLUDE_DIRECTORIES ${HEADER_DIR})
