@@ -1,6 +1,0 @@
-D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/GimbalBoard.dir
-D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/ChassisBoard.dir
-D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/ALL_BUILD.dir
-D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/CMakeFiles/ZERO_CHECK.dir
-D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/cmake/stm32cubemx/CMakeFiles/STM32_Drivers.dir
-D:/Robo_bubing/TsingYun_Electronic_Control_Framework_RTOS/build/cmake/stm32cubemx/CMakeFiles/FreeRTOS.dir
