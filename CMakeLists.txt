@@ -90,6 +90,8 @@ function(CreateTarget target_name)
     # Add project symbols (macros)
     target_compile_definitions(${target_name} PRIVATE
             # Add user defined symbols
+            "DAPLINK_DEBUG"
+            "DAPLINK_DEBUG_RTT"
     )
 
     # Remove wrong libob.a library dependency when using cpp files
