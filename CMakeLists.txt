@@ -22,38 +22,34 @@ enable_language(C CXX ASM)
 
 add_subdirectory(cmake/stm32cubemx)
 
-file(GLOB_RECURSE USER_SOURCES
-        "User/*.c"
-        "User/*.cpp"
-        "User/*.s"
-)
+# 函数: 搜索并添加指定目录下的头文件和源文件
+function(SearchFilesFrom search_path)
+    # 自动递归搜索所有源文件 (.c, .cpp, .s)
+    file(GLOB_RECURSE path_sources
+            "${search_path}/*.c"
+            "${search_path}/*.cpp"
+            "${search_path}/*.s"
+    )
+    set(USER_SOURCES ${USER_SOURCES} ${path_sources} PARENT_SCOPE)
 
-set(USER_INCLUDE_DIRECTORIES
-        "User"
-        "User/App/Tasks"
-        "User/Algorithms/PID"
-        "User/Algorithms/Math"
-        "User/Components/CANBus"
-        "User/Components/IMU"
-        "User/Components/BoardLink"
-        "User/Components/Judge"
-        "User/Components/Motor"
-        "User/Components/Remote"
-        "User/Components/SuperCap"
-        "User/Components/UI"
-        "User/BSP/Board"
-        "User/BSP/ISR"
-        "User/Common"
-        "User/Config"
-        "User/Config/params"
-        "User/Middleware"
-        "User/Services/ChassisCtrl"
-        "User/Services/Debug"
-        "User/Services/PowerMgr"
-        "User/Services/ShootCtrl"
-        "User/Services/GimbalCtrl"
-        "User/Services/HealthMonitor"
-)
+    # 自动递归搜索所有头文件 (.h, .hpp)
+    file(GLOB_RECURSE path_header_files
+            "${search_path}/*.h"
+            "${search_path}/*.hpp"
+    )
+    set(USER_HEADER_FILES ${USER_HEADER_FILES} ${path_header_files} PARENT_SCOPE)
+endfunction()
+
+# 搜索头文件和源文件
+SearchFilesFrom("User")
+SearchFilesFrom("Middlewares/Third_Party/SEGGER_RTT")
+
+# 对头文件提取其目录，去重
+foreach(HEADER_FILE ${USER_HEADER_FILES})
+    get_filename_component(HEADER_DIR ${HEADER_FILE} DIRECTORY)
+    list(APPEND USER_INCLUDE_DIRECTORIES ${HEADER_DIR})
+endforeach()
+list(REMOVE_DUPLICATES USER_INCLUDE_DIRECTORIES)
 
 function(CreateTarget target_name)
     add_executable(${target_name})
@@ -67,8 +63,11 @@ function(CreateTarget target_name)
             ${USER_INCLUDE_DIRECTORIES}
     )
 
-    target_link_directories(${target_name} PRIVATE
-            ${MX_LINK_DIRS}
+    # Add project symbols (macros)
+    target_compile_definitions(${target_name} PRIVATE
+            # Add user defined symbols
+            "DAPLINK_DEBUG"
+            "DAPLINK_DEBUG_RTT"
     )
 
     target_link_libraries(${target_name}

@@ -31,6 +31,7 @@ namespace
 #if defined(__CHASSIS__BOARD__)
     void RemoteTask(void* argument);
     void ChassisTask(void* argument);
+    void ShootTask(void* argument);
     void PowerTask(void* argument);
     void UiTask(void* argument);
 #endif
@@ -39,7 +40,6 @@ namespace
     void ImuTask(void* argument);
     void GimbalTask(void* argument);
     void AutoAimTask(void* argument);
-    void ShootTask(void* argument);
 #endif
 
     constexpr osPriority_t kPriorityFeedbackBus = osPriorityRealtime;

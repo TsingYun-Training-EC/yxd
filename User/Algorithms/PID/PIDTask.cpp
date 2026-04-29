@@ -29,6 +29,11 @@ void Class_PID::Init(float __K_P,
     Reset_State();
 }
 
+void Class_PID::Init(const PID_Para_t& para)
+{
+    Init(para.K_P, para.K_I, para.K_D, para.K_F, para.I_Out_Max, para.Out_Max, para.D_T, para.Dead_Zone, para.I_Variable_Speed_A, para.I_Variable_Speed_B, para.I_Separate_Threshold, para.D_First);
+}
+
 float Class_PID::Get_Integral_Error()
 {
     return Integral_Error;
