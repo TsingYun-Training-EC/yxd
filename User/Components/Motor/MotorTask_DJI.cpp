@@ -60,6 +60,8 @@
 #include "MotorTask_DJI.h"
 #include "monitor_params.h"
 
+#include <string.h>
+
 namespace
 {
     /**
@@ -69,6 +71,42 @@ namespace
      * 1 tick = 360 / 8192 deg
      */
     constexpr float kDjiAngleScaleDeg = 360.0f / 8192.0f;
+    constexpr uint32_t kDjiEscFeedbackBaseId = 0x200U;
+    constexpr uint32_t kDji6020FeedbackBaseId = 0x204U;
+    constexpr uint32_t kDjiEscCmdIdLow = 0x200U;
+    constexpr uint32_t kDjiEscCmdIdHigh = 0x1FFU;
+    constexpr uint32_t kDji6020CmdIdLow = 0x1FFU;
+    constexpr uint32_t kDji6020CmdIdHigh = 0x2FFU;
+
+    void DjiCanRxCallback(void* device, const CAN_Frame_t* frame)
+    {
+        if ((device == nullptr) || (frame == nullptr))
+        {
+            return;
+        }
+
+        uint8_t data[8] = {0};
+        const uint8_t len = (frame->dlc > 8U) ? 8U : frame->dlc;
+        memcpy(data, frame->data, len);
+
+        Motor_DJI* motor = static_cast<Motor_DJI*>(device);
+        motor->RxFromCAN(data);
+    }
+
+    void DjiCanOfflineCallback(void* device)
+    {
+        if (device == nullptr)
+        {
+            return;
+        }
+
+        Motor_DJI* motor = static_cast<Motor_DJI*>(device);
+        motor->targetSpeed = 0.0f;
+        motor->targetAngle = motor->realAngle;
+        motor->target.target_speed = motor->targetSpeed;
+        motor->target.target_angle = motor->targetAngle;
+        motor->Setzeroputput();
+    }
 }  // namespace
 
 Motor_DJI::Motor_DJI()
@@ -94,7 +132,6 @@ Motor_DJI::Motor_DJI()
 
     feedback = {};
     target = {};
-
     LoadMotorTypeDefaults();
     SyncLegacyFields();
 }
@@ -152,9 +189,13 @@ void Motor_DJI::Init(MotorType_e _type, uint16_t _CAN_ID, float s_kp, float s_ki
     firstEnter = 1;
     lastRead = 0.0f;
 
+    targetAngle = 0.0f;
+    targetSpeed = 0.0f;
+    realAngle = 0.0f;
+    realSpeed = 0.0f;
+
     feedback = {};
     target = {};
-
     SyncLegacyFields();
 }
 
@@ -165,7 +206,8 @@ void Motor_DJI::EnablePositionLoop(uint8_t enable)
         if (enableAngleloop == 0U)
         {
             // 防抽搐逻辑：开启位置环瞬间，将目标位置与当前实际位置对齐
-            target.target_angle = feedback.angle_deg;
+            targetAngle = feedback.angle_deg;
+            target.target_angle = targetAngle;
             anglePid.Set_Integral_Error(0.0f);
         }
         enableAngleloop = 1U;
@@ -218,7 +260,8 @@ void Motor_DJI::UpdateAngle(uint16_t raw_angle)
         lastRead = static_cast<float>(raw_angle);
         /* 角度语义：减速后输出轴角度 */
         feedback.angle_deg = static_cast<float>(raw_angle) * kDjiAngleScaleDeg / reductionRate;
-        target.target_angle = feedback.angle_deg;
+        targetAngle = feedback.angle_deg;
+        target.target_angle = targetAngle;
         firstEnter = 0;
         return;
     }
@@ -240,8 +283,8 @@ void Motor_DJI::UpdateAngle(uint16_t raw_angle)
 
 void Motor_DJI::SyncLegacyFields()
 {
-    targetAngle = target.target_angle;
-    targetSpeed = target.target_speed;
+    target.target_angle = targetAngle;
+    target.target_speed = targetSpeed;
     realAngle = feedback.angle_deg;
     realSpeed = feedback.speed_rpm;
 }
@@ -259,8 +302,10 @@ void Motor_DJI::CheckProtection()
         intensity = 0;
         everRx = 0;
         firstEnter = 1;
-        target.target_speed = 0.0f;
-        target.target_angle = feedback.angle_deg;
+        targetSpeed = 0.0f;
+        targetAngle = feedback.angle_deg;
+        target.target_speed = targetSpeed;
+        target.target_angle = targetAngle;
         speedPid.Set_Integral_Error(0.0f);
         anglePid.Set_Integral_Error(0.0f);
     }
@@ -283,7 +328,7 @@ void Motor_DJI::RxFromCAN(uint8_t* data)
     {
         speedPid.Set_Integral_Error(0.0f);
         anglePid.Set_Integral_Error(0.0f);
-        target.target_speed = 0.0f;
+        targetSpeed = 0.0f;
     }
 
     UpdateAngle(feedback.raw_angle);
@@ -294,6 +339,31 @@ void Motor_DJI::RxFromCAN(uint8_t* data)
     feedback.torque_current = static_cast<float>(feedback.raw_current) * torqueConst;
 
     SyncLegacyFields();
+}
+
+uint8_t Motor_DJI::RegisterCan(CAN_Device_t* can_device, CanType_e bus)
+{
+    if (can_device == nullptr)
+    {
+        return CAN_INVALID_INDEX;
+    }
+
+    memset(can_device, 0, sizeof(*can_device));
+    can_device->bus = bus;
+    can_device->rx_id = GetFeedbackRxId(type, CAN_ID);
+    can_device->tx_id = GetControlTxId(type, CAN_ID);
+    can_device->is_ext = 0U;
+    can_device->device_ptr = this;
+    can_device->rx_callback = DjiCanRxCallback;
+    can_device->offline_callback = DjiCanOfflineCallback;
+    can_device->offline_timeout_ms = MOTOR_LOST_TIMEOUT;
+
+    if ((can_device->rx_id == 0U) || (can_device->tx_id == 0U))
+    {
+        return CAN_INVALID_INDEX;
+    }
+
+    return CAN_RegisterDevice(can_device);
 }
 
 void Motor_DJI::Handle()
@@ -308,13 +378,13 @@ void Motor_DJI::Handle()
 
     if (enableAngleloop != 0U)
     {
-        anglePid.Set_Target(target.target_angle);
+        anglePid.Set_Target(targetAngle);
         anglePid.Set_Now(feedback.angle_deg);
         anglePid.TIM_Adjust_PeriodElapsedCallback();
-        target.target_speed = anglePid.Get_Out();
+        targetSpeed = anglePid.Get_Out();
     }
 
-    speedPid.Set_Target(target.target_speed);
+    speedPid.Set_Target(targetSpeed);
     speedPid.Set_Now(feedback.speed_rpm);
     speedPid.TIM_Adjust_PeriodElapsedCallback();
 
@@ -334,4 +404,53 @@ void Motor_DJI::PackData(uint8_t* data)
 
     data[index] = static_cast<uint8_t>(intensity >> 8);
     data[index + 1U] = static_cast<uint8_t>(intensity);
+}
+
+void Motor_DJI::ClearTxFrame(uint8_t* data)
+{
+    if (data == nullptr)
+    {
+        return;
+    }
+
+    memset(data, 0, 8U);
+}
+
+uint32_t Motor_DJI::GetFeedbackRxId(MotorType_e type, uint16_t can_id)
+{
+    if ((can_id < 1U) || (can_id > 8U))
+    {
+        return 0U;
+    }
+
+    return ((type == DJI_6020) ? kDji6020FeedbackBaseId : kDjiEscFeedbackBaseId) + can_id;
+}
+
+uint32_t Motor_DJI::GetControlTxId(MotorType_e type, uint16_t can_id)
+{
+    if ((can_id < 1U) || (can_id > 8U))
+    {
+        return 0U;
+    }
+
+    if (type == DJI_6020)
+    {
+        return (can_id <= 4U) ? kDji6020CmdIdLow : kDji6020CmdIdHigh;
+    }
+
+    return (can_id <= 4U) ? kDjiEscCmdIdLow : kDjiEscCmdIdHigh;
+}
+
+void Motor_DJI::BuildFeedbackFrame(uint16_t raw_angle, int16_t raw_speed, uint8_t* data)
+{
+    if (data == nullptr)
+    {
+        return;
+    }
+
+    ClearTxFrame(data);
+    data[0] = static_cast<uint8_t>(raw_angle >> 8);
+    data[1] = static_cast<uint8_t>(raw_angle);
+    data[2] = static_cast<uint8_t>(raw_speed >> 8);
+    data[3] = static_cast<uint8_t>(raw_speed);
 }

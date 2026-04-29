@@ -1,5 +1,5 @@
 #pragma once
-
+#include "board_params.h"
 #ifdef __cplusplus
 extern "C"
 {

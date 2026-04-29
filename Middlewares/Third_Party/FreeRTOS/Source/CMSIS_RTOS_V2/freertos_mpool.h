@@ -24,7 +24,7 @@
 #define FREERTOS_MPOOL_H_
 
 #include <stdint.h>
-#include "freertos.h"
+#include "FreeRTOS.h"
 #include "semphr.h"
 
 /* Memory Pool implementation definitions */

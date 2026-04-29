@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "CANTask.h"
+
 /**
  * @file MotorTask_DM.h
  * @brief 达妙电机协议驱动组件。
@@ -383,6 +385,8 @@ public:
      * - 在线状态相关计数
      */
     void RxFromCAN(uint8_t* data);
+
+    uint8_t RegisterCan(CAN_Device_t* can_device, CanType_e bus);
 
     /**
      * @brief 拷贝当前待发送帧到外部缓冲区。

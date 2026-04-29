@@ -8,14 +8,23 @@
  *          Do not place feature switches or tunable parameters here.
  */
 
-/* Select exactly one board role. */
-/* #define __GIMBAL__BOARD__ */
+/*
+ * Board role is selected by CMake target compile definitions:
+ * - GimbalBoard  -> GIMBAL_BOARD
+ * - ChassisBoard -> CHASSIS_BOARD
+ */
+#if defined(GIMBAL_BOARD)
+#define __GIMBAL__BOARD__
+#endif
+
+#if defined(CHASSIS_BOARD)
 #define __CHASSIS__BOARD__
+#endif
 
 #if defined(__GIMBAL__BOARD__) && defined(__CHASSIS__BOARD__)
-#error "__GIMBAL__BOARD__ and __CHASSIS__BOARD__ cannot be enabled at the same time."
+#error "GIMBAL_BOARD and CHASSIS_BOARD cannot be enabled at the same time."
 #endif
 
 #if !defined(__GIMBAL__BOARD__) && !defined(__CHASSIS__BOARD__)
-#error "Please enable exactly one board role: __GIMBAL__BOARD__ or __CHASSIS__BOARD__."
+#error "Please build either GimbalBoard or ChassisBoard so CMake defines one board role."
 #endif

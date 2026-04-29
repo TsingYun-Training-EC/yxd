@@ -25,7 +25,7 @@
  * 1 tab == 4 spaces!
  */
 
-#include "freertos.h"
+#include "FreeRTOS.h"
 #include "task.h"
 #include "croutine.h"
 

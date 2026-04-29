@@ -121,3 +121,28 @@ float Math_Rad_To_Deg(float angle_rad)
 {
     return angle_rad * RAD2DEG;
 }
+
+float Math_Rpm_To_Rad_S(float rpm)
+{
+    return rpm * (2.0f * PI / 60.0f);
+}
+
+float Math_Rpm_To_Reduced_Rad_S(float rpm, float reduction_rate)
+{
+    if (reduction_rate <= FLT_EPSILON)
+    {
+        return 0.0f;
+    }
+
+    return Math_Rpm_To_Rad_S(rpm) / reduction_rate;
+}
+
+float Math_Ceil_To_Step(float value, float step)
+{
+    if (step <= FLT_EPSILON)
+    {
+        return value;
+    }
+
+    return ceilf(value / step) * step;
+}

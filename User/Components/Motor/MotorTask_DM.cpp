@@ -22,6 +22,32 @@ namespace
     constexpr float kRadToDeg = 57.2957795f;
     constexpr float kDegToRad = 0.0174532925f;
     constexpr float kDmMaxTemperature = 85.0f;
+
+    void DmCanRxCallback(void* device, const CAN_Frame_t* frame)
+    {
+        if ((device == nullptr) || (frame == nullptr))
+        {
+            return;
+        }
+
+        uint8_t data[8] = {0};
+        const uint8_t len = (frame->dlc > 8U) ? 8U : frame->dlc;
+        memcpy(data, frame->data, len);
+
+        Motor_DM* motor = static_cast<Motor_DM*>(device);
+        motor->RxFromCAN(data);
+    }
+
+    void DmCanOfflineCallback(void* device)
+    {
+        if (device == nullptr)
+        {
+            return;
+        }
+
+        Motor_DM* motor = static_cast<Motor_DM*>(device);
+        motor->SetZeroOutput();
+    }
 }  // namespace
 
 Motor_DM::Motor_DM()
@@ -250,6 +276,26 @@ void Motor_DM::RxFromCAN(uint8_t* data)
     SyncLegacyFields();
 }
 
+uint8_t Motor_DM::RegisterCan(CAN_Device_t* can_device, CanType_e bus)
+{
+    if (can_device == nullptr)
+    {
+        return CAN_INVALID_INDEX;
+    }
+
+    memset(can_device, 0, sizeof(*can_device));
+    can_device->bus = bus;
+    can_device->rx_id = MasterID;
+    can_device->tx_id = CAN_ID_Tx;
+    can_device->is_ext = 0U;
+    can_device->device_ptr = this;
+    can_device->rx_callback = DmCanRxCallback;
+    can_device->offline_callback = DmCanOfflineCallback;
+    can_device->offline_timeout_ms = MOTOR_LOST_TIMEOUT;
+
+    return CAN_RegisterDevice(can_device);
+}
+
 void Motor_DM::PackData(uint8_t* data)
 {
     if (data == nullptr)
@@ -467,8 +513,6 @@ void Motor_DM::BuildFpvFrame()
 
 void Motor_DM::BuildCommandFrame(uint8_t last_byte)
 {
-    UpdateTxIdForMode();
-
     /*
      * 使能 / 失能 / 保存零点 / 清错命令的数据段格式统一：
      * FF FF FF FF FF FF FF XX
@@ -480,6 +524,8 @@ void Motor_DM::BuildCommandFrame(uint8_t last_byte)
      */
     memset(tx_data, 0xFF, sizeof(tx_data));
     tx_data[7] = last_byte;
+    CAN_ID_Tx = CAN_ID;
+    tx_len = 8U;
 }
 
 void Motor_DM::BuildConfigFrame(uint8_t cmd, uint8_t rid, const uint8_t* payload)

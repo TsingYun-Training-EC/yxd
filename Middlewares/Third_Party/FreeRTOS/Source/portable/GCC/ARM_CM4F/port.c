@@ -30,7 +30,7 @@
  *----------------------------------------------------------*/
 
 /* Scheduler includes. */
-#include "freertos.h"
+#include "FreeRTOS.h"
 #include "task.h"
 
 #ifndef __VFP_FP__
