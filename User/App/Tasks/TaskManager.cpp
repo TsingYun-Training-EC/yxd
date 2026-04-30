@@ -5,6 +5,11 @@
 #include "CANTask.h"
 #include "HealthMonitor.h"
 
+#if defined(__GIMBAL__BOARD__)
+#include "board_params.h"
+#include "IMUTask.h"
+#endif
+
 #include "cmsis_os.h"
 #include "main.h"
 
@@ -150,9 +155,12 @@ namespace
     {
         TaskSpec* task = static_cast<TaskSpec*>(argument);
 
+        IMU::imu.Init(&IMU_UART);
+
         for (;;)
         {
             // 1 kHz: IMU receive, attitude update, and gimbal feedback publish.
+            IMU::imu.Service(HAL_GetTick());
             Kick(task);
             DelayPeriod(task);
         }

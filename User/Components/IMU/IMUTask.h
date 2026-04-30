@@ -175,7 +175,6 @@ private:
 private:
     UART_HandleTypeDef* uart_handle;
 
-    uint8_t rx_data[IMU_RX_LEN];
     uint8_t rx_data_copy[IMU_RX_LEN];
 
     volatile bool rx_available;

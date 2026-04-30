@@ -1,6 +1,7 @@
 #include "IMUTask.h"
 #include "board_params.h"
 #include "monitor_params.h"
+#include "BSP/Memory/dma_memory.h"
 
 #include <string.h>
 #include <algorithm>
@@ -13,6 +14,9 @@ namespace
     constexpr float kImuHeader2 = 0xA5;
     constexpr float kImuTag = 0x91U;
     constexpr float kImuPayloadLength = 76U;
+    constexpr size_t kImuDmaBufferLen = DMA_BUFFER_SIZE(IMU_RX_LEN);
+
+    uint8_t s_imu_rx_dma_buffer[kImuDmaBufferLen] DMA_BUFFER_SECTION;
 }  // namespace
 
 IMU IMU::imu;
@@ -21,7 +25,6 @@ IMU::IMU()
 {
     uart_handle = nullptr;
 
-    memset(rx_data, 0, sizeof(rx_data));
     memset(rx_data_copy, 0, sizeof(rx_data_copy));
 
     rx_available = false;
@@ -44,8 +47,8 @@ void IMU::Init(UART_HandleTypeDef* uart)
 
     memset(&Data, 0, sizeof(Data));
     memset(&ProcessedData, 0, sizeof(ProcessedData));
-    memset(rx_data, 0, sizeof(rx_data));
     memset(rx_data_copy, 0, sizeof(rx_data_copy));
+    memset(s_imu_rx_dma_buffer, 0, sizeof(s_imu_rx_dma_buffer));
     StartReceive();
 }
 
@@ -73,9 +76,9 @@ void IMU::RestartReceive()
 
     (void)HAL_UART_AbortReceive(uart_handle);
 
-    SCB_CleanDCache_by_Addr((uint32_t*)rx_data, IMU_RX_LEN);
+    SCB_CleanDCache_by_Addr((uint32_t*)s_imu_rx_dma_buffer, sizeof(s_imu_rx_dma_buffer));
 
-    if (HAL_UART_Receive_DMA(uart_handle, rx_data, IMU_RX_LEN) != HAL_OK)
+    if (HAL_UART_Receive_DMA(uart_handle, s_imu_rx_dma_buffer, IMU_RX_LEN) != HAL_OK)
     {
         Error_Handler();
     }
@@ -83,8 +86,8 @@ void IMU::RestartReceive()
 
 void IMU::UartRxCpltCallback()
 {
-    SCB_InvalidateDCache_by_Addr((uint32_t*)rx_data, IMU_RX_LEN);
-    memcpy(rx_data_copy, rx_data, sizeof(rx_data));
+    SCB_InvalidateDCache_by_Addr((uint32_t*)s_imu_rx_dma_buffer, sizeof(s_imu_rx_dma_buffer));
+    memcpy(rx_data_copy, s_imu_rx_dma_buffer, sizeof(rx_data_copy));
 
     rx_available = true;
     last_rx_tick = HAL_GetTick();
