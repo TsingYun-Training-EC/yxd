@@ -59,6 +59,7 @@ endfunction()
 # 搜索头文件和源文件
 SearchFilesFrom("User")
 SearchFilesFrom("Middlewares/Third_Party/SEGGER_RTT")
+SearchFilesFrom("Middlewares/Third_Party/EasyLogger")
 
 # 对头文件提取其目录，去重
 foreach(HEADER_FILE ${USER_HEADER_FILES})

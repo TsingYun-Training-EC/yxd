@@ -29,6 +29,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "User_main.h"
+#include "ErrorHandling.h"
 
 /* USER CODE END Includes */
 
@@ -253,6 +254,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
+    User_Error_Handler();
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   while (1)
