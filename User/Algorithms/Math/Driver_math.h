@@ -112,6 +112,15 @@ float Math_Deg_To_Rad(float angle_deg);
  */
 float Math_Rad_To_Deg(float angle_rad);
 
+/** Convert rpm to rad/s. */
+float Math_Rpm_To_Rad_S(float rpm);
+
+/** Convert motor-side rpm to output-side rad/s with a positive reduction rate. */
+float Math_Rpm_To_Reduced_Rad_S(float rpm, float reduction_rate);
+
+/** Round value upward to the nearest positive step multiple. */
+float Math_Ceil_To_Step(float value, float step);
+
 /**
  * @brief 对输入值进行限幅。
  * @tparam Type 数值类型。

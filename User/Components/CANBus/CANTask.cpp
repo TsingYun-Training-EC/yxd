@@ -460,6 +460,21 @@ uint8_t CAN_Init(void)
     return 1U;
 }
 
+CanType_e CAN_ChannelToType(uint8_t channel)
+{
+    switch (channel)
+    {
+        case 1U:
+            return CAN_TYPE_1;
+        case 2U:
+            return CAN_TYPE_2;
+        case 3U:
+            return CAN_TYPE_3;
+        default:
+            return CAN_TYPE_1;
+    }
+}
+
 uint8_t CAN_RegisterDevice(CAN_Device_t* device)
 {
     if (device == nullptr)

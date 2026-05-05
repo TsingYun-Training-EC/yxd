@@ -4,7 +4,7 @@
 #include "JudgeTask.h"
 #include "RemoteTask.h"
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
+extern "C" void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart)
 {
     if (huart == &IMU_UART)
     {

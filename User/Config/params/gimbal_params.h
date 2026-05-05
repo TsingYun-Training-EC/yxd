@@ -7,6 +7,22 @@
  *          本文件用于集中管理云台相关的机构参数、控制参数和保护参数。
  */
 
+/**编码器反馈方向 **/
+#ifndef GIMBAL_PITCH_IMU_ANGLE_DIR
+#define GIMBAL_PITCH_IMU_ANGLE_DIR 1.0f
+#endif
+
+#ifndef GIMBAL_PITCH_IMU_SPEED_DIR
+#define GIMBAL_PITCH_IMU_SPEED_DIR 1.0f
+#endif
+
+#ifndef GIMBAL_YAW_IMU_ANGLE_DIR
+#define GIMBAL_YAW_IMU_ANGLE_DIR 1.0f
+#endif
+
+#ifndef GIMBAL_YAW_IMU_SPEED_DIR
+#define GIMBAL_YAW_IMU_SPEED_DIR 1.0f
+#endif
 /* =========================== 编码器零位 ============================== */
 
 #define GIMBAL_YAW_ZERO 6836.0f   /* Yaw 轴编码器零位原始值 */

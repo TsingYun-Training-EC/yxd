@@ -144,6 +144,8 @@ extern "C"
         CAN_TYPE_3 = 2  /**< 逻辑总线 3，对应 hfdcan3。 */
     } CanType_e;
 
+     CanType_e CAN_ChannelToType(uint8_t channel);
+
     /**
      * @brief 统一的接收帧结构体。
      *

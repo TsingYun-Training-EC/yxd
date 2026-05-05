@@ -16,3 +16,34 @@
 #define CAN_ID_G2C_CTRL 0x114U /* 云台到底盘：控制量数据包 */
 #define CAN_ID_G2C_KM1 0x115U  /* 云台到底盘：键鼠数据包 1 */
 #define CAN_ID_G2C_KM2 0x116U  /* 云台到底盘：键鼠数据包 2 */
+
+/**
+ * @brief 板间通信最多允许注册的发送数据包数量。
+ *
+ * @details
+ * 每调用一次 RegisterTx() 就会占用一个发送槽位。
+ * 例如云台到底盘发送控制量、键鼠包 1、键鼠包 2，
+ * 就会占用 3 个 TX item。
+ */
+#define BOARDLINK_MAX_TX_ITEMS 8U
+
+/**
+ * @brief 板间通信最多允许注册的接收数据包数量。
+ *
+ * @details
+ * 每调用一次 RegisterRx() 就会占用一个接收槽位，
+ * 同时也会注册一个 CAN_Device_t 到 CANTask。
+ */
+#define BOARDLINK_MAX_RX_ITEMS 8U
+
+/**
+ * @brief 注册失败时返回的无效索引。
+ *
+ * @details
+ * RegisterTx() / RegisterRx() 成功时返回槽位编号，
+ * 失败时返回该值。常见失败原因：
+ * - 未 Init()
+ * - pack / unpack 回调为空
+ * - 注册数量超过 BOARDLINK_MAX_TX_ITEMS 或 BOARDLINK_MAX_RX_ITEMS
+ */
+#define BOARDLINK_INVALID_INDEX 0xFFU

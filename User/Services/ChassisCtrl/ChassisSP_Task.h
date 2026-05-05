@@ -23,6 +23,29 @@ typedef enum
     CHASSIS_MODE_DEBUG,    /**< 直接使用目标 (vx, vy, wz)，不经过跟随/旋转逻辑。 */
 } Chassis_Mode_e;
 
+typedef struct
+{
+    uint8_t fl_online;
+    uint8_t fr_online;
+    uint8_t bl_online;
+    uint8_t br_online;
+
+    int16_t fl_intensity;
+    int16_t fr_intensity;
+    int16_t bl_intensity;
+    int16_t br_intensity;
+
+    float fl_target_rpm;
+    float fr_target_rpm;
+    float bl_target_rpm;
+    float br_target_rpm;
+
+    float fl_real_rpm;
+    float fr_real_rpm;
+    float bl_real_rpm;
+    float br_real_rpm;
+} ChassisDebugSnapshot_t;
+
 /**
  * @brief 面向 4 个 DJI 轮电机的速度级底盘控制器。
  *
@@ -128,6 +151,8 @@ public:
     {
         return actual_wz_;
     }
+
+    ChassisDebugSnapshot_t GetDebugSnapshot() const;
 
 private:
     /**

@@ -69,3 +69,9 @@
 #define FR_MOTOR_ID 2U /* 右前轮电机 ID */
 #define BL_MOTOR_ID 1U /* 左后轮电机 ID */
 #define BR_MOTOR_ID 4U /* 右后轮电机 ID */
+
+#define Power_OUT1_ON HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET)
+#define Power_OUT1_OFF HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET)
+
+#define Power_OUT2_ON HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, GPIO_PIN_SET)
+#define Power_OUT2_OFF HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, GPIO_PIN_RESET)

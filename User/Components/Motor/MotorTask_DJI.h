@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "CANTask.h"
 #include "PIDTask.h"
 
 /**
@@ -104,6 +105,8 @@ public:
      */
     void RxFromCAN(uint8_t* data);
 
+    uint8_t RegisterCan(CAN_Device_t* can_device, CanType_e bus);
+
     /**
      * @brief 将当前输出打包到 8 字节控制帧中
      * @param data 输出缓冲区
@@ -121,6 +124,10 @@ public:
      *          推荐在开始拼装一帧新的 DJI 电机控制数据前先调用本函数。
      */
     static void ClearTxFrame(uint8_t* data);
+
+    static uint32_t GetFeedbackRxId(MotorType_e type, uint16_t can_id);
+    static uint32_t GetControlTxId(MotorType_e type, uint16_t can_id);
+    static void BuildFeedbackFrame(uint16_t raw_angle, int16_t raw_speed, uint8_t* data);
 
 public:
     MotorType_e type;  /**< 电机类型 */
@@ -161,22 +168,15 @@ private:
     void UpdateAngle(uint16_t raw_angle);
 
     /**
-     * @brief 刷新兼容字段
+     * @brief 将 target 结构体更新为 targetAngle / targetSpeed 的兼容镜像。
      */
     void SyncLegacyFields();
-
-    /**
-     * @brief 将对外兼容字段同步回内部目标结构
-     * @details
-     *          允许上层直接修改 targetAngle / targetSpeed，
-     *          然后在 Handle() 中自动生效。
-     */
-    void SyncTargetFromLegacyFields();
 
     /**
      * @brief 检查掉线与保护状态
      */
     void CheckProtection();
+
 };
 
 #endif  // MOTOR_TASK_DJI_H

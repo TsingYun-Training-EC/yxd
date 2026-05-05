@@ -5,6 +5,7 @@
 
 #include "board_params.h"
 #include "chassis_params.h"
+#include "Driver_math.h"
 #include "monitor_params.h"
 
 /**
@@ -18,55 +19,9 @@
 namespace
 {
     constexpr float kSqrtHalf = 0.70710678118f;
-    constexpr float kDegToRad = 0.01745329252f;
-    constexpr uint32_t kDjiCmdIdLow = 0x200U;
-    constexpr uint32_t kDjiCmdIdHigh = 0x1FFU;
 
     constexpr float kChassisRotateRadius =
         (CHASSIS_WHEEL_TRACK + CHASSIS_WHEEL_BASE) * 0.5f;
-
-    static CanType_e ToCanType(uint8_t channel)
-    {
-        switch (channel)
-        {
-            case 1U:
-                return CAN_TYPE_1;
-            case 2U:
-                return CAN_TYPE_2;
-            case 3U:
-                return CAN_TYPE_3;
-            default:
-                return CAN_TYPE_1;
-        }
-    }
-
-    static float Clamp(float value, float min_value, float max_value)
-    {
-        if (value < min_value)
-        {
-            return min_value;
-        }
-        if (value > max_value)
-        {
-            return max_value;
-        }
-        return value;
-    }
-
-    static float NormalizeDeg180(float deg)
-    {
-        while (deg > 180.0f)
-        {
-            deg -= 360.0f;
-        }
-
-        while (deg < -180.0f)
-        {
-            deg += 360.0f;
-        }
-
-        return deg;
-    }
 }  // namespace
 
 Chassis_SP Chassis_SP::chassis_sp;
@@ -193,7 +148,7 @@ void Chassis_SP::SetTargetRotateVelocity(float wz)
  */
 void Chassis_SP::SetYawErrorDeg(float yaw_error_deg)
 {
-    yaw_error_deg_ = NormalizeDeg180(yaw_error_deg);
+    yaw_error_deg_ = Math_Wrap_Angle_Deg(yaw_error_deg);
 }
 
 /**
@@ -221,6 +176,33 @@ void Chassis_SP::Stop()
  * @param device Motor_DJI 实例指针。
  * @param frame CAN 帧数据。
  */
+ChassisDebugSnapshot_t Chassis_SP::GetDebugSnapshot() const
+{
+    ChassisDebugSnapshot_t snapshot = {};
+
+    snapshot.fl_online = (motor_fl_.everRx != 0) ? 1U : 0U;
+    snapshot.fr_online = (motor_fr_.everRx != 0) ? 1U : 0U;
+    snapshot.bl_online = (motor_bl_.everRx != 0) ? 1U : 0U;
+    snapshot.br_online = (motor_br_.everRx != 0) ? 1U : 0U;
+
+    snapshot.fl_intensity = motor_fl_.intensity;
+    snapshot.fr_intensity = motor_fr_.intensity;
+    snapshot.bl_intensity = motor_bl_.intensity;
+    snapshot.br_intensity = motor_br_.intensity;
+
+    snapshot.fl_target_rpm = motor_fl_.targetSpeed;
+    snapshot.fr_target_rpm = motor_fr_.targetSpeed;
+    snapshot.bl_target_rpm = motor_bl_.targetSpeed;
+    snapshot.br_target_rpm = motor_br_.targetSpeed;
+
+    snapshot.fl_real_rpm = motor_fl_.realSpeed;
+    snapshot.fr_real_rpm = motor_fr_.realSpeed;
+    snapshot.bl_real_rpm = motor_bl_.realSpeed;
+    snapshot.br_real_rpm = motor_br_.realSpeed;
+
+    return snapshot;
+}
+
 void Chassis_SP::MotorRxCallback(void* device, const CAN_Frame_t* frame)
 {
     if ((device == nullptr) || (frame == nullptr))
@@ -245,6 +227,7 @@ void Chassis_SP::MotorOfflineCallback(void* device)
 
     Motor_DJI* motor = static_cast<Motor_DJI*>(device);
     motor->targetSpeed = 0.0f;
+    motor->targetAngle = motor->realAngle;
     motor->Setzeroputput();
 }
 
@@ -254,12 +237,12 @@ void Chassis_SP::MotorOfflineCallback(void* device)
 void Chassis_SP::RegisterMotorCanDevices()
 {
     // 注意核对底盘四个电机实际接入的 CAN 总线通道；这里默认都在同一路 CAN 上，可按需求修改配置。
-    const CanType_e motor_bus = ToCanType(CAN_BUS_CHASSIS_MOTOR_CHANNEL);
+    const CanType_e motor_bus = CAN_ChannelToType(CAN_BUS_CHASSIS_MOTOR_CHANNEL);
 
     memset(&can_fl_, 0, sizeof(can_fl_));
     can_fl_.bus = motor_bus;
-    can_fl_.rx_id = 0x200U + FL_MOTOR_ID;
-    can_fl_.tx_id = (FL_MOTOR_ID <= 4U) ? kDjiCmdIdLow : kDjiCmdIdHigh;
+    can_fl_.rx_id = Motor_DJI::GetFeedbackRxId(DJI_3508, FL_MOTOR_ID);
+    can_fl_.tx_id = Motor_DJI::GetControlTxId(DJI_3508, FL_MOTOR_ID);
     can_fl_.is_ext = 0U;
     can_fl_.device_ptr = &motor_fl_;
     can_fl_.rx_callback = MotorRxCallback;
@@ -269,8 +252,8 @@ void Chassis_SP::RegisterMotorCanDevices()
 
     memset(&can_fr_, 0, sizeof(can_fr_));
     can_fr_.bus = motor_bus;
-    can_fr_.rx_id = 0x200U + FR_MOTOR_ID;
-    can_fl_.tx_id = (FL_MOTOR_ID <= 4U) ? kDjiCmdIdLow : kDjiCmdIdHigh;
+    can_fr_.rx_id = Motor_DJI::GetFeedbackRxId(DJI_3508, FR_MOTOR_ID);
+    can_fr_.tx_id = Motor_DJI::GetControlTxId(DJI_3508, FR_MOTOR_ID);
     can_fr_.is_ext = 0U;
     can_fr_.device_ptr = &motor_fr_;
     can_fr_.rx_callback = MotorRxCallback;
@@ -280,8 +263,8 @@ void Chassis_SP::RegisterMotorCanDevices()
 
     memset(&can_bl_, 0, sizeof(can_bl_));
     can_bl_.bus = motor_bus;
-    can_bl_.rx_id = 0x200U + BL_MOTOR_ID;
-    can_fl_.tx_id = (FL_MOTOR_ID <= 4U) ? kDjiCmdIdLow : kDjiCmdIdHigh;
+    can_bl_.rx_id = Motor_DJI::GetFeedbackRxId(DJI_3508, BL_MOTOR_ID);
+    can_bl_.tx_id = Motor_DJI::GetControlTxId(DJI_3508, BL_MOTOR_ID);
     can_bl_.is_ext = 0U;
     can_bl_.device_ptr = &motor_bl_;
     can_bl_.rx_callback = MotorRxCallback;
@@ -291,8 +274,8 @@ void Chassis_SP::RegisterMotorCanDevices()
 
     memset(&can_br_, 0, sizeof(can_br_));
     can_br_.bus = motor_bus;
-    can_br_.rx_id = 0x200U + BR_MOTOR_ID;
-    can_fl_.tx_id = (FL_MOTOR_ID <= 4U) ? kDjiCmdIdLow : kDjiCmdIdHigh;
+    can_br_.rx_id = Motor_DJI::GetFeedbackRxId(DJI_3508, BR_MOTOR_ID);
+    can_br_.tx_id = Motor_DJI::GetControlTxId(DJI_3508, BR_MOTOR_ID);
     can_br_.is_ext = 0U;
     can_br_.device_ptr = &motor_br_;
     can_br_.rx_callback = MotorRxCallback;
@@ -309,8 +292,8 @@ void Chassis_SP::RegisterMotorCanDevices()
  */
 void Chassis_SP::ComputeFollowMode()
 {
-    const float yaw_err_deg = NormalizeDeg180(yaw_error_deg_);
-    const float yaw_err_rad = yaw_err_deg * kDegToRad;
+    const float yaw_err_deg = Math_Wrap_Angle_Deg(yaw_error_deg_);
+    const float yaw_err_rad = yaw_err_deg * DEG2RAD;
     const float cos_theta = cosf(yaw_err_rad);
     const float sin_theta = sinf(yaw_err_rad);
 
@@ -335,8 +318,8 @@ void Chassis_SP::ComputeFollowMode()
  */
 void Chassis_SP::ComputeSpinMode()
 {
-    const float yaw_err_deg = NormalizeDeg180(yaw_error_deg_);
-    const float yaw_err_rad = yaw_err_deg * kDegToRad;
+    const float yaw_err_deg = Math_Wrap_Angle_Deg(yaw_error_deg_);
+    const float yaw_err_rad = yaw_err_deg * DEG2RAD;
     const float cos_theta = cosf(yaw_err_rad);
     const float sin_theta = sinf(yaw_err_rad);
 
@@ -445,10 +428,10 @@ void Chassis_SP::DecodeWheelSpeed()
         CHASSIS_MOTOR_SPEED_K;
 #endif
 
-    motor_fl_.targetSpeed = Clamp(motor_fl_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
-    motor_fr_.targetSpeed = Clamp(motor_fr_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
-    motor_bl_.targetSpeed = Clamp(motor_bl_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
-    motor_br_.targetSpeed = Clamp(motor_br_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
+    motor_fl_.targetSpeed = Math_Constrain(motor_fl_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
+    motor_fr_.targetSpeed = Math_Constrain(motor_fr_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
+    motor_bl_.targetSpeed = Math_Constrain(motor_bl_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
+    motor_br_.targetSpeed = Math_Constrain(motor_br_.targetSpeed, -MAX_MOTOR_RPM, MAX_MOTOR_RPM);
 
 #ifdef OMNI_DIRECTIONAL_CHASSIS
     {
@@ -517,7 +500,7 @@ void Chassis_SP::ClearMotorCommand()
  */
 void Chassis_SP::SendMotorCommand()
 {
-    const CanType_e motor_bus = ToCanType(CAN_BUS_CHASSIS_MOTOR_CHANNEL);
+    const CanType_e motor_bus = CAN_ChannelToType(CAN_BUS_CHASSIS_MOTOR_CHANNEL);
 
     uint8_t tx_low[8] = {0};
     uint8_t tx_high[8] = {0};
@@ -546,11 +529,11 @@ void Chassis_SP::SendMotorCommand()
 
     if (has_low)
     {
-        CAN_SendFrame(motor_bus, kDjiCmdIdLow, 0U, tx_low, 8U);
+        CAN_SendFrame(motor_bus, Motor_DJI::GetControlTxId(DJI_3508, 1U), 0U, tx_low, 8U);
     }
     if (has_high)
     {
-        CAN_SendFrame(motor_bus, kDjiCmdIdHigh, 0U, tx_high, 8U);
+        CAN_SendFrame(motor_bus, Motor_DJI::GetControlTxId(DJI_3508, 5U), 0U, tx_high, 8U);
     }
 }
 
