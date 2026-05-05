@@ -12,8 +12,6 @@
 
 #include "cmsis_os.h"
 #include "main.h"
-#include "elog.h" // TODO 临时
-#include <cassert>
 
 namespace
 {
@@ -268,16 +266,6 @@ namespace
             // 100 Hz: debug variable publish and debug command service.
             Kick(task);
             DelayPeriod(task);
-
-            // TODO 临时
-            elog_info("Chassis", "Test log");
-            elog_warn("Chassis", "Test warn log");
-            elog_error("Chassis", "Test error log");
-
-            if (HAL_GetTick() > 20000)
-            {
-                assert(false);
-            }
         }
     }
 
