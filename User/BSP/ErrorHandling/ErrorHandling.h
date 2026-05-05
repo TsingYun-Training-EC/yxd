@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-    void User_Error_Handler();
+    [[noreturn]] void User_Error_Handler();
 
 #ifdef __cplusplus
 }

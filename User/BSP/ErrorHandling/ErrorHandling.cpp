@@ -25,7 +25,7 @@
 /**
  * @brief 断言失败自定义处理逻辑
  */
-void __assert_func(const char* file, int line, const char* func, const char* expression) _ATTRIBUTE((__noreturn__))
+void __assert_func(const char* file, int line, const char* func, const char* expression)
 {
     elog_output(ELOG_LVL_ASSERT, "System", file, func, line, "Assert failed: \"%s\"", expression);
 
