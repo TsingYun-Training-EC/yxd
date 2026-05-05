@@ -19,9 +19,9 @@ void Logging_Init()
     elog_init();
 
     // 设置各级日志格式
-    constexpr auto FMT_DEFAULT = ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_TIME | ELOG_FMT_T_INFO;
-    constexpr auto FMT_DETAILED = ELOG_FMT_ALL & ~ELOG_FMT_P_INFO;
-    elog_set_fmt(ELOG_LVL_ASSERT, FMT_DETAILED);
+    constexpr auto FMT_DEFAULT = ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_TIME;
+    constexpr auto FMT_DETAILED = ELOG_FMT_ALL & ~ELOG_FMT_P_INFO & ~ELOG_FMT_T_INFO;
+    elog_set_fmt(ELOG_LVL_ASSERT, FMT_DEFAULT);
     elog_set_fmt(ELOG_LVL_ERROR, FMT_DEFAULT);
     elog_set_fmt(ELOG_LVL_WARN, FMT_DEFAULT);
     elog_set_fmt(ELOG_LVL_INFO, FMT_DEFAULT);

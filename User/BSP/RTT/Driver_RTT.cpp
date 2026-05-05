@@ -18,7 +18,7 @@ void RTT_Init()
 
 void RTT_Flush()
 {
-    while (SEGGER_RTT_HasData(RTT_BUFFER_INDEX))
+    while (SEGGER_RTT_HasData(RTT_BUFFER_INDEX) != 0)
     {
     }
 }

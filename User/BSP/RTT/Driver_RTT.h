@@ -10,7 +10,7 @@ void RTT_Flush();  // 清空RTT缓冲区，输出全部数据
 
 constexpr int RTT_BUFFER_INDEX = 0;  // 使用的RTT缓冲编号
 
-constexpr size_t RTT_BUFFER_SIZE = 1024;  // RTT缓冲区大小
+constexpr size_t RTT_BUFFER_SIZE = 4096;  // RTT缓冲区大小
 
 extern uint8_t RTT_buffer[RTT_BUFFER_SIZE];  // RTT缓冲区
 

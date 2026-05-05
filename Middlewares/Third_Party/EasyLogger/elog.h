@@ -271,9 +271,10 @@ void elog_hexdump(const char *name, uint8_t width, const void *buf, uint16_t siz
 #endif
 
 /* assert API short definition */
-#if !defined(assert)
-    #define assert           ELOG_ASSERT
-#endif
+// #if !defined(assert)
+//     #define assert           ELOG_ASSERT
+// #endif
+#include "assert.h"
 
 /* elog_buf.c */
 void elog_buf_enabled(bool enabled);

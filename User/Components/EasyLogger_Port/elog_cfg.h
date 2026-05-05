@@ -55,9 +55,9 @@
 #define ELOG_COLOR_ASSERT                        (RTT_CTRL_TEXT_BRIGHT_RED)
 #define ELOG_COLOR_ERROR                         (RTT_CTRL_TEXT_BRIGHT_RED)
 #define ELOG_COLOR_WARN                          (RTT_CTRL_TEXT_BRIGHT_YELLOW)
-#define ELOG_COLOR_INFO                          (RTT_CTRL_TEXT_BLUE)
+#define ELOG_COLOR_INFO                          (RTT_CTRL_TEXT_BRIGHT_WHITE)
 #define ELOG_COLOR_DEBUG                         (RTT_CTRL_TEXT_WHITE)
-#define ELOG_COLOR_VERBOSE                       (RTT_CTRL_TEXT_WHITE)
+#define ELOG_COLOR_VERBOSE                       (RTT_CTRL_TEXT_BLUE)
 /*---------------------------------------------------------------------------*/
 /* enable log fmt */
 /* comment it if you don't want to output them at all */

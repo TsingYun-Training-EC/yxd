@@ -35,6 +35,11 @@
 #include "SEGGER_RTT.h"
 #include "Driver_RTT.h"
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 /**
  * EasyLogger port initialize
  *
@@ -107,10 +112,10 @@ const char *elog_port_get_time(void) {
     
     /* add your code here */
 
-    static char time_str_buf[10];
+    static char time_str_buf[16];
 
     uint32_t tick = HAL_GetTick();
-    std::snprintf(time_str_buf, sizeof(time_str_buf), "%d.%03d", (int)(tick / 1000), tick % 1000);
+    std::snprintf(time_str_buf, sizeof(time_str_buf), "%d.%03d", (int)(tick / 1000), int(tick % 1000));
 
     return time_str_buf;
 }
@@ -135,23 +140,9 @@ const char *elog_port_get_p_info(void) {
 const char *elog_port_get_t_info(void) {
     
     /* add your code here */
-
-    // 判断上下文类型
-    // ISR-中断函数 Init-初始化阶段 Task-RTOS任务
-    if (__get_IPSR() != 0)
-    {
-        return "ISR";
-    }
-    else if (xTaskGetSchedulerState() == taskSCHEDULER_NOT_STARTED)
-    {
-        return "Init";
-    }
-    else if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
-    {
-        return "Task";
-    }
-    else
-    {
-        return "";
-    }
+    return "";
 }
+
+#ifdef __cplusplus
+}
+#endif
