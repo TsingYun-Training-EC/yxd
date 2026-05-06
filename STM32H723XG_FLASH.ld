@@ -249,6 +249,12 @@ SECTIONS
     . = ALIGN(8);
   } >DTCMRAM
 
+  /* 将RTT控制块放在固定的内存位置 */
+  .rtt_section 0x20000000 :
+  {
+    *(.rtt_section)
+  } >RAM
+
 
 
   /* Remove information from the standard libraries */
