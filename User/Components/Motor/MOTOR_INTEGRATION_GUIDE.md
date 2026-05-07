@@ -249,6 +249,12 @@ CAN_Service(1U);
 - 周期任务里调用你的 `Service()`。
 - 控制周期和 PID 的 `dt` 大致匹配。当前 DJI 初始化里 PID 周期按 `0.001f` 写，默认思路是 1 kHz 控制。
 
+8. 电机方向问题
+
+DJI/DM电机驱动均支持软件层面的反向。配置参数时设置`motor.reverseDirection = true`即可。
+
+上层应用可以统一约定各电机的正方向，不需要提供设置电机正方向的接口。只需在移植上层应用时按需开启/关闭电机反向，确保正方向正确即可。
+
 ## DJI 电机特别注意
 
 - `Motor_DJI::Init(type, id, speed_pid..., angle_pid...)` 里的 `id` 是电调逻辑 ID，通常 1 到 8。
