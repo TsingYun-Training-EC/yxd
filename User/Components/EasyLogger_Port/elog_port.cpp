@@ -73,12 +73,17 @@ void elog_port_output(const char *log, size_t size) {
     
     /* add your code here */
 
+    if (!RTT_Initialized)
+    {
+        return;
+    }
+
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
 
     if (SEGGER_RTT_GetAvailWriteSpace(RTT_BUFFER_INDEX))
     {
-        SEGGER_RTT_SetTerminal(1);
+        SEGGER_RTT_SetTerminal(RTT_OUT_TERMINAL);
         SEGGER_RTT_WriteSkipNoLock(RTT_BUFFER_INDEX, log, size);
     }
 

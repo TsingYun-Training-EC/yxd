@@ -5,10 +5,11 @@
 
 void User_Main(void)
 {
+    Power_OUT1_ON;
+    Power_OUT2_ON;
+
     RTT_Init();
     Logging_Init();
 
-    Power_OUT1_ON;
-    Power_OUT2_ON;
     TaskManager_Init();
 }
