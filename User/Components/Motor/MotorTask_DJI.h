@@ -155,6 +155,8 @@ public:
     MotorDjiFeedback_t feedback; /**< 结构化反馈数据 */
     MotorDjiTarget_t target;     /**< 结构化目标数据 */
 
+    bool reverseDirection = false; /**< 软件层面将电机反向 */
+
 private:
     /**
      * @brief 根据电机类型设置默认参数
