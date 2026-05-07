@@ -266,6 +266,13 @@ void Motor_DM::RxFromCAN(uint8_t* data)
     feedback.speed_rad_s = speed_rad_s;
     feedback.torque_nm = torque_nm;
 
+    if (reverseDirection)
+    {
+        feedback.angle_deg *= -1;
+        feedback.speed_rad_s *= -1;
+        feedback.torque_nm *= -1;
+    }
+
     status.mos_temp = static_cast<float>(data[6]);
     status.coil_temp = static_cast<float>(data[7]);
 
@@ -442,11 +449,16 @@ void Motor_DM::BuildMitFrame()
      * D5-D6: kd[11:0]
      * D6-D7: t_ff[11:0]
      */
-    const uint16_t pos_tmp = static_cast<uint16_t>(FloatToUint(target.target_angle * kDegToRad, -limits.p_max, limits.p_max, 16));
-    const uint16_t vel_tmp = static_cast<uint16_t>(FloatToUint(target.target_speed, -limits.v_max, limits.v_max, 12));
+    float direction_k = reverseDirection ? -1.0f : 1.0f;
+    float target_angle_use = target.target_angle * direction_k;
+    float target_speed_use = target.target_speed * direction_k;
+    float torque_use = (target.target_torque + mit_torque_ff) * direction_k;
+
+    const uint16_t pos_tmp = static_cast<uint16_t>(FloatToUint(target_angle_use * kDegToRad, -limits.p_max, limits.p_max, 16));
+    const uint16_t vel_tmp = static_cast<uint16_t>(FloatToUint(target_speed_use, -limits.v_max, limits.v_max, 12));
     const uint16_t kp_tmp = static_cast<uint16_t>(FloatToUint(mit_kp, limits.kp_min, limits.kp_max, 12));
     const uint16_t kd_tmp = static_cast<uint16_t>(FloatToUint(mit_kd, limits.kd_min, limits.kd_max, 12));
-    const uint16_t tor_tmp = static_cast<uint16_t>(FloatToUint(target.target_torque + mit_torque_ff, -limits.t_max, limits.t_max, 12));
+    const uint16_t tor_tmp = static_cast<uint16_t>(FloatToUint(torque_use, -limits.t_max, limits.t_max, 12));
 
     tx_data[0] = static_cast<uint8_t>(pos_tmp >> 8);
     tx_data[1] = static_cast<uint8_t>(pos_tmp);
@@ -463,8 +475,14 @@ void Motor_DM::BuildPosFrame()
     UpdateTxIdForMode();
 
     /* 位置速度模式：前 4 字节位置 float，后 4 字节速度 float，均为小端。 */
-    const float target_pos_rad = target.target_angle * kDegToRad;
-    const float target_vel_rad_s = target.target_speed;
+    float target_pos_rad = target.target_angle * kDegToRad;
+    float target_vel_rad_s = target.target_speed;
+
+    if (reverseDirection)
+    {
+        target_pos_rad *= -1;
+        target_vel_rad_s *= -1;
+    }
 
     memcpy(&tx_data[0], &target_pos_rad, sizeof(float));
     memcpy(&tx_data[4], &target_vel_rad_s, sizeof(float));
@@ -475,7 +493,13 @@ void Motor_DM::BuildSpdFrame()
     UpdateTxIdForMode();
 
     /* 速度模式：仅发送 4 字节速度 float。 */
-    const float target_vel_rad_s = target.target_speed;
+    float target_vel_rad_s = target.target_speed;
+
+    if (reverseDirection)
+    {
+        target_vel_rad_s *= -1;
+    }
+
     memcpy(&tx_data[0], &target_vel_rad_s, sizeof(float));
     memset(&tx_data[4], 0, 4U);
 }
@@ -490,7 +514,13 @@ void Motor_DM::BuildFpvFrame()
      * D4-D5: v_des * 100 的 uint16，这里是v_des,而是速度最大限制
      * D6-D7: i_des * 10000 的 uint16，这是不是I_des,而是最大电流限制
      */
-    const float target_pos_rad = target.target_angle * kDegToRad;
+    float target_pos_rad = target.target_angle * kDegToRad;
+
+    if (reverseDirection)
+    {
+        target_pos_rad *= -1;
+    }
+
     uint16_t vel_limit = static_cast<uint16_t>(std::abs(target.target_speed) * 100.0f);
     uint16_t current_limit = static_cast<uint16_t>(std::abs(target.target_torque) * 10000.0f);
 

@@ -515,6 +515,8 @@ public:
     MotorDmFeedback_t feedback; /**< 结构化反馈。 */
     MotorDmTarget_t target;     /**< 结构化目标。 */
 
+    bool reverseDirection = false; /**< 软件层面将电机反向 */
+
 private:
     /**
      * @brief 浮点 / 整型共用的 4 字节转换联合体。
