@@ -24,10 +24,12 @@ obj/
 *.a
 
 # IDE
-.vscode
+.vscode/*
 .vs
 .idea
 
 # 其他
 .DS_Store
 .codex
+
+!.vscode/launch.json
