@@ -7,7 +7,7 @@ void UartManager::RegisterRx(UART_HandleTypeDef* huart, void* context, RxCpltCal
 {
     DISABLE_IRQ
     {
-        auto &route = *GetRoute(huart, true);
+        auto& route = *GetRoute(huart, true);
 
         assert(!route.rx_registered);
 
@@ -23,7 +23,7 @@ void UartManager::RegisterTx(UART_HandleTypeDef* huart, void* context, TxCpltCal
 {
     DISABLE_IRQ
     {
-        auto &route = *GetRoute(huart, true);
+        auto& route = *GetRoute(huart, true);
 
         assert(!route.tx_registered);
 
@@ -35,7 +35,7 @@ void UartManager::RegisterTx(UART_HandleTypeDef* huart, void* context, TxCpltCal
 
 void UartManager::UartRxCpltCallback(UART_HandleTypeDef* huart)
 {
-    auto *route = GetRoute(huart, false);
+    auto* route = GetRoute(huart, false);
     if (route == nullptr)
     {
         return;
@@ -49,7 +49,7 @@ void UartManager::UartRxCpltCallback(UART_HandleTypeDef* huart)
 
 void UartManager::UartRxEventCallback(UART_HandleTypeDef* huart, uint16_t size)
 {
-    auto *route = GetRoute(huart, false);
+    auto* route = GetRoute(huart, false);
     if (route == nullptr)
     {
         return;
@@ -63,7 +63,7 @@ void UartManager::UartRxEventCallback(UART_HandleTypeDef* huart, uint16_t size)
 
 void UartManager::UartRxAbortCallback(UART_HandleTypeDef* huart)
 {
-    auto *route = GetRoute(huart, false);
+    auto* route = GetRoute(huart, false);
     if (route == nullptr)
     {
         return;
@@ -77,7 +77,7 @@ void UartManager::UartRxAbortCallback(UART_HandleTypeDef* huart)
 
 void UartManager::UartTxCpltCallback(UART_HandleTypeDef* huart)
 {
-    auto *route = GetRoute(huart, false);
+    auto* route = GetRoute(huart, false);
     if (route == nullptr)
     {
         return;
@@ -105,7 +105,7 @@ UartRoute* UartManager::GetRoute(UART_HandleTypeDef* huart, bool create_if_nonex
     {
         assert(route_n < UART_MAX_COUNT);
 
-        auto &route = routes[route_n++];
+        auto& route = routes[route_n++];
         route.huart = huart;
 
         return &route;
