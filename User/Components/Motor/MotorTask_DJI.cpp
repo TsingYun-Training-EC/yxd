@@ -324,6 +324,13 @@ void Motor_DJI::RxFromCAN(uint8_t* data)
     feedback.raw_current = static_cast<int16_t>((data[4] << 8) | data[5]);
     feedback.temperature = data[6];
 
+    if (reverseDirection)
+    {
+        feedback.raw_angle = 8191 - feedback.raw_angle;
+        feedback.raw_speed *= -1;
+        feedback.raw_current *= -1;
+    }
+
     if (was_offline != 0U)
     {
         speedPid.Set_Integral_Error(0.0f);
@@ -402,8 +409,9 @@ void Motor_DJI::PackData(uint8_t* data)
 
     const uint8_t index = (CAN_ID <= 4U) ? static_cast<uint8_t>((CAN_ID - 1U) * 2U) : static_cast<uint8_t>((CAN_ID - 5U) * 2U);
 
-    data[index] = static_cast<uint8_t>(intensity >> 8);
-    data[index + 1U] = static_cast<uint8_t>(intensity);
+    int16_t intensity_use = reverseDirection ? -intensity : intensity;
+    data[index] = static_cast<uint8_t>(intensity_use >> 8);
+    data[index + 1U] = static_cast<uint8_t>(intensity_use);
 }
 
 void Motor_DJI::ClearTxFrame(uint8_t* data)
