@@ -1,102 +1,88 @@
 #ifndef BOARD_LINK_TASK_H
 #define BOARD_LINK_TASK_H
 
-#include "CANTask.h"
-#include "board_link_params.h"
+#include "BoardLink.h"
 
-#include <stdint.h>
+constexpr uint16_t BOARD_LINK_CtoG_BASE_ID = 0x01;
+constexpr uint16_t BOARD_LINK_GtoC_BASE_ID = 0x11;
 
-typedef uint8_t (*BoardLinkPackFn)(void* user, uint8_t data[8]);
-typedef void (*BoardLinkUnpackFn)(void* user, const uint8_t* data, uint8_t len);
-
-typedef struct
+struct GtoC_Data
 {
-    uint32_t id;
-    uint16_t period_ms;
-    uint32_t last_tx_ms;
-    void* user;
-    BoardLinkPackFn pack;
-    uint8_t enable;
-} BoardLinkTxItem_t;
-
-typedef struct
-{
-    uint32_t id;
-    uint16_t timeout_ms;
-    uint32_t last_rx_ms;
-    uint8_t online;
-    uint8_t enable;
-    void* user;
-    BoardLinkUnpackFn unpack;
-    CAN_Device_t can;
-} BoardLinkRxItem_t;
-
-class BoardLink_GimbalToChassis
-{
-public:
-    static BoardLink_GimbalToChassis link;
-    BoardLink_GimbalToChassis();
-    void Init(CanType_e bus);
-    void Service(uint32_t now_ms);
-
-    uint8_t RegisterTx(uint32_t id, uint16_t period_ms, BoardLinkPackFn pack, void* user);
-
-    uint8_t RegisterRx(uint32_t id, uint16_t timeout_ms, BoardLinkUnpackFn unpack, void* user);
-
-    uint8_t IsRxOnline(uint32_t id) const;
-    uint8_t IsAnyRxOnline() const;
-    void Clear();
-
-private:
-    static void RxCallback(void* device, const CAN_Frame_t* frame);
-    static void OfflineCallback(void* device);
-
-private:
-    CanType_e bus_;
-    BoardLinkTxItem_t tx_items_[BOARDLINK_MAX_TX_ITEMS];
-    BoardLinkRxItem_t rx_items_[BOARDLINK_MAX_RX_ITEMS];
-    uint8_t tx_count_;
-    uint8_t rx_count_;
-    uint8_t initialized_;
+    int x;
 };
 
-class BoardLink_ChassisToGimbal
+struct __packed GtoC_PackedData
 {
-public:
-    static BoardLink_ChassisToGimbal link;
-
-    BoardLink_ChassisToGimbal();
-
-    void Init(CanType_e bus);
-    void Service(uint32_t now_ms);
-
-    uint8_t RegisterTx(uint32_t id, uint16_t period_ms, BoardLinkPackFn pack, void* user);
-
-    uint8_t RegisterRx(uint32_t id, uint16_t timeout_ms, BoardLinkUnpackFn unpack, void* user);
-
-    uint8_t IsRxOnline(uint32_t id) const;
-    uint8_t IsAnyRxOnline() const;
-    void Clear();
-
-private:
-    static void RxCallback(void* device, const CAN_Frame_t* frame);
-    static void OfflineCallback(void* device);
-
-private:
-    CanType_e bus_;
-    BoardLinkTxItem_t tx_items_[BOARDLINK_MAX_TX_ITEMS];
-    BoardLinkRxItem_t rx_items_[BOARDLINK_MAX_RX_ITEMS];
-    uint8_t tx_count_;
-    uint8_t rx_count_;
-    uint8_t initialized_;
+    int x;
 };
 
-/* 小端序打包工具，业务 pack/unpack 可以直接用 */
-void BoardLink_PutU16(uint8_t* data, uint8_t index, uint16_t value);
-void BoardLink_PutI16(uint8_t* data, uint8_t index, int16_t value);
-void BoardLink_PutU32(uint8_t* data, uint8_t index, uint32_t value);
+struct CtoG_Data
+{
+    int x;
+};
 
-uint16_t BoardLink_GetU16(const uint8_t* data, uint8_t index);
-int16_t BoardLink_GetI16(const uint8_t* data, uint8_t index);
-uint32_t BoardLink_GetU32(const uint8_t* data, uint8_t index);
+struct __packed CtoG_PackedData
+{
+    int x;
+};
+
+class BoardLinkTask
+{
+    using GtoC_Class = BoardLink<GtoC_Data, GtoC_PackedData>;
+    using CtoG_Class = BoardLink<CtoG_Data, CtoG_PackedData>;
+
+private:
+#ifdef GIMBAL_BOARD
+    CtoG_Class::Receiver receiver;
+    GtoC_Class::Transmitter transmitter;
+#endif
+
+#ifdef CHASSIS_BOARD
+    GtoC_Class::Receiver receiver;
+    CtoG_Class::Transmitter transmitter;
+#endif
+
+public:
+#ifdef GIMBAL_BOARD
+    GtoC_Data& GtoC;
+    const CtoG_Data& CtoG;
+#endif
+
+#ifdef CHASSIS_BOARD
+    const GtoC_Data& GtoC;
+    CtoG_Data& CtoG;
+#endif
+
+public:
+    BoardLinkTask();
+
+    void Init();
+
+    void Service(uint32_t now_ms);
+
+    bool HealthCheck();
+
+private:
+    static void CtoG_Pack(const CtoG_Data& src, CtoG_PackedData& dst);
+    static void CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst);
+    static void GtoC_Pack(const GtoC_Data& src, GtoC_PackedData& dst);
+    static void GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst);
+
+    void GtoC_Collect();
+    void GtoC_Dispatch();
+    void CtoG_Collect();
+    void CtoG_Dispatch();
+
+public:
+    // 在此定义输入/输出消息
+#ifdef GIMBAL_BOARD
+#endif
+
+#ifdef CHASSIS_BOARD
+#endif
+
+public:
+    static BoardLinkTask link;
+};
+
 #endif /* BOARD_LINK_TASK_H */

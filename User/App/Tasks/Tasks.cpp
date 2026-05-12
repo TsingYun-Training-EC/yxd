@@ -27,11 +27,21 @@ void SystemTasks_Init()
     HealthTask.Create();
 }
 
+uint32_t test_var = 0;
+
+void TestTaskService(uint32_t now_ms)
+{
+    test_var = HAL_GetTick();
+}
+
 /**
  * @brief 初始化设备驱动任务
  */
 void DeviceTasks_Init()
 {
+    constexpr TaskPara TestTask_para = {.period_ms = 1, .stack_words = 512, .priority = kPriorityMonitor};
+    static FuncTask TestTask{TestTaskService, "TestTask", TestTask_para};
+    TestTask.Create();
 }
 
 /**

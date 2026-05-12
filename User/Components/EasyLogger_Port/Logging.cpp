@@ -35,5 +35,5 @@ void Logging_Init()
     elog_set_text_color_enabled(true);
 
     // 启动elog
-    elog_start();
+    // elog_start();
 }
