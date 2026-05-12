@@ -12,4 +12,8 @@ extern "C"
 }
 #endif
 
+
+extern bool Is_Handling_Error;
+extern bool Has_Assertion_Error;
+
 #endif  // ERROR_HANDLING_H

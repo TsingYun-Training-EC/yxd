@@ -8,6 +8,17 @@
 #include "task.h"
 #include "portmacro.h"
 
+bool Is_Handling_Error = false;
+bool Has_Assertion_Error = false;
+
+[[noreturn]] void Program_ErrorHalt()
+{
+    __disable_irq();
+    while (true)
+    {
+    }
+}
+
 /**
  * @brief Error_Handler() 自定义处理逻辑
  */
@@ -15,9 +26,15 @@
 {
     __disable_irq();
 
+    if (Is_Handling_Error)
+    {
+        Program_ErrorHalt();
+    }
+    Is_Handling_Error = true;
+
     if (!RTT_Initialized)
     {
-        goto skip_log;
+        Program_ErrorHalt();
     }
 
     RTT_Flush();
@@ -51,12 +68,7 @@
 
     RTT_Flush();
 
-    skip_log:
-
-    __disable_irq();
-    while (true)
-    {
-    }
+    Program_ErrorHalt();
 }
 
 /**
@@ -66,9 +78,16 @@ void __assert_func(const char* file, int line, const char* func, const char* exp
 {
     __disable_irq();
 
+    if (Has_Assertion_Error)
+    {
+        Program_ErrorHalt();
+    }
+
+    Has_Assertion_Error = true;
+
     if (!RTT_Initialized)
     {
-        goto skip_log;
+        Error_Handler();
     }
 
     RTT_Flush();
@@ -81,6 +100,5 @@ void __assert_func(const char* file, int line, const char* func, const char* exp
     elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- Func: %s", func);
     RTT_Flush();
 
-    skip_log:
     Error_Handler();
 }
