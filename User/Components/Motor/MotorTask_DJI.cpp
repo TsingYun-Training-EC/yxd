@@ -120,6 +120,15 @@ void Motor_DJI::Init(const Motor_Para_t& para)
 
     LoadMotorTypeDefaults();
 
+    if (para.reductionRate != 0.0f)
+    {
+        reductionRate = para.reductionRate;
+    }
+    if (para.torqueConst != 0.0f)
+    {
+        torqueConst = para.torqueConst;
+    }
+
     reverse_direction = para.reverse_direction;
 
     enable_speedloop = para.enable_speedloop;
