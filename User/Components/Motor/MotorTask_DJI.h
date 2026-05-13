@@ -5,16 +5,7 @@
 
 #include "CANTask.h"
 #include "PIDTask.h"
-
-/**
- * @brief DJI 电机类型
- */
-typedef enum
-{
-    DJI_3508 = 0,
-    DJI_2006,
-    DJI_6020,
-} MotorType_e;
+#include "Motor_Para.h"
 
 /**
  * @brief DJI 电机反馈数据
@@ -39,6 +30,13 @@ typedef struct
     float target_angle; /**< 目标角度，单位：deg */
     float target_speed; /**< 目标速度，单位：rpm */
 } MotorDjiTarget_t;
+
+enum class MotorDjiCanID
+{
+    _0x1FF = 0,
+    _0x200 = 1,
+    _0x2FF = 2
+};
 
 /**
  * @brief DJI 电机组件
@@ -156,6 +154,9 @@ public:
     MotorDjiTarget_t target;     /**< 结构化目标数据 */
 
     bool reverseDirection = false; /**< 软件层面将电机反向 */
+
+private:
+    CAN_Device_t can_device;
 
 private:
     /**

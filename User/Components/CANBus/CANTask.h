@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include "CAN_Para.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -133,16 +134,6 @@ extern "C"
  * @brief 发送互斥锁等待超时时间，单位 ms。
  */
 #define CAN_TX_MUTEX_TIMEOUT_MS 2U
-
-    /**
-     * @brief 上层使用的逻辑 CAN 通道编号。
-     */
-    typedef enum
-    {
-        CAN_TYPE_1 = 0, /**< 逻辑总线 1，对应 hfdcan1。 */
-        CAN_TYPE_2 = 1, /**< 逻辑总线 2，对应 hfdcan2。 */
-        CAN_TYPE_3 = 2  /**< 逻辑总线 3，对应 hfdcan3。 */
-    } CanType_e;
 
      CanType_e CAN_ChannelToType(uint8_t channel);
 
