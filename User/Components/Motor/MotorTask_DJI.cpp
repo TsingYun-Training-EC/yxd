@@ -58,9 +58,10 @@
  */
 
 #include "MotorTask_DJI.h"
-#include "monitor_params.h"
 
-#include <string.h>
+#include "monitor_params.h"
+#include <cstring>
+#include "elog.h"
 
 namespace
 {
@@ -105,127 +106,45 @@ namespace
         motor->targetAngle = motor->realAngle;
         motor->target.target_speed = motor->targetSpeed;
         motor->target.target_angle = motor->targetAngle;
-        motor->Setzeroputput();
+        motor->SetZeroOutput();
     }
 }  // namespace
 
-Motor_DJI::Motor_DJI()
+void Motor_DJI::Init(const Motor_Para_t& para)
 {
-    type = DJI_3508;
-    CAN_ID = 0U;
+    assert(1 <= para.motor_id && para.motor_id <= 8);
 
-    targetAngle = 0.0f;
-    targetSpeed = 0.0f;
-    realAngle = 0.0f;
-    realSpeed = 0.0f;
-    torqueConst = 0.0f;
-    intensity = 0;
-
-    rx_timeout_cnt = 0U;
-    is_safety_stop = 0U;
-    enableAngleloop = 0U;
-
-    everRx = 0;
-    firstEnter = 1;
-    lastRead = 0.0f;
-    reductionRate = 1.0f;
-
-    feedback = {};
-    target = {};
-    LoadMotorTypeDefaults();
-    SyncLegacyFields();
-}
-
-void Motor_DJI::Init(MotorType_e _type, uint16_t _CAN_ID, float s_kp, float s_ki, float s_kd, float a_kp, float a_ki, float a_kd)
-{
-    type = _type;
-    CAN_ID = _CAN_ID;
+    motor_type = para.motor_type;
+    motor_id = para.motor_id;
+    can_type = para.can_type;
 
     LoadMotorTypeDefaults();
 
-    float current_limit = 10000.0f;
-    float max_speed_rpm = 5000.0f;
+    reverse_direction = para.reverse_direction;
 
-    switch (type)
-    {
-        case DJI_3508:
-            current_limit = 16000.0f;
-            max_speed_rpm = 5000.0f;
-            break;
+    enable_speedloop = para.enable_speedloop;
+    enable_angleloop = para.enable_angleloop;
 
-        case DJI_2006:
-            current_limit = 9500.0f;
-            max_speed_rpm = 5000.0f;
-            break;
+    speedPid.Init(para.speed_pid);
+    anglePid.Init(para.angle_pid);
 
-        case DJI_6020:
-            current_limit = 24000.0f;
-            max_speed_rpm = 300.0f;
-            break;
-
-        default:
-            break;
-    }
-
-    /* 速度环：
-       输入语义：输出轴 rpm
-       输出语义：驱动器控制原始值 */
-    speedPid.Init(s_kp, s_ki, s_kd, 0.0f, current_limit, current_limit, 0.001f, 0.0f, 0.0f, 0.0f, 0.0f, PID_D_First_DISABLE);
-
-    /* 位置环：
-       输入语义：输出轴 deg
-       输出语义：目标输出轴速度 rpm */
-    anglePid.Init(a_kp, a_ki, a_kd, 0.0f, max_speed_rpm * 0.5f, max_speed_rpm, 0.001f, 0.0f, 0.0f, 0.0f, 0.0f, PID_D_First_DISABLE);
-
-    Setzeroputput();
     speedPid.Set_Integral_Error(0.0f);
     anglePid.Set_Integral_Error(0.0f);
 
-    rx_timeout_cnt = 0U;
-    is_safety_stop = 0U;
-    enableAngleloop = 0U;
-
-    everRx = 0;
-    firstEnter = 1;
-    lastRead = 0.0f;
-
-    targetAngle = 0.0f;
-    targetSpeed = 0.0f;
-    realAngle = 0.0f;
-    realSpeed = 0.0f;
-
-    feedback = {};
-    target = {};
     SyncLegacyFields();
+
+    RegisterCan(&can_device, can_type);
+    RegisterMotor(this, can_type, GetFeedbackRxId(motor_type, motor_id));
 }
 
-void Motor_DJI::EnablePositionLoop(uint8_t enable)
-{
-    if (enable != 0U)
-    {
-        if (enableAngleloop == 0U)
-        {
-            // 防抽搐逻辑：开启位置环瞬间，将目标位置与当前实际位置对齐
-            targetAngle = feedback.angle_deg;
-            target.target_angle = targetAngle;
-            anglePid.Set_Integral_Error(0.0f);
-        }
-        enableAngleloop = 1U;
-    }
-    else
-    {
-        enableAngleloop = 0U;
-    }
-}
-
-void Motor_DJI::Setzeroputput()
+void Motor_DJI::SetZeroOutput()
 {
     intensity = 0;
 }
 
 void Motor_DJI::LoadMotorTypeDefaults()
 {
-    switch (type)
+    switch (motor_type)
     {
         case DJI_3508:
             /* 3508 精确物理减速比 */
@@ -253,8 +172,6 @@ void Motor_DJI::LoadMotorTypeDefaults()
 
 void Motor_DJI::UpdateAngle(uint16_t raw_angle)
 {
-    feedback.raw_angle = raw_angle;
-
     if (firstEnter != 0)
     {
         lastRead = static_cast<float>(raw_angle);
@@ -324,7 +241,7 @@ void Motor_DJI::RxFromCAN(uint8_t* data)
     feedback.raw_current = static_cast<int16_t>((data[4] << 8) | data[5]);
     feedback.temperature = data[6];
 
-    if (reverseDirection)
+    if (reverse_direction)
     {
         feedback.raw_angle = 8191 - feedback.raw_angle;
         feedback.raw_speed *= -1;
@@ -338,10 +255,16 @@ void Motor_DJI::RxFromCAN(uint8_t* data)
         targetSpeed = 0.0f;
     }
 
-    UpdateAngle(feedback.raw_angle);
+    if (!use_ext_angle_feedback)
+    {
+        UpdateAngle(feedback.raw_angle);
+    }
 
-    /* 必须除以减速比，统一换算为物理侧输出轴速度，才能和位置环输出对齐 */
-    feedback.speed_rpm = static_cast<float>(feedback.raw_speed) / reductionRate;
+    if (!use_ext_speed_feedback)
+    {
+        /* 必须除以减速比，统一换算为物理侧输出轴速度，才能和位置环输出对齐 */
+        feedback.speed_rpm = static_cast<float>(feedback.raw_speed) / reductionRate;
+    }
 
     feedback.torque_current = static_cast<float>(feedback.raw_current) * torqueConst;
 
@@ -357,18 +280,13 @@ uint8_t Motor_DJI::RegisterCan(CAN_Device_t* can_device, CanType_e bus)
 
     memset(can_device, 0, sizeof(*can_device));
     can_device->bus = bus;
-    can_device->rx_id = GetFeedbackRxId(type, CAN_ID);
-    can_device->tx_id = GetControlTxId(type, CAN_ID);
+    can_device->rx_id = GetFeedbackRxId(motor_type, motor_id);
+    can_device->tx_id = GetControlTxId(motor_type, motor_id);
     can_device->is_ext = 0U;
     can_device->device_ptr = this;
     can_device->rx_callback = DjiCanRxCallback;
     can_device->offline_callback = DjiCanOfflineCallback;
     can_device->offline_timeout_ms = MOTOR_LOST_TIMEOUT;
-
-    if ((can_device->rx_id == 0U) || (can_device->tx_id == 0U))
-    {
-        return CAN_INVALID_INDEX;
-    }
 
     return CAN_RegisterDevice(can_device);
 }
@@ -383,54 +301,72 @@ void Motor_DJI::Handle()
         return;
     }
 
-    if (enableAngleloop != 0U)
+    if (use_ext_angle_feedback)
     {
+        float feedback_angle = Math_Constrain(ext_angle_feedback, 0.0f, 360.0f);
+        feedback_angle = feedback_angle / 360.0f * 8191.0f;
+        Math_Constrain(&feedback_angle, 0.0f, 8191.0f);
+
+        UpdateAngle((uint16_t)feedback_angle);
+    }
+
+    if (use_ext_speed_feedback)
+    {
+        feedback.speed_rpm = ext_speed_feedback;
+    }
+
+    if (enable_angleloop)
+    {
+        if (!last_enable_angleloop)
+        {
+            // 防抽搐逻辑：开启位置环瞬间，将目标位置与当前实际位置对齐
+            targetAngle = feedback.angle_deg;
+            target.target_angle = targetAngle;
+            anglePid.Set_Integral_Error(0.0f);
+        }
+
         anglePid.Set_Target(targetAngle);
         anglePid.Set_Now(feedback.angle_deg);
         anglePid.TIM_Adjust_PeriodElapsedCallback();
         targetSpeed = anglePid.Get_Out();
     }
+    last_enable_angleloop = enable_angleloop;
 
-    speedPid.Set_Target(targetSpeed);
-    speedPid.Set_Now(feedback.speed_rpm);
-    speedPid.TIM_Adjust_PeriodElapsedCallback();
+    float intensity_raw = 0.0f;
+    if (enable_speedloop)
+    {
+        speedPid.Set_Target(targetSpeed + speed_compensate);
+        speedPid.Set_Now(feedback.speed_rpm);
+        speedPid.TIM_Adjust_PeriodElapsedCallback();
 
-    intensity = static_cast<int16_t>(speedPid.Get_Out());
+        intensity_raw = speedPid.Get_Out();
+    }
+
+    intensity_raw += intensity_compensate;
+
+    float intensity_limit = motor_type == DJI_2006 ? 10000.0f : 16384.0f;
+    Math_Constrain(&intensity_raw, -intensity_limit, intensity_limit);
+    intensity = static_cast<int16_t>(intensity_raw);
 
     SyncLegacyFields();
 }
 
 void Motor_DJI::PackData(uint8_t* data)
 {
-    if ((CAN_ID < 1U) || (CAN_ID > 8U))
+    if ((motor_id < 1U) || (motor_id > 8U))
     {
         return;
     }
 
-    const uint8_t index = (CAN_ID <= 4U) ? static_cast<uint8_t>((CAN_ID - 1U) * 2U) : static_cast<uint8_t>((CAN_ID - 5U) * 2U);
+    const uint8_t index = (motor_id <= 4U) ? static_cast<uint8_t>((motor_id - 1U) * 2U) : static_cast<uint8_t>((motor_id - 5U) * 2U);
 
-    int16_t intensity_use = reverseDirection ? -intensity : intensity;
+    int16_t intensity_use = reverse_direction ? -intensity : intensity;
     data[index] = static_cast<uint8_t>(intensity_use >> 8);
     data[index + 1U] = static_cast<uint8_t>(intensity_use);
 }
 
-void Motor_DJI::ClearTxFrame(uint8_t* data)
-{
-    if (data == nullptr)
-    {
-        return;
-    }
-
-    memset(data, 0, 8U);
-}
-
 uint32_t Motor_DJI::GetFeedbackRxId(MotorType_e type, uint16_t can_id)
 {
-    if ((can_id < 1U) || (can_id > 8U))
-    {
-        return 0U;
-    }
-
     return ((type == DJI_6020) ? kDji6020FeedbackBaseId : kDjiEscFeedbackBaseId) + can_id;
 }
 
@@ -449,16 +385,95 @@ uint32_t Motor_DJI::GetControlTxId(MotorType_e type, uint16_t can_id)
     return (can_id <= 4U) ? kDjiEscCmdIdLow : kDjiEscCmdIdHigh;
 }
 
-void Motor_DJI::BuildFeedbackFrame(uint16_t raw_angle, int16_t raw_speed, uint8_t* data)
+Motor_DJI* Motor_DJI::motors[CAN_BUS_NUM][12] = {nullptr};
+bool Motor_DJI::motor_exists[CAN_BUS_NUM][3] = {false};
+bool Motor_DJI::motor_conflict = false;
+uint8_t Motor_DJI::control_frames[CAN_BUS_NUM][3][8];
+bool Motor_DJI::force_stop;
+
+void Motor_DJI::Static_Init()
 {
-    if (data == nullptr)
+    static bool initialized = false;
+    assert(!initialized);
+    initialized = true;
+
+    std::memset(motors, 0, sizeof(motors));
+    std::memset(motor_exists, 0, sizeof(motor_exists));
+    std::memset(control_frames, 0, sizeof(control_frames));
+    motor_conflict = false;
+    force_stop = true;
+}
+
+void Motor_DJI::Service_MotorControl()
+{
+    if (!force_stop)
     {
+        MakeControlFrames();
+    }
+    else
+    {
+        std::memset(control_frames, 0, sizeof(control_frames));
+    }
+
+    SendControlFrames();
+}
+
+void Motor_DJI::MakeControlFrames()
+{
+    std::memset(control_frames, 0, sizeof(control_frames));
+
+    for (size_t can_bus_i = 0; can_bus_i < CAN_BUS_NUM; can_bus_i++)
+    {
+        for (size_t frame_i = 0; frame_i < 3; frame_i++)
+        {
+            if (!motor_exists[can_bus_i][frame_i])
+            {
+                continue;
+            }
+
+            for (size_t motor_i = frame_i * 4; motor_i <= frame_i * 4 + 3; motor_i++)
+            {
+                auto *motor = motors[can_bus_i][motor_i];
+                if (motor != nullptr)
+                {
+                    motor->PackData(control_frames[can_bus_i][frame_i]);
+                }
+            }
+        }
+    }
+}
+
+void Motor_DJI::SendControlFrames()
+{
+    constexpr uint16_t CONTROL_FRAME_ID[] = {0x200, 0x1FF, 0x2FF};
+
+    for (size_t can_bus_i = 0; can_bus_i < CAN_BUS_NUM; can_bus_i++)
+    {
+        for (size_t frame_i = 0; frame_i < 3; frame_i++)
+        {
+            if (!motor_exists[can_bus_i][frame_i])
+            {
+                continue;
+            }
+
+            CAN_SendFrame((CanType_e)can_bus_i, CONTROL_FRAME_ID[frame_i], false, control_frames[can_bus_i][frame_i], 8);
+        }
+    }
+}
+
+void Motor_DJI::RegisterMotor(Motor_DJI* motor, CanType_e bus, uint16_t feedback_id)
+{
+    uint32_t motor_i = feedback_id - 0x201;
+    assert(motor_i < 12);
+
+    if (motors[bus][motor_i] != nullptr)
+    {
+        motor_conflict = true;
+        elog_error("Motor_DJI", "Motor conflict: CAN%d, RxID=0x%x", (int)bus + 1, feedback_id);
+
         return;
     }
 
-    ClearTxFrame(data);
-    data[0] = static_cast<uint8_t>(raw_angle >> 8);
-    data[1] = static_cast<uint8_t>(raw_angle);
-    data[2] = static_cast<uint8_t>(raw_speed >> 8);
-    data[3] = static_cast<uint8_t>(raw_speed);
+    motors[bus][motor_i] = motor;
+    motor_exists[bus][motor_i / 4] = true;
 }

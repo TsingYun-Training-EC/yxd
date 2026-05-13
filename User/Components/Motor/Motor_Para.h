@@ -21,12 +21,18 @@ struct Motor_Para_t
 {
     MotorType_e motor_type = DJI_3508;  // 电机型号
     uint16_t motor_id = 0;              // 电机逻辑ID (范围1~8，不是CAN ID)
-    CanType_e can_bus = CAN_TYPE_1;     // 所在总线
+    CanType_e can_type = CAN_TYPE_1;     // 所在总线
 
     bool reverse_direction = false;  // 软件层面反向
 
+    bool enable_speedloop = true;  // 使能速度环
+    bool enable_angleloop = true;  // 使能角度环
+
     PID_Para_t speed_pid{};  // 速度环PID参数
     PID_Para_t angle_pid{};  // 角度环PID参数 (若不使用则忽略)
+
+    bool use_ext_speed_feedback = false;  // 是否使用外部速度反馈
+    bool use_ext_angle_feedback = false;  // 是否使用外部角度反馈
 };
 
 #endif  // MOTOR_PARA_H

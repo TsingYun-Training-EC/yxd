@@ -31,30 +31,8 @@ typedef struct
     float target_speed; /**< 目标速度，单位：rpm */
 } MotorDjiTarget_t;
 
-enum class MotorDjiCanID
-{
-    _0x1FF = 0,
-    _0x200 = 1,
-    _0x2FF = 2
-};
-
 /**
- * @brief DJI 电机组件
- * @details
- *          该类负责：
- *          1. 维护 DJI 电机状态
- *          2. 解析 CAN 反馈
- *          3. 执行速度环 / 位置环控制
- *          4. 打包输出控制量
- *
- *          该类不负责：
- *          1. CAN 总线调度
- *          2. RTOS 任务调度
- *          3. 上层业务状态机
- *
- *          @note
- *          当前版本只保留电机组件的基础功能，不在组件内部做速度或输出滤波。
- *          如需滤波，请在上层控制器或应用层自行处理。
+ * @brief DJI 电机
  */
 class Motor_DJI
 {
@@ -62,38 +40,24 @@ public:
     /**
      * @brief 构造函数
      */
-    Motor_DJI();
+    Motor_DJI()
+    {
+    }
 
     /**
      * @brief 初始化 DJI 电机
-     * @param _type 电机类型
-     * @param _CAN_ID 电机逻辑 ID，推荐范围为 1~8
-     * @param s_kp 速度环 P
-     * @param s_ki 速度环 I
-     * @param s_kd 速度环 D
-     * @param a_kp 位置环 P
-     * @param a_ki 位置环 I
-     * @param a_kd 位置环 D
+     * @param para 电机参数结构体
      */
-    void Init(MotorType_e _type, uint16_t _CAN_ID, float s_kp, float s_ki, float s_kd, float a_kp, float a_ki, float a_kd);
-
-    /**
-     * @brief 使能或关闭位置环
-     * @param enable 0 表示关闭，非 0 表示开启
-     */
-    void EnablePositionLoop(uint8_t enable);
+    void Init(const Motor_Para_t& para);
 
     /**
      * @brief 将输出清零
      */
-    void Setzeroputput();
+    void SetZeroOutput();
 
     /**
      * @brief 电机控制更新
-     * @details
-     *          在固定周期控制循环中调用。
-     *          若开启位置环，则采用位置环套速度环；
-     *          若关闭位置环，则只运行速度环。
+     * @details 在固定周期控制循环中调用
      */
     void Handle();
 
@@ -103,60 +67,59 @@ public:
      */
     void RxFromCAN(uint8_t* data);
 
-    uint8_t RegisterCan(CAN_Device_t* can_device, CanType_e bus);
-
-    /**
-     * @brief 将当前输出打包到 8 字节控制帧中
-     * @param data 输出缓冲区
-     * @note
-     *          本函数只会写入当前电机对应的 2 个字节槽位，不会清空整个 8 字节缓冲区。
-     *          如果要拼一个新的 DJI 控制帧，建议先调用 ClearTxFrame(data) 清零缓冲区，
-     *          再依次对同一发送帧内的多个电机调用 PackData(data)。
-     */
-    void PackData(uint8_t* data);
-
-    /**
-     * @brief 清空一个 DJI 电机发送帧缓冲区
-     * @param data 长度为 8 的发送缓冲区
-     * @note
-     *          推荐在开始拼装一帧新的 DJI 电机控制数据前先调用本函数。
-     */
-    static void ClearTxFrame(uint8_t* data);
-
     static uint32_t GetFeedbackRxId(MotorType_e type, uint16_t can_id);
     static uint32_t GetControlTxId(MotorType_e type, uint16_t can_id);
-    static void BuildFeedbackFrame(uint16_t raw_angle, int16_t raw_speed, uint8_t* data);
 
 public:
-    MotorType_e type;  /**< 电机类型 */
-    uint16_t CAN_ID;   /**< 电机逻辑 ID */
-    float targetAngle; /**< 目标角度，单位：deg */
-    float targetSpeed; /**< 目标速度，单位：rpm */
-    float realAngle;   /**< 实际累计角度，单位：deg */
-    float realSpeed;   /**< 实际速度，单位：rpm */
-    float torqueConst; /**< 扭矩缩放系数，单位：N·m / raw_current_lsb */
+    /**** 电机通信设置 ****/
+    uint16_t motor_id = 0;            // 电调ID (1~8，非CAN ID)
+    CanType_e can_type = CAN_TYPE_1;  // 所在总线
 
-    int16_t intensity; /**< 输出控制量，单位：驱动器控制原始值 */
+    /**** 电机自身参数设置 ****/
+    MotorType_e motor_type = DJI_3508;  // 电机型号
+    float reductionRate = 1.0f;         // 减速比
+    float torqueConst = 1.0f;           // 扭矩缩放系数，单位：N·m / raw_current_lsb
+    bool reverse_direction = false;     // 软件层面将电机反向
 
-    Class_PID speedPid; /**< 速度环 PID */
-    Class_PID anglePid; /**< 位置环 PID */
+    /**** 控制模式设置 ****/
+    uint8_t enable_speedloop = false;     // 速度环使能标志
+    uint8_t enable_angleloop = false;     // 位置环使能标志
+    bool use_ext_speed_feedback = false;  // 是否使用外部速度反馈
+    bool use_ext_angle_feedback = false;  // 是否使用外部角度反馈
 
-    uint32_t rx_timeout_cnt; /**< 接收超时计数，单位：control tick */
-    uint8_t is_safety_stop;  /**< 安全停机标志 */
-    uint8_t enableAngleloop; /**< 位置环使能标志 */
+    /**** 控制目标设置 ****/
+    float targetAngle = 0.0f;   // 目标角度 (deg, 多圈)
+    float targetSpeed = 0.0f;   // 目标速度 (rpm)
+    MotorDjiTarget_t target{};  // 结构化目标数据
 
-    int everRx;          /**< 是否曾收到反馈 */
-    int firstEnter;      /**< 是否首次进入反馈解算 */
-    float lastRead;      /**< 上一次原始角度读数 */
-    float reductionRate; /**< 减速比，单位：无量纲 */
+    float intensity_compensate = 0.0f;  // 输出电流补偿
+    float speed_compensate = 0.0f;      // 速度补偿 (rpm)
 
-    MotorDjiFeedback_t feedback; /**< 结构化反馈数据 */
-    MotorDjiTarget_t target;     /**< 结构化目标数据 */
+    /**** 外部反馈传入 ****/
+    float ext_speed_feedback = 0.0f;  // 外部速度反馈值 (rpm)
+    float ext_angle_feedback = 0.0f;  // 外部角度反馈值 (deg, 0~360)
 
-    bool reverseDirection = false; /**< 软件层面将电机反向 */
+    /**** 控制反馈数据 ****/
+    float realAngle = 0.0f;         // 实际累计角度 (deg, 多圈)
+    float realSpeed = 0.0f;         // 实际速度 (rpm)
+    MotorDjiFeedback_t feedback{};  // 结构化反馈数据
+    int16_t intensity = 0;          // 输出控制量，单位：驱动器控制原始值
+
+    /**** 状态反馈数据 ****/
+    int everRx = false;              // 是否曾收到反馈
+    uint32_t rx_timeout_cnt = 0;     // 接收超时计数 (tick)
+    uint8_t is_safety_stop = false;  // 安全停机标志
 
 private:
-    CAN_Device_t can_device;
+    CAN_Device_t can_device{};  // 电机CAN设备对象
+
+    int firstEnter = true;  // 是否首次进入反馈解算
+    float lastRead = 0.0f;  // 上一次原始角度读数
+
+    Class_PID speedPid{};  // 速度环 PID
+    Class_PID anglePid{};  // 位置环 PID
+
+    bool last_enable_angleloop = false;
 
 private:
     /**
@@ -180,6 +143,35 @@ private:
      */
     void CheckProtection();
 
+    uint8_t RegisterCan(CAN_Device_t* can_device, CanType_e bus);
+
+    /**
+     * @brief 将当前输出打包到 8 字节控制帧中
+     * @param data 输出缓冲区
+     * @note
+     *          本函数只会写入当前电机对应的 2 个字节槽位，不会清空整个 8 字节缓冲区。
+     *          如果要拼一个新的 DJI 控制帧，建议先调用 ClearTxFrame(data) 清零缓冲区，
+     *          再依次对同一发送帧内的多个电机调用 PackData(data)。
+     */
+    void PackData(uint8_t* data);
+
+public:
+    static Motor_DJI* motors[CAN_BUS_NUM][12];         // 全局电机注册表
+    static bool motor_exists[CAN_BUS_NUM][3];          // 各CAN控制帧是否有电机需要控制
+    static bool motor_conflict;                        // 是否存在电机ID冲突
+    static uint8_t control_frames[CAN_BUS_NUM][3][8];  // 构造的电机控制帧
+
+    static bool force_stop;  // 全局电机急停标志
+
+    static void Static_Init();  // 初始化静态成员
+
+    static void Service_MotorControl();  // 构造&发送电机控制帧
+
+private:
+    static void MakeControlFrames();
+    static void SendControlFrames();
+
+    static void RegisterMotor(Motor_DJI* motor, CanType_e bus, uint16_t feedback_id);
 };
 
 #endif  // MOTOR_TASK_DJI_H

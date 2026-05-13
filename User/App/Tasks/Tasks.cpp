@@ -3,6 +3,18 @@
 #include "CANTask.h"
 #include "TaskManager.h"
 #include "elog.h"
+#include "MotorTask_DJI.h"
+
+#pragma region System Tasks
+
+/**
+ * @brief CAN总线任务 服务函数
+ */
+void CanTask_Service(uint32_t)
+{
+    Motor_DJI::Service_MotorControl();
+    CAN_Service(1);
+}
 
 /**
  * @brief 初始化系统任务
@@ -13,12 +25,10 @@ void SystemTasks_Init()
 
     CAN_Init();
 
+    Motor_DJI::Static_Init();
+
     constexpr TaskPara CanTask_para = {.period_ms = 1, .stack_words = 512, .priority = kPriorityFeedbackBus};
-    auto CanTask_func = [](uint32_t)
-    {
-        CAN_Service(1);
-    };
-    static FuncTask CanTask{CanTask_func, "CanTask", CanTask_para};
+    static FuncTask CanTask{CanTask_Service, "CanTask", CanTask_para};
 
     constexpr TaskPara HealthTask_para = {.period_ms = 10, .stack_words = 512, .priority = kPriorityMonitor};
     static ClassTask HealthTask{&HealthMonitor::monitor, "HealthTask", HealthTask_para};
@@ -26,6 +36,10 @@ void SystemTasks_Init()
     CanTask.Create();
     HealthTask.Create();
 }
+
+#pragma endregion
+
+#pragma region Device Tasks
 
 uint32_t test_var = 0;
 
@@ -44,12 +58,18 @@ void DeviceTasks_Init()
     TestTask.Create();
 }
 
+#pragma endregion
+
+#pragma region App Tasks
+
 /**
  * @brief 初始化应用层任务
  */
 void AppTasks_Init()
 {
 }
+
+#pragma endregion
 
 /**
  * @brief 初始化所有任务
