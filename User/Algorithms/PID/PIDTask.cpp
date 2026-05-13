@@ -13,6 +13,24 @@ void Class_PID::Init(float __K_P,
                      float __I_Separate_Threshold,
                      Enum_PID_D_First __D_First)
 {
+    SetPara(__K_P, __K_I, __K_D, __K_F, __I_Out_Max, __Out_Max, __D_T, __Dead_Zone, __I_Variable_Speed_A, __I_Variable_Speed_B, __I_Separate_Threshold, __D_First);
+
+    Reset_State();
+}
+
+void Class_PID::SetPara(float __K_P,
+                     float __K_I,
+                     float __K_D,
+                     float __K_F,
+                     float __I_Out_Max,
+                     float __Out_Max,
+                     float __D_T,
+                     float __Dead_Zone,
+                     float __I_Variable_Speed_A,
+                     float __I_Variable_Speed_B,
+                     float __I_Separate_Threshold,
+                     Enum_PID_D_First __D_First)
+{
     K_P = __K_P;
     K_I = __K_I;
     K_D = __K_D;
@@ -25,13 +43,18 @@ void Class_PID::Init(float __K_P,
     I_Variable_Speed_B = __I_Variable_Speed_B;
     I_Separate_Threshold = __I_Separate_Threshold;
     D_First = __D_First;
+}
 
-    Reset_State();
+void Class_PID::SetPara(const PID_Para_t& para)
+{
+    SetPara(para.K_P, para.K_I, para.K_D, para.K_F, para.I_Out_Max, para.Out_Max, para.D_T, para.Dead_Zone, para.I_Variable_Speed_A, para.I_Variable_Speed_B, para.I_Separate_Threshold, para.D_First);
 }
 
 void Class_PID::Init(const PID_Para_t& para)
 {
-    Init(para.K_P, para.K_I, para.K_D, para.K_F, para.I_Out_Max, para.Out_Max, para.D_T, para.Dead_Zone, para.I_Variable_Speed_A, para.I_Variable_Speed_B, para.I_Separate_Threshold, para.D_First);
+    SetPara(para);
+
+    Reset_State();
 }
 
 float Class_PID::Get_Integral_Error()

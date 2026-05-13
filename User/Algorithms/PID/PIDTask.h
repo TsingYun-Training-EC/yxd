@@ -47,6 +47,29 @@ public:
     void Init(float __K_P, float __K_I, float __K_D, float __K_F = 0.0f, float __I_Out_Max = 0.0f, float __Out_Max = 0.0f, float __D_T = 0.001f, float __Dead_Zone = 0.0f, float __I_Variable_Speed_A = 0.0f, float __I_Variable_Speed_B = 0.0f, float __I_Separate_Threshold = 0.0f, Enum_PID_D_First __D_First = PID_D_First_DISABLE);
 
     /**
+     * @brief 修改 PID 参数。
+     * @param __K_P 比例系数。
+     * @param __K_I 积分系数。
+     * @param __K_D 微分系数。
+     * @param __K_F 前馈系数。
+     * @param __I_Out_Max 积分项输出限幅，0 表示不限制。
+     * @param __Out_Max 总输出限幅，0 表示不限制。
+     * @param __D_T 控制周期，单位：s。
+     * @param __Dead_Zone 死区，小于该误差时视为 0。
+     * @param __I_Variable_Speed_A 变速积分阈值 A。
+     * @param __I_Variable_Speed_B 变速积分区间 B。
+     * @param __I_Separate_Threshold 积分分离阈值，0 表示不启用。
+     * @param __D_First 微分模式选择。
+     */
+    void SetPara(float __K_P, float __K_I, float __K_D, float __K_F = 0.0f, float __I_Out_Max = 0.0f, float __Out_Max = 0.0f, float __D_T = 0.001f, float __Dead_Zone = 0.0f, float __I_Variable_Speed_A = 0.0f, float __I_Variable_Speed_B = 0.0f, float __I_Separate_Threshold = 0.0f, Enum_PID_D_First __D_First = PID_D_First_DISABLE);
+
+    /**
+     * @brief 修改 PID 参数。
+     * @param para 参数结构体
+     */
+    void SetPara(const PID_Para_t& para);
+
+    /**
      * @brief 初始化 PID 参数。
      * @param para 参数结构体
      * @note
