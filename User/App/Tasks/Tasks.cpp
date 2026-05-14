@@ -13,7 +13,7 @@
 void CanTask_Service(uint32_t)
 {
     Motor_DJI::Service_MotorControl();
-    CAN_Service(1);
+    CAN_Service(0);
 }
 
 /**

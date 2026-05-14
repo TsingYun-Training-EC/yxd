@@ -2,6 +2,7 @@
 #define DMA_MEMORY_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 /*
  * STM32H7 DMA1/DMA2 cannot access DTCM. Put DMA buffers in .dma_buffer,
@@ -15,5 +16,7 @@
 #else
 #error "Please define DMA_BUFFER_SECTION for this compiler."
 #endif
+
+uint8_t* Allocate_DMABuffer(size_t size);
 
 #endif  // DMA_MEMORY_H

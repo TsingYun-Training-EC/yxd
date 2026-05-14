@@ -8,8 +8,8 @@ void User_Main(void)
     Power_OUT1_ON;
     Power_OUT2_ON;
 
-    RTT_Init();
-    Logging_Init();
+    // RTT_Init();
+    // Logging_Init();
 
     TaskManager_Init();
 }

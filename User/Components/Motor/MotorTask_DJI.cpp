@@ -112,6 +112,7 @@ namespace
 
 void Motor_DJI::Init(const Motor_Para_t& para)
 {
+    assert(para.motor_id == DJI_3508 || para.motor_id == DJI_2006 || para.motor_id == DJI_6020);
     assert(1 <= para.motor_id && para.motor_id <= 8);
 
     motor_type = para.motor_type;

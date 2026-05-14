@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include "PID_Para.h"
+#include "CAN_Para.h"
 
 /**
  * @brief DJI 电机类型

@@ -2,90 +2,149 @@
 
 #include <cassert>
 #include "IRQ.h"
+#include "usart.h"
 
-void UartManager::RegisterRx(UART_HandleTypeDef* huart, void* context, RxCpltCallback* rx_cplt_callback, RxEventCallback* rx_event_callback, RxAbortCallback* rx_abort_callback)
+bool UartRxDevice::StartReceive(uint8_t* buffer, size_t length)
+{
+    assert(huart != nullptr);
+
+    if (IsRxBusy())
+        return false;
+
+    auto status = HAL_UART_Receive_DMA(huart, buffer, length);
+    return status == HAL_OK;
+}
+
+bool UartRxDevice::StartIdleReceive(uint8_t* buffer, size_t max_length)
+{
+    assert(huart != nullptr);
+
+    if (IsRxBusy())
+        return false;
+
+    auto status = HAL_UARTEx_ReceiveToIdle_DMA(huart, buffer, max_length);
+    return status == HAL_OK;
+}
+
+void UartRxDevice::AbortReceive_IT()
+{
+    assert(huart != nullptr);
+
+    if (!IsRxBusy())
+        return;
+
+    HAL_UART_Abort_IT(huart);
+}
+
+bool UartRxDevice::IsRxBusy()
+{
+    assert(huart != nullptr);
+
+    return HAL_UART_GetState(huart) & HAL_UART_STATE_BUSY_RX;
+}
+
+bool UartTxDevice::StartTransmit(const uint8_t* buffer, size_t length)
+{
+    assert(huart != nullptr);
+
+    if (IsTxBusy())
+        return false;
+
+    if (length == 0)
+        return false;
+
+    auto status = HAL_UART_Transmit_DMA(huart, buffer, length);
+    return status == HAL_OK;
+}
+
+bool UartTxDevice::IsTxBusy()
+{
+    assert(huart != nullptr);
+
+    return HAL_UART_GetState(huart) & HAL_UART_STATE_BUSY_TX;
+}
+
+void UartManager::RegisterRx(UartRxDevice* rx_device)
 {
     DISABLE_IRQ
     {
-        auto& route = *GetRoute(huart, true);
+        auto* huart = GetHandleByID(rx_device->uart_id);
+        assert(huart != nullptr);
 
-        assert(!route.rx_registered);
+        auto* route = GetRoute(huart, true);
+        assert(route != nullptr);
+        assert(route->rx_device == nullptr);
 
-        route.rx_registered = true;
-        route.rx_context = context;
-        route.rx_cplt_callback = rx_cplt_callback;
-        route.rx_event_callback = rx_event_callback;
-        route.rx_abort_callback = rx_abort_callback;
+        route->rx_device = rx_device;
+        rx_device->huart = huart;
     }
 }
 
-void UartManager::RegisterTx(UART_HandleTypeDef* huart, void* context, TxCpltCallback* tx_cplt_callback)
+void UartManager::RegisterTx(UartTxDevice* tx_device)
 {
     DISABLE_IRQ
     {
-        auto& route = *GetRoute(huart, true);
+        auto* huart = GetHandleByID(tx_device->uart_id);
+        assert(huart != nullptr);
 
-        assert(!route.tx_registered);
+        auto* route = GetRoute(huart, true);
+        assert(route != nullptr);
+        assert(route->tx_device == nullptr);
 
-        route.tx_registered = true;
-        route.tx_context = context;
-        route.tx_cplt_callback = tx_cplt_callback;
+        route->tx_device = tx_device;
+        tx_device->huart = huart;
     }
 }
 
 void UartManager::UartRxCpltCallback(UART_HandleTypeDef* huart)
 {
     auto* route = GetRoute(huart, false);
-    if (route == nullptr)
+    if (route != nullptr && route->rx_device != nullptr)
     {
-        return;
-    }
-
-    if (route->rx_registered && route->rx_cplt_callback != nullptr)
-    {
-        route->rx_cplt_callback(route->rx_context);
+        auto* rx_device = route->rx_device;
+        if (rx_device->rx_cplt_callback != nullptr)
+        {
+            (*rx_device->rx_cplt_callback)(rx_device->context);
+        }
     }
 }
 
 void UartManager::UartRxEventCallback(UART_HandleTypeDef* huart, uint16_t size)
 {
     auto* route = GetRoute(huart, false);
-    if (route == nullptr)
+    if (route != nullptr && route->rx_device != nullptr)
     {
-        return;
-    }
-
-    if (route->rx_registered && route->rx_event_callback != nullptr)
-    {
-        route->rx_event_callback(route->rx_context, size);
+        auto* rx_device = route->rx_device;
+        if (rx_device->rx_event_callback != nullptr)
+        {
+            (*rx_device->rx_event_callback)(rx_device->context, size);
+        }
     }
 }
 
 void UartManager::UartRxAbortCallback(UART_HandleTypeDef* huart)
 {
     auto* route = GetRoute(huart, false);
-    if (route == nullptr)
+    if (route != nullptr && route->rx_device != nullptr)
     {
-        return;
-    }
-
-    if (route->rx_registered && route->rx_abort_callback != nullptr)
-    {
-        route->rx_abort_callback(route->rx_context);
+        auto* rx_device = route->rx_device;
+        if (rx_device->rx_abort_callback != nullptr)
+        {
+            (*rx_device->rx_abort_callback)(rx_device->context);
+        }
     }
 }
 
 void UartManager::UartTxCpltCallback(UART_HandleTypeDef* huart)
 {
     auto* route = GetRoute(huart, false);
-    if (route == nullptr)
+    if (route != nullptr && route->tx_device != nullptr)
     {
-        return;
-    }
-
-    if (route->tx_registered && route->tx_cplt_callback != nullptr)
-    {
-        route->tx_cplt_callback(route->tx_context);
+        auto* tx_device = route->tx_device;
+        if (tx_device->tx_cplt_callback != nullptr)
+        {
+            (*tx_device->tx_cplt_callback)(tx_device->context);
+        }
     }
 }
 
@@ -114,6 +173,19 @@ UartRoute* UartManager::GetRoute(UART_HandleTypeDef* huart, bool create_if_nonex
     {
         return nullptr;
     }
+}
+
+UART_HandleTypeDef* UartManager::GetHandleByID(uint32_t id)
+{
+    static UART_HandleTypeDef* UART_HANDLES[] = {nullptr, &huart1, nullptr, nullptr, nullptr, &huart5, nullptr, &huart7, &huart8, &huart9, &huart10};
+    constexpr size_t UART_HANDLE_COUNT = sizeof(UART_HANDLES) / sizeof(UART_HANDLES[0]);
+
+    if (id >= UART_HANDLE_COUNT)
+    {
+        return nullptr;
+    }
+
+    return UART_HANDLES[id];
 }
 
 UartManager UartManager::manager{};
