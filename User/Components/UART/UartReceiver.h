@@ -24,7 +24,9 @@ public:
 
     size_t receive_length = 0;         // 接收长度
     bool use_idle_receive = false;     // 是否使用空闲中断接收
-    uint32_t watchdog_timeout = 1000;  // 看门狗超时时间 (tick)
+    uint32_t watchdog_timeout = 1000;  // 看门狗超时时间 (ms)
+
+    uint32_t last_received_time = 0;  // 上次成功接收时间
 
 private:
     UartRxDevice rx_device;          // UART Rx设备对象

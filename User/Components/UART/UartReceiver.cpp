@@ -117,6 +117,7 @@ void UartReceiver::Process_RxCplt(size_t rx_length)
         std::memcpy(data_buffer, dma_buffer, rx_length);
     }
 
+    last_received_time = osKernelGetTickCount();
     state = UartRxState::Idle;
     State_FSM();
 }
