@@ -5,11 +5,7 @@
 #ifdef GIMBAL_BOARD
 void BoardLinkTask::GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst)
 {
-    src.x.refresh();
-    if (src.x != nullptr)
-        dst.x = *src.x;
-    else
-        dst.x = -1;
+    dst.x = src.x.refresh().getOrDefault(-1);
 }
 #endif
 
@@ -23,11 +19,7 @@ void BoardLinkTask::GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst)
 #ifdef CHASSIS_BOARD
 void BoardLinkTask::CtoG_Pack(CtoG_Data& src, CtoG_PackedData& dst)
 {
-    src.y.refresh();
-    if (src.y != nullptr)
-        dst.y = *src.y;
-    else
-        dst.y = 0.0f;
+    dst.y = src.y.refresh().getOrDefault(0.0f);
 }
 #endif
 

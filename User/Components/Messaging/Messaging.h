@@ -255,13 +255,14 @@ public:
     /**
      * @brief 刷新数据缓存
      * @attention 任务每次执行前需调用 refresh()
+     * @return 自身
      */
-    void refresh()
+    Input& refresh()
     {
         if (topic == nullptr)
         {
             clearCache();
-            return;
+            return *this;
         }
 
         // 选择写入缓冲区
@@ -273,7 +274,7 @@ public:
         if (message_expired)
         {
             clearCache();
-            return;
+            return *this;
         }
 
         // 判断是否有新版本，若有新版本则复制到本地
@@ -282,6 +283,8 @@ public:
         {
             cache = *read_buf;
         }
+
+        return *this;
     }
 
     /**
@@ -331,6 +334,16 @@ public:
     std::optional<std::reference_wrapper<const T>> read() const
     {
         return available() ? std::cref(cache.value().data) : std::nullopt;
+    }
+
+    /**
+     * @brief 获取数据，若数据无效则取默认值
+     * @param default_value 默认值
+     * @return 数据，若数据无效则返回默认值
+     */
+    const T& getOrDefault(const T& default_value) const
+    {
+        return available() ? cache.value().data : default_value;
     }
 
     /**

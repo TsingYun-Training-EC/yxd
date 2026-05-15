@@ -42,16 +42,12 @@ struct __packed GtoC_PackedData
 void BoardLinkTask::GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst)
 {
     // 这里src.x是Input<int>
-    
-    src.x.refresh();
-    if (src.x != nullptr) dst.x = *src.x;
-    else dst.x = -1;
+    dst.x = src.x.refresh().getOrDefault(-1);
 }
 
 void BoardLinkTask::GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst)
 {
     // 这里dst.x是Output<int>
-     
     dst.x = src.x;
 }
 ```
