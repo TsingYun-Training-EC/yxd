@@ -2,30 +2,60 @@
 #define BOARD_LINK_TASK_H
 
 #include "BoardLink.h"
+#include "Messaging.h"
 
-constexpr uint16_t BOARD_LINK_CtoG_BASE_ID = 0x01;
-constexpr uint16_t BOARD_LINK_GtoC_BASE_ID = 0x11;
+constexpr uint16_t BOARD_LINK_GtoC_BASE_ID = 0x11;  // 云台->底盘 首个CAN帧ID
+constexpr uint16_t BOARD_LINK_CtoG_BASE_ID = 0x01;  // 底盘->云台 首个CAN帧ID
 
+#ifdef GIMBAL_BOARD
+#define GtoC_Interface Input
+#define CtoG_Interface Output
+#endif
+
+#ifdef CHASSIS_BOARD
+#define GtoC_Interface Output
+#define CtoG_Interface Input
+#endif
+
+#pragma region Board Link Data Definitions
+
+/**
+ * @brief 云台->底盘 数据
+ */
 struct GtoC_Data
 {
-    int x;
+    GtoC_Interface<int> x;
 };
 
+/**
+ * @brief 云台->底盘 打包数据
+ */
 struct __packed GtoC_PackedData
 {
     int x;
 };
 
+/**
+ * @brief 底盘->云台 数据
+ */
 struct CtoG_Data
 {
-    int x;
+    CtoG_Interface<float> y;
 };
 
+/**
+ * @brief 底盘->云台 打包数据
+ */
 struct __packed CtoG_PackedData
 {
-    int x;
+    float y;
 };
 
+#pragma endregion
+
+/**
+ * @brief 双板通信任务
+ */
 class BoardLinkTask
 {
     using GtoC_Class = BoardLink<GtoC_Data, GtoC_PackedData>;
@@ -43,15 +73,8 @@ private:
 #endif
 
 public:
-#ifdef GIMBAL_BOARD
-    GtoC_Data& GtoC;
-    const CtoG_Data& CtoG;
-#endif
-
-#ifdef CHASSIS_BOARD
-    const GtoC_Data& GtoC;
-    CtoG_Data& CtoG;
-#endif
+    GtoC_Data& GtoC;  // 云台->底盘 数据
+    CtoG_Data& CtoG;  // 底盘->云台 数据
 
 public:
     BoardLinkTask();
@@ -63,22 +86,14 @@ public:
     bool HealthCheck();
 
 private:
-    static void CtoG_Pack(const CtoG_Data& src, CtoG_PackedData& dst);
-    static void CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst);
-    static void GtoC_Pack(const GtoC_Data& src, GtoC_PackedData& dst);
+#ifdef CHASSIS_BOARD
+    static void CtoG_Pack(CtoG_Data& src, CtoG_PackedData& dst);
     static void GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst);
-
-    void GtoC_Collect();
-    void GtoC_Dispatch();
-    void CtoG_Collect();
-    void CtoG_Dispatch();
-
-public:
-    // 在此定义输入/输出消息
-#ifdef GIMBAL_BOARD
 #endif
 
-#ifdef CHASSIS_BOARD
+#ifdef GIMBAL_BOARD
+    static void CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst);
+    static void GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst);
 #endif
 
 public:

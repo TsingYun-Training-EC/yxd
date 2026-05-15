@@ -13,7 +13,7 @@ class BoardLink
     static constexpr size_t FRAME_N = sizeof(TPackedData) / 7 + (sizeof(TPackedData) % 7 != 0 ? 1 : 0);
 
 public:
-    using PackFunc = void(const TData& src, TPackedData& dst);    // 数据打包函数
+    using PackFunc = void(TData& src, TPackedData& dst);          // 数据打包函数
     using UnpackFunc = void(const TPackedData& src, TData& dst);  // 数据解包函数
 
     class Transmitter
