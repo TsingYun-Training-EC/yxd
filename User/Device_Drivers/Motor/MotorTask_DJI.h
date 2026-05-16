@@ -40,9 +40,7 @@ public:
     /**
      * @brief 构造函数
      */
-    Motor_DJI()
-    {
-    }
+    Motor_DJI();
 
     /**
      * @brief 初始化 DJI 电机
@@ -65,7 +63,7 @@ public:
      * @brief 解析来自 CAN 总线的反馈数据
      * @param data 8 字节反馈数据
      */
-    void RxFromCAN(uint8_t* data);
+    void RxFromCAN(const uint8_t* data);
 
     static uint32_t GetFeedbackRxId(MotorType_e type, uint16_t can_id);
     static uint32_t GetControlTxId(MotorType_e type, uint16_t can_id);
@@ -88,8 +86,8 @@ public:
     bool use_ext_angle_feedback = false;  // 是否使用外部角度反馈
 
     /**** 控制目标设置 ****/
-    float targetAngle = 0.0f;   // 目标角度 (deg, 多圈)
-    float targetSpeed = 0.0f;   // 目标速度 (rpm)
+    float& targetAngle;         // 目标角度 (deg, 多圈)
+    float& targetSpeed;         // 目标速度 (rpm)
     MotorDjiTarget_t target{};  // 结构化目标数据
 
     float intensity_compensate = 0.0f;  // 输出电流补偿
@@ -100,8 +98,8 @@ public:
     float ext_angle_feedback = 0.0f;  // 外部角度反馈值 (deg, 0~360)
 
     /**** 控制反馈数据 ****/
-    float realAngle = 0.0f;         // 实际累计角度 (deg, 多圈)
-    float realSpeed = 0.0f;         // 实际速度 (rpm)
+    const float& realAngle;         // 实际累计角度 (deg, 多圈)
+    const float& realSpeed;         // 实际速度 (rpm)
     MotorDjiFeedback_t feedback{};  // 结构化反馈数据
     int16_t intensity = 0;          // 输出控制量，单位：驱动器控制原始值
 
@@ -132,11 +130,6 @@ private:
      * @param raw_angle 编码器原始角度
      */
     void UpdateAngle(uint16_t raw_angle);
-
-    /**
-     * @brief 将 target 结构体更新为 targetAngle / targetSpeed 的兼容镜像。
-     */
-    void SyncLegacyFields();
 
     /**
      * @brief 检查掉线与保护状态

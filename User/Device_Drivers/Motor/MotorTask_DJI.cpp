@@ -104,11 +104,13 @@ namespace
         Motor_DJI* motor = static_cast<Motor_DJI*>(device);
         motor->targetSpeed = 0.0f;
         motor->targetAngle = motor->realAngle;
-        motor->target.target_speed = motor->targetSpeed;
-        motor->target.target_angle = motor->targetAngle;
         motor->SetZeroOutput();
     }
 }  // namespace
+
+Motor_DJI::Motor_DJI() : targetAngle(target.target_angle), targetSpeed(target.target_speed), realAngle(feedback.angle_deg), realSpeed(feedback.speed_rpm)
+{
+}
 
 void Motor_DJI::Init(const Motor_Para_t& para)
 {
@@ -140,8 +142,6 @@ void Motor_DJI::Init(const Motor_Para_t& para)
 
     speedPid.Set_Integral_Error(0.0f);
     anglePid.Set_Integral_Error(0.0f);
-
-    SyncLegacyFields();
 
     RegisterCan(&can_device, can_type);
     RegisterMotor(this, can_type, GetFeedbackRxId(motor_type, motor_id));
@@ -188,7 +188,6 @@ void Motor_DJI::UpdateAngle(uint16_t raw_angle)
         /* 角度语义：减速后输出轴角度 */
         feedback.angle_deg = static_cast<float>(raw_angle) * kDjiAngleScaleDeg / reductionRate;
         targetAngle = feedback.angle_deg;
-        target.target_angle = targetAngle;
         firstEnter = 0;
         return;
     }
@@ -208,14 +207,6 @@ void Motor_DJI::UpdateAngle(uint16_t raw_angle)
     lastRead = static_cast<float>(raw_angle);
 }
 
-void Motor_DJI::SyncLegacyFields()
-{
-    target.target_angle = targetAngle;
-    target.target_speed = targetSpeed;
-    realAngle = feedback.angle_deg;
-    realSpeed = feedback.speed_rpm;
-}
-
 void Motor_DJI::CheckProtection()
 {
     if (rx_timeout_cnt <= (MOTOR_LOST_TIMEOUT + 10U))
@@ -231,14 +222,12 @@ void Motor_DJI::CheckProtection()
         firstEnter = 1;
         targetSpeed = 0.0f;
         targetAngle = feedback.angle_deg;
-        target.target_speed = targetSpeed;
-        target.target_angle = targetAngle;
         speedPid.Set_Integral_Error(0.0f);
         anglePid.Set_Integral_Error(0.0f);
     }
 }
 
-void Motor_DJI::RxFromCAN(uint8_t* data)
+void Motor_DJI::RxFromCAN(const uint8_t* data)
 {
     const uint8_t was_offline = (everRx == 0);
 
@@ -277,8 +266,6 @@ void Motor_DJI::RxFromCAN(uint8_t* data)
     }
 
     feedback.torque_current = static_cast<float>(feedback.raw_current) * torqueConst;
-
-    SyncLegacyFields();
 }
 
 uint8_t Motor_DJI::RegisterCan(CAN_Device_t* can_device, CanType_e bus)
@@ -357,8 +344,6 @@ void Motor_DJI::Handle()
     float intensity_limit = motor_type == DJI_2006 ? 10000.0f : 16384.0f;
     Math_Constrain(&intensity_raw, -intensity_limit, intensity_limit);
     intensity = static_cast<int16_t>(intensity_raw);
-
-    SyncLegacyFields();
 }
 
 void Motor_DJI::PackData(uint8_t* data)
@@ -443,7 +428,7 @@ void Motor_DJI::MakeControlFrames()
 
             for (size_t motor_i = frame_i * 4; motor_i <= frame_i * 4 + 3; motor_i++)
             {
-                auto *motor = motors[can_bus_i][motor_i];
+                auto* motor = motors[can_bus_i][motor_i];
                 if (motor != nullptr)
                 {
                     motor->PackData(control_frames[can_bus_i][frame_i]);
