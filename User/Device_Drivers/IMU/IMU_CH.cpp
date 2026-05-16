@@ -82,13 +82,15 @@ bool IMU_CH::Validate(const uint8_t* data, size_t length)
     auto* frame = (IMU_HI91_t*)data;
     bool header_ok = frame->frame_header_1 == 0x5A && frame->frame_header_2 == 0xA5;
     bool format_ok = frame->payload_length == 76 && frame->tag == 0x91;
+    if (!(header_ok && format_ok))
+        return false;
 
     uint16_t crc16 = 0;
     IMU_CRC16_Update(&crc16, data, 4);
     IMU_CRC16_Update(&crc16, data + 6, frame->payload_length);
     bool crc16_ok = frame->CRC16 == crc16;
 
-    return header_ok && format_ok && crc16_ok;
+    return crc16_ok;
 }
 
 void IMU_CH::IMU_CRC16_Update(uint16_t* currentCrc, const uint8_t* src, uint32_t lengthInBytes)
