@@ -6,6 +6,12 @@
 #include "CANTask.h"
 #include "elog.h"
 
+/**
+ * @brief 双板通信 (单向)
+ * @details Transmitter/Receiver子类为发送端/接收端
+ * @tparam TData
+ * @tparam TPackedData
+ */
 template<typename TData, typename TPackedData>
 class BoardLink
 {
@@ -15,6 +21,9 @@ public:
     using PackFunc = void(TData& src, TPackedData& dst);          // 数据打包函数
     using UnpackFunc = void(const TPackedData& src, TData& dst);  // 数据解包函数
 
+    /**
+     * @brief 双板通信发送端
+     */
     class Transmitter
     {
     public:
@@ -80,6 +89,9 @@ public:
         }
     };
 
+    /**
+     * @brief 双板通信接收端
+     */
     class Receiver
     {
     public:
@@ -185,6 +197,8 @@ public:
 
     inline static PackFunc* pack_func;      // 数据打包函数
     inline static UnpackFunc* unpack_func;  // 数据解包函数
+
+    BoardLink() = delete;
 };
 
 #endif  // BOARD_LINK_H

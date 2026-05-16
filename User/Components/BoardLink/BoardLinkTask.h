@@ -52,7 +52,7 @@ struct __packed CtoG_PackedData
 #pragma endregion
 
 /**
- * @brief 双板通信任务
+ * @brief 双板通信任务封装
  */
 class BoardLinkTask
 {
@@ -102,4 +102,4 @@ public:
     static BoardLinkTask link;
 };
 
-#endif /* BOARD_LINK_TASK_H */
+#endif  // BOARD_LINK_TASK_H
