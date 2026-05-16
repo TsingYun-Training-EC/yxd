@@ -1,7 +1,6 @@
 #ifndef BOARD_LINK_H
 #define BOARD_LINK_H
 
-#include <cstdint>
 #include <cassert>
 #include <cstring>
 #include "CANTask.h"
@@ -164,7 +163,7 @@ public:
             // 拷贝数据
             uint8_t* packed_data_buf = (uint8_t*)&packed_data;
             size_t copy_len = std::min((size_t)7, sizeof(TPackedData) - frame_i * 7);
-            std::memcpy(packed_data_buf, &frame->data[1], copy_len);
+            std::memcpy(&packed_data_buf[frame_i * 7], &frame->data[1], copy_len);
 
             current_version_received_cnt++;
             if (current_version_received_cnt == FRAME_N)
@@ -184,8 +183,8 @@ public:
         }
     };
 
-    static PackFunc* pack_func;      // 数据打包函数
-    static UnpackFunc* unpack_func;  // 数据解包函数
+    inline static PackFunc* pack_func;      // 数据打包函数
+    inline static UnpackFunc* unpack_func;  // 数据解包函数
 };
 
 #endif  // BOARD_LINK_H

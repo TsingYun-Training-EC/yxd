@@ -12,6 +12,7 @@ void BoardLinkTask::GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst)
 #ifdef CHASSIS_BOARD
 void BoardLinkTask::GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst)
 {
+    dst.x.setExpiry(10);
     dst.x = src.x;
 }
 #endif
@@ -49,16 +50,16 @@ BoardLinkTask::BoardLinkTask() : GtoC(receiver.data), CtoG(transmitter.data)
 void BoardLinkTask::Init()
 {
 #ifdef GIMBAL_BOARD
-    receiver.can_id_base = BOARD_LINK_CtoG_BASE_ID;
-    transmitter.can_id_base = BOARD_LINK_GtoC_BASE_ID;
+    receiver.can_id_base = CtoG_id_base;
+    transmitter.can_id_base = GtoC_id_base;
 
     CtoG_Class::unpack_func = CtoG_Unpack;
     GtoC_Class::pack_func = GtoC_Pack;
 #endif
 
 #ifdef CHASSIS_BOARD
-    receiver.can_id_base = BOARD_LINK_GtoC_BASE_ID;
-    transmitter.can_id_base = BOARD_LINK_CtoG_BASE_ID;
+    receiver.can_id_base = GtoC_id_base;
+    transmitter.can_id_base = CtoG_id_base;
 
     CtoG_Class::pack_func = CtoG_Pack;
     GtoC_Class::unpack_func = GtoC_Unpack;

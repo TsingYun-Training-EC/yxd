@@ -4,9 +4,6 @@
 #include "BoardLink.h"
 #include "Messaging.h"
 
-constexpr uint16_t BOARD_LINK_GtoC_BASE_ID = 0x11;  // 云台->底盘 首个CAN帧ID
-constexpr uint16_t BOARD_LINK_CtoG_BASE_ID = 0x01;  // 底盘->云台 首个CAN帧ID
-
 #ifdef GIMBAL_BOARD
 #define GtoC_Interface Input
 #define CtoG_Interface Output
@@ -32,6 +29,7 @@ struct GtoC_Data
  */
 struct __packed GtoC_PackedData
 {
+    uint8_t reserved[12];
     int x;
 };
 
@@ -73,6 +71,10 @@ private:
 #endif
 
 public:
+    uint16_t GtoC_id_base = 0x01;     // 云台->底盘 首个CAN帧ID
+    uint16_t CtoG_id_base = 0x10;     // 底盘->云台 首个CAN帧ID
+    CanType_e can_type = CAN_TYPE_1;  // 使用的CAN总线
+
     GtoC_Data& GtoC;  // 云台->底盘 数据
     CtoG_Data& CtoG;  // 底盘->云台 数据
 

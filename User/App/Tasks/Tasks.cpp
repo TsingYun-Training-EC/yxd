@@ -6,6 +6,7 @@
 #include "MotorTask_DJI.h"
 #include "IMU_CH.h"
 #include "Remote.h"
+#include "BoardLinkTask.h"
 
 #pragma region System Tasks
 
@@ -49,6 +50,10 @@ Input<IMU_Data_t> imu_in{};
 Topic<Remote_Data_t> remote_topic{};
 Input<Remote_Data_t> remote_in{};
 
+Topic<int> x_topic;
+Output<int> x_out;
+Input<int> x_in;
+
 void TestTaskService(uint32_t now_ms)
 {
     imu_in.refresh();
@@ -65,6 +70,18 @@ void TestTaskService(uint32_t now_ms)
         Remote_Data_t remote_data = *remote_in;
         float x = remote_data.joystick_L_X;
     }
+
+#ifdef GIMBAL_BOARD
+    x_out.write(0x12345678);
+#endif
+
+#ifdef CHASSIS_BOARD
+    if (x_in.refresh().available())
+    {
+        int x = *x_in;
+        int x2 = x;
+    }
+#endif
 }
 
 /**
@@ -95,6 +112,23 @@ void DeviceTasks_Init()
     RemoteTask.Create();
 
     remote.remote_data_out >> remote_topic >> remote_in;
+
+    auto& bl_task = BoardLinkTask::link;
+    bl_task.can_type = CAN_TYPE_1;
+    bl_task.GtoC_id_base = 0x01;
+    bl_task.CtoG_id_base = 0x10;
+    bl_task.Init();
+    constexpr TaskPara BLTask_para = {.period_ms = 1, .stack_words = 512, .priority = kPriorityHardRealtime};
+    static ClassTask BLTask{&bl_task, "BoardLinkTask", BLTask_para};
+    BLTask.Create();
+
+#ifdef GIMBAL_BOARD
+    x_out >> x_topic >> bl_task.GtoC.x;
+#endif
+
+#ifdef CHASSIS_BOARD
+    bl_task.GtoC.x >> x_topic >> x_in;
+#endif
 }
 
 #pragma endregion
