@@ -4,6 +4,7 @@
 #include "TaskManager.h"
 #include "elog.h"
 #include "MotorTask_DJI.h"
+#include "IMU_CH.h"
 
 #pragma region System Tasks
 
@@ -41,11 +42,18 @@ void SystemTasks_Init()
 
 #pragma region Device Tasks
 
-uint32_t test_var = 0;
+Topic<IMU_Data_t> imu_topic{};
+Input<IMU_Data_t> imu_in{};
 
 void TestTaskService(uint32_t now_ms)
 {
-    test_var = HAL_GetTick();
+    imu_in.refresh();
+
+    if (imu_in.available())
+    {
+        IMU_Data_t imu_data = *imu_in;
+        float p = imu_data.pitch;
+    }
 }
 
 /**
@@ -53,9 +61,19 @@ void TestTaskService(uint32_t now_ms)
  */
 void DeviceTasks_Init()
 {
+    static IMU_CH imu{};
+    imu.uart_id = 10;
+    imu.Init();
+
+    constexpr TaskPara IMUTask_para = {.period_ms = 1, .stack_words = 512, .priority = kPriorityHardRealtime};
+    static ClassTask IMUTask{&imu, "IMUTask", IMUTask_para};
+    IMUTask.Create();
+
     constexpr TaskPara TestTask_para = {.period_ms = 1, .stack_words = 512, .priority = kPriorityMonitor};
     static FuncTask TestTask{TestTaskService, "TestTask", TestTask_para};
     TestTask.Create();
+
+    imu.imu_data_out >> imu_topic >> imu_in;
 }
 
 #pragma endregion

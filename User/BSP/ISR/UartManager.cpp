@@ -26,21 +26,20 @@ bool UartRxDevice::StartIdleReceive(uint8_t* buffer, size_t max_length)
     return status == HAL_OK;
 }
 
-void UartRxDevice::AbortReceive_IT()
+bool UartRxDevice::AbortReceive()
 {
     assert(huart != nullptr);
 
-    if (!IsRxBusy())
-        return;
-
-    HAL_UART_Abort_IT(huart);
+    auto status = HAL_UART_AbortReceive(huart);
+    return status == HAL_OK;
 }
 
 bool UartRxDevice::IsRxBusy()
 {
     assert(huart != nullptr);
 
-    return HAL_UART_GetState(huart) & HAL_UART_STATE_BUSY_RX;
+    // return HAL_UART_GetState(huart) & HAL_UART_STATE_BUSY_RX;
+    return huart->RxState != HAL_UART_STATE_READY;
 }
 
 bool UartTxDevice::StartTransmit(const uint8_t* buffer, size_t length)

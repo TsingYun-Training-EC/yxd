@@ -6,31 +6,37 @@
 #include <cstring>
 #include <cstdlib>
 #include "dma_memory.h"
-#include "memory_sync.h"
-#include "freertos.h"
 
 void UartReceiver::Init()
 {
-    assert(state == UartRxState::None);
+    assert(!initialized);
+
     assert(receive_length > 0);
     assert(watchdog_timeout > 0);
 
+    // 分配数据缓冲区
     data_buffer = (uint8_t*)std::malloc(receive_length);
     assert(data_buffer != nullptr);
 
+    // 分配DMA缓冲区
     dma_buffer = Allocate_DMABuffer(receive_length);
     assert(dma_buffer != nullptr);
 
+    // 注册设备
     rx_device = {
         .uart_id = uart_id,
         .context = this,
         .rx_cplt_callback = RxCpltCallback_Wrapper,
         .rx_event_callback = RxEventCallback_Wrapper,
-        .rx_abort_callback = RxAbortCallback_Wrapper
+        .rx_abort_callback =  nullptr
     };
     UartManager::manager.RegisterRx(&rx_device);
 
-    state = UartRxState::Idle;
+    initialized = true;
+    online_flag = false;
+
+    // 开启接收
+    StartReceive();
 }
 
 void UartReceiver::Init(uint32_t uart_id, size_t receive_length, bool use_idle_receive, uint32_t watchdog_timeout)
@@ -45,13 +51,16 @@ void UartReceiver::Init(uint32_t uart_id, size_t receive_length, bool use_idle_r
 
 void UartReceiver::Handle()
 {
-    if (state == UartRxState::None)
-        return;
+    assert(initialized);
 
-    if (state == UartRxState::Receiving)
-        receive_start_time++;
+    // 看门狗: 本轮接收超时，则重启接收
+    if (osKernelGetTickCount() - receive_start_time > watchdog_timeout)
+    {
+        online_flag = false;
 
-    State_FSM();
+        rx_device.AbortReceive();
+        StartReceive();
+    }
 }
 
 size_t UartReceiver::Available() const
@@ -71,71 +80,49 @@ void UartReceiver::ConsumeData()
     data_length = 0;
 }
 
-void UartReceiver::State_FSM()
-{
-    assert(state != UartRxState::None);
-
-    switch (state)
-    {
-        case UartRxState::Idle:
-            {
-                bool success;
-                if (use_idle_receive)
-                    success = rx_device.StartIdleReceive(dma_buffer, receive_length);
-                else
-                    success = rx_device.StartReceive(dma_buffer, receive_length);
-
-                if (success)
-                {
-                    state = UartRxState::Receiving;
-                    receive_start_time = osKernelGetTickCount();
-                }
-            }
-            break;
-
-        case UartRxState::Receiving:
-            if (osKernelGetTickCount() - receive_start_time > watchdog_timeout)
-            {
-                rx_device.AbortReceive_IT();
-                state = UartRxState::Aborting;
-            }
-            break;
-
-        case UartRxState::Aborting:
-            break;
-
-        default:
-            break;
-    }
-}
-
 void UartReceiver::Process_RxCplt(size_t rx_length)
 {
+    online_flag = true;
     data_length = rx_length;
-    MEMORY_SYNC(dma_buffer, receive_length)
+    std::memcpy(data_buffer, dma_buffer, rx_length);
+
+    StartReceive();
+}
+
+void UartReceiver::StartReceive()
+{
+    assert(initialized);
+
+    bool success;
+    if (use_idle_receive)
     {
-        std::memcpy(data_buffer, dma_buffer, rx_length);
+        success = rx_device.StartIdleReceive(dma_buffer, receive_length);
+    }
+    else
+    {
+        success = rx_device.StartReceive(dma_buffer, receive_length);
     }
 
-    last_received_time = osKernelGetTickCount();
-    state = UartRxState::Idle;
-    State_FSM();
+    if (success)
+    {
+        receive_start_time = osKernelGetTickCount();
+    }
 }
 
 void UartReceiver::RxCpltCallback()
 {
+    if (!initialized)
+        return;
+
     Process_RxCplt(receive_length);
 }
 
 void UartReceiver::RxEventCallback(uint16_t size)
 {
-    Process_RxCplt(size);
-}
+    if (!initialized)
+        return;
 
-void UartReceiver::RxAbortCallback()
-{
-    state = UartRxState::Idle;
-    State_FSM();
+    Process_RxCplt(size);
 }
 
 void UartReceiver::RxCpltCallback_Wrapper(void* context)
@@ -148,10 +135,4 @@ void UartReceiver::RxEventCallback_Wrapper(void* context, uint16_t size)
 {
     auto* self = (UartReceiver*)context;
     self->RxEventCallback(size);
-}
-
-void UartReceiver::RxAbortCallback_Wrapper(void* context)
-{
-    auto* self = (UartReceiver*)context;
-    self->RxAbortCallback();
 }

@@ -25,7 +25,7 @@ struct UartRxDevice
 
     bool StartReceive(uint8_t* buffer, size_t length);          // 开启接收
     bool StartIdleReceive(uint8_t* buffer, size_t max_length);  // 开启空闲中断接收
-    void AbortReceive_IT();                                     // 停止接收 (中断式)
+    bool AbortReceive();                                        // 停止接收
     bool IsRxBusy();                                            // 判断是否正在接收
 };
 

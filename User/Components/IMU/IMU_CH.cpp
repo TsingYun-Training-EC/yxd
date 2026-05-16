@@ -59,7 +59,7 @@ bool IMU_CH::HealthCheck()
 
     if (HAL_GetTick() - last_received_time > OFFLINE_THRESHOLD)
     {
-        if (HAL_GetTick() - receiver.last_received_time > OFFLINE_THRESHOLD)
+        if (!receiver.Online())
         {
             elog_error("IMU_CH", "IMU on UART%d offline: UART no Rx", uart_id);
         }
@@ -73,6 +73,7 @@ bool IMU_CH::HealthCheck()
 
     return true;
 }
+
 bool IMU_CH::Validate(const uint8_t* data, size_t length)
 {
     if (length != sizeof(IMU_HI91_t))
