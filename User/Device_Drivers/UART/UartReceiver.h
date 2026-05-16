@@ -46,6 +46,11 @@ public:
     void Handle();
 
     /**
+     * @brief 重置UART接收
+     */
+    void Reset();
+
+    /**
      * @brief 获取接收到的数据长度
      * @return 接收到的数据
      */

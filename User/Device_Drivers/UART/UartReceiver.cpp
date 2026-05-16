@@ -28,7 +28,7 @@ void UartReceiver::Init()
         .context = this,
         .rx_cplt_callback = RxCpltCallback_Wrapper,
         .rx_event_callback = RxEventCallback_Wrapper,
-        .rx_abort_callback =  nullptr
+        .rx_abort_callback = nullptr
     };
     UartManager::manager.RegisterRx(&rx_device);
 
@@ -56,11 +56,18 @@ void UartReceiver::Handle()
     // 看门狗: 本轮接收超时，则重启接收
     if (osKernelGetTickCount() - receive_start_time > watchdog_timeout)
     {
-        online_flag = false;
-
-        rx_device.AbortReceive();
-        StartReceive();
+        Reset();
     }
+}
+
+void UartReceiver::Reset()
+{
+    assert(initialized);
+
+    online_flag = false;
+
+    rx_device.AbortReceive();
+    StartReceive();
 }
 
 size_t UartReceiver::Available() const

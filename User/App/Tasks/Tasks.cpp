@@ -5,6 +5,7 @@
 #include "elog.h"
 #include "MotorTask_DJI.h"
 #include "IMU_CH.h"
+#include "Remote.h"
 
 #pragma region System Tasks
 
@@ -45,6 +46,9 @@ void SystemTasks_Init()
 Topic<IMU_Data_t> imu_topic{};
 Input<IMU_Data_t> imu_in{};
 
+Topic<Remote_Data_t> remote_topic{};
+Input<Remote_Data_t> remote_in{};
+
 void TestTaskService(uint32_t now_ms)
 {
     imu_in.refresh();
@@ -53,6 +57,13 @@ void TestTaskService(uint32_t now_ms)
     {
         IMU_Data_t imu_data = *imu_in;
         float p = imu_data.pitch;
+    }
+
+    remote_in.refresh();
+    if (remote_in.available())
+    {
+        Remote_Data_t remote_data = *remote_in;
+        float x = remote_data.joystick_L_X;
     }
 }
 
@@ -74,6 +85,16 @@ void DeviceTasks_Init()
     TestTask.Create();
 
     imu.imu_data_out >> imu_topic >> imu_in;
+
+    static Remote remote{};
+    remote.uart_id = 5;
+    remote.Init();
+
+    constexpr TaskPara RemoteTask_para = {.period_ms = 5, .stack_words = 512, .priority = kPriorityHardRealtime};
+    static ClassTask RemoteTask{&remote, "RemoteTask", RemoteTask_para};
+    RemoteTask.Create();
+
+    remote.remote_data_out >> remote_topic >> remote_in;
 }
 
 #pragma endregion
