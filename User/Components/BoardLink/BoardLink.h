@@ -136,11 +136,11 @@ public:
             {
                 if (HAL_GetTick() - last_can_rx_time > watchdog_threshold)
                 {
-                    elog_error("BoardLink.R", "BoardLink offline: no CAN Rx.");
+                    elog_warn("BoardLink.R", "BoardLink offline: no CAN Rx.");
                 }
                 else
                 {
-                    elog_error("BoardLink.R", "BoardLink offline: data integrity error.");
+                    elog_warn("BoardLink.R", "BoardLink offline: data integrity error.");
                 }
 
                 return false;

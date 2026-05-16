@@ -61,11 +61,11 @@ bool IMU_CH::HealthCheck()
     {
         if (!receiver.Online())
         {
-            elog_error("IMU_CH", "IMU on UART%d offline: UART no Rx", uart_id);
+            elog_warn("IMU_CH", "IMU on UART%d offline: UART no Rx", uart_id);
         }
         else
         {
-            elog_error("IMU_CH", "IMU on UART%d offline: data format error", uart_id);
+            elog_warn("IMU_CH", "IMU on UART%d offline: data format error", uart_id);
         }
 
         return false;
