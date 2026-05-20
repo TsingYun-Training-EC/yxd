@@ -111,6 +111,15 @@ int main(void)
   MX_USART10_UART_Init();
   /* USER CODE BEGIN 2 */
 
+    /* Init scheduler */
+    osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */
+    MX_FREERTOS_Init();
+    User_Main();
+    /* Start scheduler */
+    osKernelStart();
+
+    /* We should never get here as control is now taken by the scheduler */
+
   /* USER CODE END 2 */
 
   /* Init scheduler */
