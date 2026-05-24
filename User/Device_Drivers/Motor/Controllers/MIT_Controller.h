@@ -130,7 +130,7 @@ public:
         float speed_rad_s = target.speed / 60.0f * (2.0f * PI);  // rpm -> rad/s
 
         // 调用驱动层打包MIT指令
-        driver->PacAddk_MIT(dm_kp, dm_kd, new_pos, speed_rad_s, torque_ff_use);
+        driver->Pack_MIT(dm_kp, dm_kd, new_pos, speed_rad_s, torque_ff_use);
     }
 
     static void Reset()
