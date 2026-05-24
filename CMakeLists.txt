@@ -80,7 +80,7 @@ function(CreateTarget target_name)
 endfunction()
 
 CreateTarget(GimbalBoard)
-target_compile_definitions(GimbalBoard PRIVATE GIMBAL_BOARD)
+target_compile_definitions(GimbalBoard PRIVATE GIMBAL_BOARD __GIMBAL__BOARD__)
 
 CreateTarget(ChassisBoard)
-target_compile_definitions(ChassisBoard PRIVATE CHASSIS_BOARD)
+target_compile_definitions(ChassisBoard PRIVATE CHASSIS_BOARD __CHASSIS__BOARD__)

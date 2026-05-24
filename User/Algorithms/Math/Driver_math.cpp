@@ -1,5 +1,7 @@
 #include "Driver_math.h"
 
+#include <cmath>
+
 void Math_Endian_Reverse_16(void *Address)
 {
     uint8_t *temp_address_8 = static_cast<uint8_t *>(Address);
@@ -79,32 +81,26 @@ float Math_Sinc(float x)
 
 float Math_Wrap_Angle_Deg(float angle_deg)
 {
-    while (angle_deg >= 180.0f)
-    {
-        angle_deg -= 360.0f;
-    }
+    angle_deg = Math_Wrap_Angle_Deg_360(angle_deg);
+    return angle_deg >= 180.0f ? angle_deg - 360.0f : angle_deg;
+}
 
-    while (angle_deg < -180.0f)
-    {
-        angle_deg += 360.0f;
-    }
-
-    return angle_deg;
+float Math_Wrap_Angle_Deg_360(float angle_deg)
+{
+    float circ_count = std::floor(angle_deg / 360.0f);
+    return angle_deg - circ_count * 360.0f;
 }
 
 float Math_Wrap_Angle_Rad(float angle_rad)
 {
-    while (angle_rad >= PI)
-    {
-        angle_rad -= 2.0f * PI;
-    }
+    angle_rad = Math_Wrap_Angle_Rad_360(angle_rad);
+    return angle_rad >= PI ? angle_rad - 2.0f * PI : angle_rad;
+}
 
-    while (angle_rad < -PI)
-    {
-        angle_rad += 2.0f * PI;
-    }
-
-    return angle_rad;
+float Math_Wrap_Angle_Rad_360(float angle_rad)
+{
+    float circ_count = std::floor(angle_rad / (2.0f * PI));
+    return angle_rad - circ_count * (2.0f * PI);
 }
 
 float Math_Angle_Diff_Deg(float target_deg, float now_deg)

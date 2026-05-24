@@ -2,11 +2,13 @@
 #include "TaskManager.h"
 #include "Driver_RTT.h"
 #include "Logging.h"
+#include "stm32h7xx_hal.h"
 
 void User_Main(void)
 {
-    Power_OUT1_ON;
-    Power_OUT2_ON;
+    // 使能板载供电
+    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, GPIO_PIN_SET);
 
     // RTT_Init();
     // Logging_Init();

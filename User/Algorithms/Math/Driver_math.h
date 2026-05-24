@@ -84,11 +84,25 @@ float Math_Sinc(float x);
 float Math_Wrap_Angle_Deg(float angle_deg);
 
 /**
+ * @brief 将角度规范到 [0, 360)。
+ * @param angle_deg 输入角度，单位：deg。
+ * @return 规范化后的角度。
+ */
+float Math_Wrap_Angle_Deg_360(float angle_deg);
+
+/**
  * @brief 将弧度规范到 [-PI, PI)。
  * @param angle_rad 输入弧度，单位：rad。
  * @return 规范化后的弧度。
  */
 float Math_Wrap_Angle_Rad(float angle_rad);
+
+/**
+ * @brief 将弧度规范到 [0, 2PI)。
+ * @param angle_rad 输入弧度，单位：rad。
+ * @return 规范化后的弧度。
+ */
+float Math_Wrap_Angle_Rad_360(float angle_rad);
 
 /**
  * @brief 计算两个角度之间的最短差值。
