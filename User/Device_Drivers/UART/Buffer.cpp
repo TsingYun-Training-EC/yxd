@@ -59,6 +59,12 @@ size_t Buffer::add(const uint8_t* data, size_t size)
     return size;
 }
 
+void Buffer::clear()
+{
+    n = 0;
+    begin_i = 0;
+}
+
 size_t Buffer::available() const
 {
     return n;

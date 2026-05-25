@@ -6,6 +6,7 @@
 #include <cstring>
 #include <cstdlib>
 #include "dma_memory.h"
+#include "IRQ.h"
 
 void UartReceiver::Init()
 {
@@ -66,8 +67,11 @@ void UartReceiver::Reset()
 
     online_flag = false;
 
-    rx_device.AbortReceive();
-    StartReceive();
+    DISABLE_IRQ
+    {
+        rx_device.AbortReceive();
+        StartReceive();
+    }
 }
 
 size_t UartReceiver::Available() const
@@ -93,7 +97,10 @@ void UartReceiver::Process_RxCplt(size_t rx_length)
     data_length = rx_length;
     std::memcpy(data_buffer, dma_buffer, rx_length);
 
-    StartReceive();
+    DISABLE_IRQ
+    {
+        StartReceive();
+    }
 }
 
 void UartReceiver::StartReceive()

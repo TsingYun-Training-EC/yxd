@@ -23,6 +23,8 @@ public:
 
     size_t add(const uint8_t* data, size_t size);
 
+    void clear();
+
     size_t available() const;
 
     void consume(size_t count);

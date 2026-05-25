@@ -25,6 +25,13 @@ private:
     bool online_flag = false;         // 在线标志
 
 public:
+    UartReceiver()
+    {
+    }
+
+    UartReceiver(const UartReceiver&) = delete;
+    UartReceiver(UartReceiver&&) = delete;
+
     /**
      * @brief 初始化UART接收
      */
