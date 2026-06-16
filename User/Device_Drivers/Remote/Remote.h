@@ -4,6 +4,7 @@
 #include "Remote_Data.h"
 #include "Messaging.h"
 #include "UartReceiver.h"
+#include "Task_Para.h"
 
 /**
  * @brief WFLY遥控器数据帧格式
@@ -55,6 +56,8 @@ public:
     bool HealthCheck();
 
     bool Online() const;
+
+    static TaskPara GetTaskPara();
 
 private:
     static bool Validate(const uint8_t* data, size_t length);

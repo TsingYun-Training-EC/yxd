@@ -3,6 +3,7 @@
 #include "Driver_RTT.h"
 #include "Logging.h"
 #include "stm32h7xx_hal.h"
+#include "Tasks.h"
 
 void User_Main(void)
 {
@@ -13,5 +14,5 @@ void User_Main(void)
     // RTT_Init();
     // Logging_Init();
 
-    TaskManager_Init();
+    Tasks_Init();
 }

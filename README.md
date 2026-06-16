@@ -53,10 +53,13 @@
 
 ### 服务 (User/Services)
 
-- 任务管理 (TaskManager) (TODO)
-- 自检&健康监测 (Health) (TODO)
+- 任务管理 (TaskManager)
+- [自检 (Health)](User/Services/Health/Health.md)
+- 急停 (StopMode)
 - 调试波形 (Plot) (TODO)
 
 ### 应用 (User/App)
+
+- [任务注册 (Tasks)](User/App/Tasks/Tasks.md)
 
 ### 配置 (User/Config)

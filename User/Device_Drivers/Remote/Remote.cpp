@@ -64,6 +64,15 @@ bool Remote::Online() const
     return HAL_GetTick() - last_received_time <= watchdog_timeout;
 }
 
+TaskPara Remote::GetTaskPara()
+{
+    return {
+        .period_ms = 1,
+        .stack_words = 256,
+        .priority = kPriorityControl,
+    };
+}
+
 bool Remote::Validate(const uint8_t* data, size_t length)
 {
     if (length != 25)

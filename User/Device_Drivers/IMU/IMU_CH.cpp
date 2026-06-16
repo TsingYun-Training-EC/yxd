@@ -23,7 +23,7 @@ void IMU_CH::Service(uint32_t now_ms)
         {
             std::memcpy(&raw_data, receiver.Data(), sizeof(IMU_HI91_t));
             last_received_time = now_ms;
-            
+
             data = {
                 .yaw = Math_Wrap_Angle_Deg(raw_data.yaw),
                 .pitch = raw_data.pitch,
@@ -72,6 +72,15 @@ bool IMU_CH::HealthCheck()
     }
 
     return true;
+}
+
+TaskPara IMU_CH::GetTaskPara()
+{
+    return {
+        .period_ms = 1,
+        .stack_words = 256,
+        .priority = kPriorityHardRealtime
+    };
 }
 
 bool IMU_CH::Validate(const uint8_t* data, size_t length)

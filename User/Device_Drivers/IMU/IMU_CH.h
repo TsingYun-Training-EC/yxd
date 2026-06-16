@@ -4,6 +4,7 @@
 #include "IMU_Data.h"
 #include "Messaging.h"
 #include "UartReceiver.h"
+#include "Task_Para.h"
 
 /**
  * @brief IMU HI91数据帧定义
@@ -66,6 +67,8 @@ public:
     void Service(uint32_t now_ms);
 
     bool HealthCheck();
+
+    static TaskPara GetTaskPara();
 
 private:
     /**
