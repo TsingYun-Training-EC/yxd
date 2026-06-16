@@ -4,7 +4,7 @@
 
 ### 1. 定义数据类型
 
-在`BoardLinkTask.h`里，找到`Board Link Data Definitions`区域，修改结构体成员为你要传输的数据。
+在[`BoardLink_User.h`](BoardLink_User.h)里，修改结构体成员为你要传输的数据。
 
 以云台->底盘为例：
 
@@ -27,7 +27,7 @@ struct __packed GtoC_PackedData
 
 ### 2. 编写打包/解包函数
 
-在`BoardLinkTask.cpp`里，找到`Data Pack/Unpack Function`区域，编写打包/解包函数。
+在[`BoardLink_User.cpp`](BoardLink_User.cpp)里，编写打包/解包函数。
 
 以云台->底盘为例：
 

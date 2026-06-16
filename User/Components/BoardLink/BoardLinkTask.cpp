@@ -1,40 +1,5 @@
 #include "BoardLinkTask.h"
 
-#pragma region Data Pack/Unpack Function
-
-#ifdef GIMBAL_BOARD
-void BoardLinkTask::GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst)
-{
-    dst.x = src.x.refresh().getOrDefault(-1);
-}
-#endif
-
-#ifdef CHASSIS_BOARD
-void BoardLinkTask::GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst)
-{
-    dst.x.setExpiry(10);
-    dst.x = src.x;
-}
-#endif
-
-#ifdef CHASSIS_BOARD
-void BoardLinkTask::CtoG_Pack(CtoG_Data& src, CtoG_PackedData& dst)
-{
-    dst.y = src.y.refresh().getOrDefault(0.0f);
-}
-#endif
-
-#ifdef GIMBAL_BOARD
-void BoardLinkTask::CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst)
-{
-    dst.y = src.y;
-}
-#endif
-
-#pragma endregion
-
-#pragma region BoardLinkTask Implementations
-
 #ifdef GIMBAL_BOARD
 BoardLinkTask::BoardLinkTask() : GtoC(transmitter.data), CtoG(receiver.data)
 {
@@ -79,6 +44,13 @@ bool BoardLinkTask::HealthCheck()
     return receiver.HealthCheck();
 }
 
-BoardLinkTask BoardLinkTask::link;
+TaskPara BoardLinkTask::GetTaskPara()
+{
+    return {
+        .period_ms = 1,
+        .stack_words = 512,
+        .priority = kPriorityHardRealtime
+    };
+}
 
-#pragma endregion
+BoardLinkTask BoardLinkTask::link;
