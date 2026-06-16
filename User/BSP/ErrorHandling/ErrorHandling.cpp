@@ -1,6 +1,8 @@
 #include "ErrorHandling.h"
 
 #include <cassert>
+#include <cstdio>
+#include <cstring>
 #include "elog.h"
 #include "main.h"
 #include "Driver_RTT.h"
@@ -8,33 +10,27 @@
 #include "task.h"
 #include "portmacro.h"
 
+char Error_Message[512] = "Unknown";
+
 bool Is_Handling_Error = false;
 bool Has_Assertion_Error = false;
-
-[[noreturn]] void Program_ErrorHalt()
-{
-    __disable_irq();
-    while (true)
-    {
-    }
-}
 
 /**
  * @brief Error_Handler() 自定义处理逻辑
  */
-[[noreturn]] void User_Error_Handler()
+void User_Error_Handler()
 {
     __disable_irq();
 
     if (Is_Handling_Error)
     {
-        Program_ErrorHalt();
+        return;
     }
     Is_Handling_Error = true;
 
     if (!RTT_Initialized)
     {
-        Program_ErrorHalt();
+        return;
     }
 
     RTT_Flush();
@@ -58,7 +54,7 @@ bool Has_Assertion_Error = false;
         RTT_Flush();
 
         auto task_handle = xTaskGetCurrentTaskHandle();
-        const char *task_name = pcTaskGetName(task_handle);
+        const char* task_name = pcTaskGetName(task_handle);
         elog_error("Error_Handler", "- Task: %s", task_name);
     }
     else
@@ -67,8 +63,6 @@ bool Has_Assertion_Error = false;
     }
 
     RTT_Flush();
-
-    Program_ErrorHalt();
 }
 
 /**
@@ -80,14 +74,15 @@ void __assert_func(const char* file, int line, const char* func, const char* exp
 
     if (Has_Assertion_Error)
     {
-        Program_ErrorHalt();
+        goto skip_log;
     }
-
     Has_Assertion_Error = true;
+
+    std::snprintf(Error_Message, sizeof(Error_Message), "Assert failed: file: %s, line: %d, func: %s, expr: \"%s\"", file, line, func, expression);
 
     if (!RTT_Initialized)
     {
-        Error_Handler();
+        goto skip_log;
     }
 
     RTT_Flush();
@@ -99,6 +94,37 @@ void __assert_func(const char* file, int line, const char* func, const char* exp
     RTT_Flush();
     elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- Func: %s", func);
     RTT_Flush();
+    elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- Expr: %s", expression);
+    RTT_Flush();
 
+skip_log:
+    Error_Handler();
+}
+
+uint32_t __stack_chk_guard = 0x20262027;  // 栈溢出保护 magic number
+
+bool Has_StackCheckFail = false;
+
+/**
+ * @brief 栈溢出保护处理函数
+ */
+extern "C" void __stack_chk_fail()
+{
+    __disable_irq();
+
+    if (Has_StackCheckFail)
+        goto skip_log;
+    Has_StackCheckFail = true;
+
+    std::strcpy(Error_Message, "Stack overflow detected");
+
+    if (!RTT_Initialized)
+        goto skip_log;
+
+    RTT_Flush();
+    elog_error("StackChk", "Stack overflow detected");
+    RTT_Flush();
+
+skip_log:
     Error_Handler();
 }

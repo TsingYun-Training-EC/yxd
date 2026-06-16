@@ -35,7 +35,7 @@ void TaskManager::Start()
     started = true;
 }
 
-[[noreturn]] void TaskManager::ThreadEntry(void* arguments)
+[[noreturn]] void __attribute__((stack_protect)) TaskManager::ThreadEntry(void* arguments)
 {
     TaskInfo* task = (TaskInfo*)arguments;
 

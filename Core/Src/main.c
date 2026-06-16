@@ -93,6 +93,11 @@ int main(void)
 
   /* USER CODE BEGIN SysInit */
 
+    // 使能三种细分错误中断
+    SCB->SHCSR |= SCB_SHCSR_USGFAULTENA_Msk;
+    SCB->SHCSR |= SCB_SHCSR_BUSFAULTENA_Msk;
+    SCB->SHCSR |= SCB_SHCSR_MEMFAULTENA_Msk;
+
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -125,7 +130,7 @@ int main(void)
   /* Init scheduler */
   osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */
   MX_FREERTOS_Init();
-  User_Main();
+  
   /* Start scheduler */
   osKernelStart();
 

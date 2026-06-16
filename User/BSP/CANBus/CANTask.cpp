@@ -634,7 +634,7 @@ uint8_t CAN_IsDeviceOnline(const CAN_Device_t* device)
     return device->online;
 }
 
-extern "C" void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t RxFifo0ITs)
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t RxFifo0ITs)
 {
     const uint32_t rx_events =
         FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
@@ -647,7 +647,7 @@ extern "C" void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t 
     }
 }
 
-extern "C" void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t RxFifo1ITs)
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t RxFifo1ITs)
 {
     const uint32_t rx_events =
         FDCAN_IT_RX_FIFO1_NEW_MESSAGE |
@@ -660,7 +660,7 @@ extern "C" void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t 
     }
 }
 
-extern "C" void HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef* hfdcan, uint32_t ErrorStatusITs)
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef* hfdcan, uint32_t ErrorStatusITs)
 {
     if ((ErrorStatusITs & FDCAN_IR_BO) != 0U)
     {
@@ -668,7 +668,7 @@ extern "C" void HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef* hfdcan, uint3
     }
 }
 
-extern "C" void HAL_FDCAN_ErrorCallback(FDCAN_HandleTypeDef* hfdcan)
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorCallback(FDCAN_HandleTypeDef* hfdcan)
 {
     FDCAN_ProtocolStatusTypeDef protocol_status;
     memset(&protocol_status, 0, sizeof(protocol_status));

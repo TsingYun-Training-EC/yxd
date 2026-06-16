@@ -22,6 +22,11 @@ enable_language(C CXX ASM)
 
 add_subdirectory(cmake/stm32cubemx)
 
+# 编译选项
+add_compile_options("-fstack-protector-strong")    # 栈溢出检测 (编译器自动识别高风险函数)
+#add_compile_options("-fstack-protector-explicit")  # 栈溢出检测 (仅针对手动标记的函数)
+#add_compile_options("-fstack-protector-all")       # 栈溢出检测 (针对全部函数；影响性能)
+
 # 函数: 搜索并添加指定目录下的头文件和源文件
 function(SearchFilesFrom search_path)
     # 自动递归搜索所有源文件 (.c, .cpp, .s)
@@ -52,6 +57,7 @@ foreach(HEADER_FILE ${USER_HEADER_FILES})
 endforeach()
 list(REMOVE_DUPLICATES USER_INCLUDE_DIRECTORIES)
 
+# 函数: 创建一个构建目标
 function(CreateTarget target_name)
     add_executable(${target_name})
 
@@ -79,8 +85,14 @@ function(CreateTarget target_name)
     set_target_properties(${target_name} PROPERTIES ADDITIONAL_CLEAN_FILES ${target_name}.map)
 endfunction()
 
+# 云台板构建目标
 CreateTarget(GimbalBoard)
-target_compile_definitions(GimbalBoard PRIVATE GIMBAL_BOARD __GIMBAL__BOARD__)
+target_compile_definitions(GimbalBoard PRIVATE GIMBAL_BOARD __GIMBAL__BOARD__ DUAL_BOARD)
 
+# 底盘板构建目标
 CreateTarget(ChassisBoard)
-target_compile_definitions(ChassisBoard PRIVATE CHASSIS_BOARD __CHASSIS__BOARD__)
+target_compile_definitions(ChassisBoard PRIVATE CHASSIS_BOARD __CHASSIS__BOARD__ DUAL_BOARD)
+
+# 单板构建目标
+# CreateTarget(SingleBoard)
+# target_compile_definitions(SingleBoard PRIVATE SINGLE_BOARD)
