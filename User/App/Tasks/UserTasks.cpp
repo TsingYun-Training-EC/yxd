@@ -1,6 +1,7 @@
 #include "Tasks.h"
 
 #include "TaskManager.h"
+#include "TestingFunction.h"
 #include "IMU_CH.h"
 
 #pragma region Task Instances
@@ -51,4 +52,6 @@ void UserTasks_Init()
 {
     User_TaskInstance_Init();
     User_Messaging_Init();
+
+    TestingFunction_Init();
 }
