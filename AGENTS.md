@@ -80,6 +80,12 @@
   - 一般使用: info, warn, error (速率有限，禁止以>10Hz频率输出)
   - 平常关闭: debug, verbose (临时调试用，可根据模块按需开启)
 
+### 临时测试
+
+- 若需要临时写代码测试某模块，请写在: User/App/TestingFunction/TestingFunction.cpp
+- 不要在项目里到处乱放
+- 临时测试代码禁止提交到Git
+
 ### 更多开发规范
 
 以下是针对具体场景的规范文档，请按需参考:
