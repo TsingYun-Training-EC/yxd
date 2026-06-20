@@ -11,8 +11,8 @@ void __attribute__((stack_protect)) User_Main(void)
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, GPIO_PIN_SET);
 
-    // RTT_Init();
-    // Logging_Init();
+    RTT_Init();
+    Logging_Init();
 
     Tasks_Init();
 }

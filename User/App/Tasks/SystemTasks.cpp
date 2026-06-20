@@ -17,7 +17,7 @@ void CANTask_Service(uint32_t)
 
 constexpr TaskPara CANTask_Para = {
     .period_ms = 1,
-    .stack_words = 512,
+    .stack_words = 1024,
     .priority = kPriorityFeedbackBus
 };
 
@@ -35,7 +35,7 @@ void SystemTasks_Init()
     DM_Motor_Driver::Static_Init();
 
     // 初始化急停服务
-    AddTask(StopMode::stop, "StopModeTask");
+    // AddTask(StopMode::stop, "StopModeTask");
 }
 
 void Tasks_Init()

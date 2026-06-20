@@ -1,0 +1,12 @@
+#ifndef LOGGING_CONFIG_H
+#define LOGGING_CONFIG_H
+
+/**
+ * @brief 启用debug和verbose等级日志的模块列表
+ * @details 模块名，一行一个
+ */
+inline const char* VERBOSE_LOG_MODULES[] = {
+    "MyTask",
+};
+
+#endif  // LOGGING_CONFIG_H

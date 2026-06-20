@@ -1,12 +1,16 @@
 #include "Logging.h"
 
+#include "Logging_Config.h"
 #include "elog.h"
 
 void Logging_FilterConfig()
 {
-    // 设置各标签日志最低输出等级
-    elog_set_filter_tag_lvl("System", ELOG_LVL_INFO);
-    elog_set_filter_tag_lvl("Chassis", ELOG_LVL_INFO);
+    // 设置启用详细日志的模块
+    constexpr size_t MODULES_N = sizeof(VERBOSE_LOG_MODULES) / sizeof(VERBOSE_LOG_MODULES[0]);
+    for (size_t i = 0; i < MODULES_N; i++)
+    {
+        elog_set_filter_tag_lvl(VERBOSE_LOG_MODULES[i], ELOG_LVL_VERBOSE);
+    }
 
     // 设置默认日志最低输出等级 (仅对未配置的标签生效)
     elog_set_filter_lvl(ELOG_LVL_INFO);
@@ -35,5 +39,5 @@ void Logging_Init()
     elog_set_text_color_enabled(true);
 
     // 启动elog
-    // elog_start();
+    elog_start();
 }

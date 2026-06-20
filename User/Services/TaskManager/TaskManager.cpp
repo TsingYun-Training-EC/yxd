@@ -24,7 +24,7 @@ void TaskManager::Start()
 
         osThreadAttr_t attr = {
             .name = task.name,
-            .stack_size = task.para.stack_words,
+            .stack_size = task.para.stack_words * sizeof(StackType_t),
             .priority = task.para.priority,
         };
 
@@ -42,16 +42,13 @@ void TaskManager::Start()
     while (true)
     {
         // 记录服务开始时间
-        uint32_t service_start_time = osKernelGetTickCount();
-        DISABLE_IRQ
-        {
-            task->last_service_time = service_start_time;
-        }
+        uint32_t now_ms = osKernelGetTickCount();
+        task->last_service_time = now_ms;
 
         // 调用服务函数
         if (task->service_func != nullptr)
         {
-            (*task->service_func)(task->context, service_start_time);
+            (*task->service_func)(task->context, now_ms);
         }
 
         // 调用系统延时，移交控制权

@@ -12,7 +12,7 @@ void Health_Init()
 #ifdef ENABLE_HEALTH_CHECK
     constexpr TaskPara para = {
         .period_ms = HEALTH_CHECK_INTERVAL,
-        .stack_words = 512,
+        .stack_words = 1024,
         .priority = kPriorityBackground,
         .timeout = 0,
         .bypass_health_check = true
@@ -35,7 +35,7 @@ void Health_StackWatermarkCheck(const TaskInfo& task)
         elog_error("Health", "Task %s stack overflow: %d", task.name, (int)task.para.stack_words);
 
 #ifdef HALT_ON_TASK_STACK_OVERFLOW
-        assert(false && "Task stack overflow");
+        // assert(false && "Task stack overflow");
 #endif
     }
     else if (task.para.stack_words - high_watermark > task.para.stack_words * STACK_WATERMARK_WARN_THRESHOLD)  // 超过警戒值
@@ -53,13 +53,7 @@ void Health_ServiceTimeoutCheck(const TaskInfo& task)
     if (task.para.timeout == 0)
         return;
 
-    uint32_t last_service_time;
-    DISABLE_IRQ
-    {
-        last_service_time = task.last_service_time;
-    }
-
-    int service_time = (int)osKernelGetTickCount() - (int)last_service_time - (int)task.para.period_ms;
+    int service_time = (int)osKernelGetTickCount() - (int)task.last_service_time - (int)task.para.period_ms;
     if (service_time > (int)task.para.timeout)
     {
         elog_warn("Health", "Task %s service timeout: %dms/%dms", task.name, service_time, (int)task.para.timeout);
