@@ -46,7 +46,7 @@ void UartSender::WriteData(const uint8_t* data, size_t data_length)
 
     assert(data_length <= max_send_length);
 
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         this->data_length = data_length;
         if (data_length > 0)
@@ -78,7 +78,7 @@ void UartSender::TxCpltCallback()
 
 void UartSender::StartTransmit()
 {
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         std::memcpy(dma_buffer, data_buffer, data_length);
         tx_device.StartTransmit(dma_buffer, data_length);

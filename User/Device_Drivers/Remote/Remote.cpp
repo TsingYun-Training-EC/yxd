@@ -68,7 +68,7 @@ TaskPara Remote::GetTaskPara()
 {
     return {
         .period_ms = 1,
-        .stack_words = 256,
+        .stack_words = 512,
         .priority = kPriorityControl,
     };
 }

@@ -67,7 +67,7 @@ void UartReceiver::Reset()
 
     online_flag = false;
 
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         rx_device.AbortReceive();
         StartReceive();
@@ -97,7 +97,7 @@ void UartReceiver::Process_RxCplt(size_t rx_length)
     data_length = rx_length;
     std::memcpy(data_buffer, dma_buffer, rx_length);
 
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         StartReceive();
     }

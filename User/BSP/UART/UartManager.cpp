@@ -65,34 +65,28 @@ bool UartTxDevice::IsTxBusy()
 
 void UartManager::RegisterRx(UartRxDevice* rx_device)
 {
-    DISABLE_IRQ
-    {
-        auto* huart = GetHandleByID(rx_device->uart_id);
-        assert(huart != nullptr);
+    auto* huart = GetHandleByID(rx_device->uart_id);
+    assert(huart != nullptr);
 
-        auto* route = GetRoute(huart, true);
-        assert(route != nullptr);
-        assert(route->rx_device == nullptr);
+    auto* route = GetRoute(huart, true);
+    assert(route != nullptr);
+    assert(route->rx_device == nullptr);
 
-        route->rx_device = rx_device;
-        rx_device->huart = huart;
-    }
+    route->rx_device = rx_device;
+    rx_device->huart = huart;
 }
 
 void UartManager::RegisterTx(UartTxDevice* tx_device)
 {
-    DISABLE_IRQ
-    {
-        auto* huart = GetHandleByID(tx_device->uart_id);
-        assert(huart != nullptr);
+    auto* huart = GetHandleByID(tx_device->uart_id);
+    assert(huart != nullptr);
 
-        auto* route = GetRoute(huart, true);
-        assert(route != nullptr);
-        assert(route->tx_device == nullptr);
+    auto* route = GetRoute(huart, true);
+    assert(route != nullptr);
+    assert(route->tx_device == nullptr);
 
-        route->tx_device = tx_device;
-        tx_device->huart = huart;
-    }
+    route->tx_device = tx_device;
+    tx_device->huart = huart;
 }
 
 void UartManager::UartRxCpltCallback(UART_HandleTypeDef* huart)

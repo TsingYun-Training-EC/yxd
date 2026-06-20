@@ -78,7 +78,7 @@ void DM_Motor_Driver::UpdateFeedback()
     // 解析帧格式
     uint8_t err;
     uint16_t pos_tmp, vel_tmp, tor_tmp;
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         feedback.online = can_device.online;
         err = feedback_raw.err;
@@ -180,7 +180,7 @@ void DM_Motor_Driver::Pack_MIT(float kp, float kd, float p_des, float v_des, flo
     uint16_t kp_tmp = float_to_uint(kp, 0.0f, 500.0f, 12);
     uint16_t kd_tmp = float_to_uint(kd, 0.0f, 5.0f, 12);
 
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         auto* frame = (DM_Motor_MITControl_t*)&control_frame;
         frame->p_des = p_des_tmp;
@@ -216,7 +216,7 @@ void DM_Motor_Driver::SendControlFrame(const uint8_t* data, size_t size)
 
 void DM_Motor_Driver::Service()
 {
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         if (enabled && can_device.online && !motor_error_state && Global_MotorEnabled())
         {
@@ -254,7 +254,7 @@ void DM_Motor_Driver::CAN_RxCallback(const CAN_Frame_t* frame)
     if (!(frame->dlc == 8 && !frame->is_ext))
         return;
 
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         std::memcpy(&feedback_raw, frame->data, 8);
         ever_rx = true;

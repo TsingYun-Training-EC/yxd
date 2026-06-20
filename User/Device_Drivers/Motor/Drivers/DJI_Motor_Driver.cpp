@@ -82,7 +82,7 @@ void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type,
 
 void DJI_Motor_Driver::UpdateFeedback()
 {
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         feedback.online = can_device.online && ever_rx;
 
@@ -147,7 +147,7 @@ void DJI_Motor_Driver::CAN_RxCallback(const CAN_Frame_t* frame)
     if (!(frame->dlc == 8 && !frame->is_ext))
         return;
 
-    DISABLE_IRQ
+    TASK_CRITICAL
     {
         std::memcpy(&feedback_raw, frame->data, 8);
         ever_rx = true;
