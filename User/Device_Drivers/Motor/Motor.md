@@ -146,6 +146,16 @@ bool online = test_motor.Online(); // 判断电机是否在线 (通讯正常)
 motor.RefreshPara(new_control_para);
 ```
 
+也可以分开处理反馈数据和控制，这种写法下，不再需要调用`motor.Service()`函数。
+
+```cpp
+motor.Service_Feedback(now_ms); // 更新反馈
+
+// 处理电机反馈...
+
+motor.Service_Control(now_ms); // 执行控制 (必须先调用Service_Feedback)
+```
+
 ## 电机驱动
 
 ### `DJI_Motor_Driver` DJI电机驱动

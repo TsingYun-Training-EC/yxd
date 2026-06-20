@@ -8,6 +8,8 @@
 #include "Motor_GlobalFlag.h"
 #include "elog.h"
 #include "Debug_Config.h"
+#include "Motor_Config.h"
+#include "JudgeUtil.h"
 
 /**
  * @brief 电机
@@ -61,6 +63,7 @@ private:
     bool enabled = false;      // 电机是否已使能
     bool last_online = false;  // 上次是否在线
     bool initialized = false;  // 是否已完成初始化
+    bool feedback_updated = false;
 
 public:
     Motor() : target(control.target), feedback(motor_feedback), trait(motor_trait), para(motor_para)
@@ -115,10 +118,11 @@ public:
     }
 
     /**
-     * @brief 电机服务函数
+     * @brief 更新电机反馈
+     * @attention 应与Service_Control()搭配使用
      * @param now_ms 当前时间
      */
-    void Service(uint32_t now_ms)
+    void Service_Feedback(uint32_t now_ms)
     {
         assert(initialized);
 
@@ -134,14 +138,33 @@ public:
                 // 电机上线瞬间，重置控制状态
                 control.Reset();
 
+#ifdef REPORT_MOTOR_ONLINE_OFFLINE
                 elog_info("Motor", "Motor online: %s", motor_name);
+#endif
             }
             else
             {
+#ifdef REPORT_MOTOR_ONLINE_OFFLINE
                 elog_info("Motor", "Motor offline: %s", motor_name);
+#endif
             }
         }
         last_online = Online();
+
+        feedback_updated = true;
+    }
+
+    /**
+     * @brief 执行电机控制
+     * @attention 必须在Service_Feedback()之后调用
+     * @param now_ms 当前时间
+     */
+    void Service_Control(uint32_t now_ms)
+    {
+        assert(initialized);
+
+        assert(feedback_updated);
+        feedback_updated = false;
 
         if (!Online())
         {
@@ -164,6 +187,19 @@ public:
         {
             driver.StopControl();
         }
+    }
+
+    /**
+     * @brief 电机服务
+     * @details 更新反馈 & 执行控制
+     * @param now_ms 当前时间
+     */
+    void Service(uint32_t now_ms)
+    {
+        assert(initialized);
+
+        Service_Feedback(now_ms);
+        Service_Control(now_ms);
     }
 
     /**
