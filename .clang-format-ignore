@@ -4,3 +4,4 @@ Middlewares/**
 User/Components/Judge/JudgeOfficial.h
 User/Components/EasyLogger_Port/elog_cfg.h
 User/Components/EasyLogger_Port/elog_port.cpp
+Tools/**

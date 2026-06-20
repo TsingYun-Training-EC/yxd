@@ -30,6 +30,25 @@ obj/
 
 # 其他
 .DS_Store
-.codex
 
 !.vscode/launch.json
+
+# Agents
+*.local.md
+.claude
+.codex
+.remember
+graphify-out
+
+# Python
+__pycache__
+*.egg-info
+
+# RTT日志
+.rtt_logs
+*.log
+
+# 杂项
+.temp
+*.tmp
+*.out
