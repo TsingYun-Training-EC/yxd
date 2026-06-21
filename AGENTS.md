@@ -4,6 +4,13 @@
 
 下文中“你”指AI Agent；“用户”指本框架的研发者和使用者，即RoboMaster电控队员；“车”一般代指机器人。
 
+## 文档
+
+- 我们的Wiki作为一个Git子模块挂在本仓库下
+- 请在 Wiki/ 路径下阅读文档
+- 文档总索引页为 Wiki/Home.md
+- 若Wiki子目录不存在或为空，请使用如下命令一键同步: `git submodule update --init --remote --recursive`
+
 ## 重要开发原则
 
 ### 1. 工作语言: 中文
@@ -36,7 +43,7 @@
 
 ## 文件结构
 
-- 通用文档: Docs/
+- 文档: Wiki/
 - 用户代码: User/
 - 工具脚本: Tools/
 - 以下目录下为自动生成的代码，一般不用看也不用改: Core/, Drivers/, Middlewares/
@@ -69,7 +76,8 @@
 - 逻辑复杂的函数，应通过注释说明实现思路和细节
 
 
-- 各模块要有对应的文档(.md)，与代码放在一起
+- 所有文档统一采用Markdown格式编写
+- 各模块要有对应的文档，放在Wiki中
 - 文档需要: 实现思路、重要参数含义、用法示例
 
 ### 日志
@@ -90,15 +98,15 @@
 
 以下是针对具体场景的规范文档，请按需参考:
 
-- 如何编写一个新任务: Docs/Standards/Task.md
-- 如何接入现有任务: Docs/Directions/TaskIntegration.md
-- 坐标系约定: Docs/Standards/Conventions.md
+- 如何编写一个新任务: Wiki/Standards/Task.md
+- 坐标系约定: Wiki/Standards/Conventions.md
 
 ## 常用文档
 
-- 模块与文档总索引: README.md
-- 代码架构: Docs/Structure.md
-- 问题排查指南: Docs/Problems.md
+- 模块与文档总索引: Wiki/Home.md
+- 代码架构: Wiki/Structure/Structure.md
+- 如何接入现有任务: Wiki/Directions/TaskIntegration.md
+- 问题排查指南: Wiki/Problems/Problems.md
 
 ## 操作
 
