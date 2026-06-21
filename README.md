@@ -10,10 +10,9 @@
 
 本仓库的文档由GitHub Wiki统一管理。
 
-为方便AI工具在本地查询文档，我们将Wiki作为Git子模块挂在本仓库下。
+为方便AI工具在本地查询文档，我们推荐将Wiki同步到本仓库下:
 
 ```bash
 # 一键更新本地Wiki
-git submodule update --init --remote --recursive
+bash Tools/sync_wiki.sh
 ```
-

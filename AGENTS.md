@@ -6,10 +6,9 @@
 
 ## 文档
 
-- 我们的Wiki作为一个Git子模块挂在本仓库下
 - 请在 Wiki/ 路径下阅读文档
 - 文档总索引页为 Wiki/Home.md
-- 若Wiki子目录不存在或为空，请使用如下命令一键同步: `git submodule update --init --remote --recursive`
+- 若Wiki目录不存在或为空，请使用如下命令一键同步: `bash Tools/sync_wiki.sh`
 
 ## 重要开发原则
 
