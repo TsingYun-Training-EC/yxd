@@ -8,7 +8,16 @@
 
 - 请在 Wiki/ 路径下阅读文档
 - 文档总索引页为 Wiki/Home.md
-- 若Wiki目录不存在或为空，请使用如下命令一键同步: `bash Tools/sync_wiki.sh`
+- 开始前，务必使用以下指令一键同步Wiki:
+
+```bash
+# Windows
+./Tools/sync_wiki.bat
+
+# Linux
+bash Tools/sync_wiki.sh
+```
+
 
 ## 重要开发原则
 
