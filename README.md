@@ -10,12 +10,18 @@
 
 本仓库的文档由GitHub Wiki统一管理。
 
-为方便AI工具在本地查询文档，我们推荐将Wiki同步到本仓库下。可以使用下面的指令一键同步:
+为方便AI工具在本地查询文档，我们推荐将Wiki同步到当前目录下。可以使用下面的指令一键同步:
 
 ```bash
-# Windows
-./Tools/sync_wiki.bat
+./Tools/sync_wiki.bat  # Windows
+bash Tools/sync_wiki.sh  # Linux
+```
 
-# Linux
-bash Tools/sync_wiki.sh
+## 注意事项
+
+使用CubeMX重新`Generate Code`后，需要执行以下脚本，回退CubeMX对某些文件的覆盖:
+
+```bash
+./Tools/after_cubemx_generate.bat  # Windows
+bash Tools/after_cubemx_generate.sh  # Linux
 ```

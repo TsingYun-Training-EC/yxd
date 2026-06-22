@@ -7,7 +7,7 @@
 ## 文档
 
 - 请在 Wiki/ 路径下阅读文档
-- 文档总索引页为 Wiki/Home.md
+- 文档总索引页为 Wiki/_Sidebar.md
 - 开始前，务必使用以下指令一键同步Wiki:
 
 ```bash
@@ -55,8 +55,6 @@ bash Tools/sync_wiki.sh
 - 用户代码: User/
 - 工具脚本: Tools/
 - 以下目录下为自动生成的代码，一般不用看也不用改: Core/, Drivers/, Middlewares/
-
-详细的分层架构说明，模块与文档索引，请参考: README.md
 
 ## 开发规范
 
