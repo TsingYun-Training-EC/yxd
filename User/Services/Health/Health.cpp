@@ -5,7 +5,7 @@
 #include "task.h"
 #include "elog.h"
 #include "Debug_Config.h"
-#include "IRQ.h"
+#include "main.h"
 
 void Health_Init()
 {
@@ -32,10 +32,10 @@ void Health_StackWatermarkCheck(const TaskInfo& task)
 
     if (high_watermark == 0)  // 已发生栈溢出
     {
-        elog_error("Health", "Task %s stack overflow: %d", task.name, (int)task.para.stack_words);
+        elog_error("Stack", "Task %s stack overflow: %d", task.name, (int)task.para.stack_words);
 
 #ifdef HALT_ON_TASK_STACK_OVERFLOW
-        // assert(false && "Task stack overflow");
+        Error_Handler();
 #endif
     }
     else if (task.para.stack_words - high_watermark > task.para.stack_words * STACK_WATERMARK_WARN_THRESHOLD)  // 超过警戒值

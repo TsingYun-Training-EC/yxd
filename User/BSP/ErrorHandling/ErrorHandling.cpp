@@ -122,7 +122,35 @@ extern "C" void __stack_chk_fail()
         goto skip_log;
 
     RTT_Flush();
-    elog_error("StackChk", "Stack overflow detected");
+    elog_error("Stack", "Stack overflow detected");
+    RTT_Flush();
+
+skip_log:
+    Error_Handler();
+}
+
+bool Has_RTOS_StackOverflow = false;
+
+/**
+ * @brief RTOS任务栈溢出处理函数
+ * @param xTask 任务句柄
+ * @param pcTaskName 任务名称
+ */
+void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
+{
+    __disable_irq();
+
+    if (Has_RTOS_StackOverflow)
+        goto skip_log;
+    Has_RTOS_StackOverflow = true;
+
+    std::strcpy(Error_Message, "RTOS stack overflow detected");
+
+    if (!RTT_Initialized)
+        goto skip_log;
+
+    RTT_Flush();
+    elog_error("Stack", "RTOS detected task stack overflow: %s", pcTaskName);
     RTT_Flush();
 
 skip_log:
