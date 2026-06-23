@@ -324,6 +324,177 @@ class Recorder:
                 continue
 
 
+# ── OpenOCD server ────────────────────────────────────────────────────────
+
+class OpenOCDServer:
+    """Manage an OpenOCD child process: start, monitor for errors, auto-restart.
+
+    Behaviour
+      - Launches ``openocd -f <cfg>`` as a child process.
+      - Drains stdout/stderr asynchronously; error-prefixed lines are counted.
+        When more than 10 such lines accumulate the process is killed and
+        restarted (guards against a wedged / flaky debugger session).
+      - When the child exits for any other reason it is also restarted.
+      - Call ``.stop()`` to break the loop; the current child is killed.
+    """
+
+    def __init__(self, cfg_dir: str) -> None:
+        self._cfg_path = os.path.join(cfg_dir, 'rtt_only.cfg')
+        self._process: Optional[asyncio.subprocess.Process] = None
+        self._running = True
+        self._error_count = 0
+
+    # ── public API ──────────────────────────────────────────────────────
+
+    def stop(self) -> None:
+        """Signal the run-loop to exit and kill the current child."""
+        self._running = False
+        self._kill_process()
+
+    async def run(self) -> None:
+        """Main loop — start OpenOCD, monitor, and restart on exit."""
+        while self._running:
+            if not os.path.isfile(self._cfg_path):
+                await asyncio.sleep(2)
+                continue
+
+            try:
+                await self._run_one()
+            except (asyncio.CancelledError, Exception):
+                if not self._running:
+                    break
+                await asyncio.sleep(1)
+                continue
+
+            if self._running:
+                await asyncio.sleep(1)
+
+    # ── internals ───────────────────────────────────────────────────────
+
+    def _kill_process(self) -> None:
+        proc, self._process = self._process, None
+        if proc is not None and proc.returncode is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+
+    async def _run_one(self) -> None:
+        """Start *one* OpenOCD instance and monitor until exit or error burst."""
+        self._error_count = 0
+
+        self._process = await asyncio.create_subprocess_exec(
+            'openocd', '-f', self._cfg_path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+
+        proc = self._process
+        stderr_task = asyncio.ensure_future(
+            self._drain(proc.stderr, is_error=True))
+        stdout_task = asyncio.ensure_future(
+            self._drain(proc.stdout, is_error=False))
+
+        try:
+            while self._running:
+                # Process already gone?
+                if proc.returncode is not None:
+                    return
+
+                # Too many error lines → kill and let the outer loop restart us.
+                if self._error_count > 10:
+                    try:
+                        proc.kill()
+                    except OSError:
+                        pass
+                    try:
+                        await asyncio.wait_for(proc.wait(), timeout=5.0)
+                    except asyncio.TimeoutError:
+                        pass
+                    return
+
+                # Periodic check: sleep briefly so the drain tasks can run.
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=0.5)
+                    # If we get here the process exited during the wait.
+                    return
+                except asyncio.TimeoutError:
+                    continue  # still alive, loop back and re-check
+        finally:
+            stderr_task.cancel()
+            stdout_task.cancel()
+            await asyncio.gather(stderr_task, stdout_task,
+                                return_exceptions=True)
+
+    async def _drain(
+        self,
+        stream: Optional[asyncio.StreamReader],
+        is_error: bool,
+    ) -> None:
+        """Drain *stream* line by line; count error-prefixed lines when *is_error*.
+
+        Designed to run as a background task.  Silently handles cancellation.
+        """
+        if stream is None:
+            return
+        try:
+            while self._running:
+                raw = await stream.readline()
+                if not raw:
+                    break
+                text = raw.decode('utf-8', errors='replace').rstrip()
+                if not text:
+                    continue
+                if is_error and text.lower().startswith('error'):
+                    self._error_count += 1
+        except (asyncio.CancelledError, Exception):
+            pass
+
+
+# ── combined server + recorder ──────────────────────────────────────────
+
+async def _run_with_server(
+    cfg_dir: str,
+    port: int,
+    filters: List[str],
+) -> None:
+    """Run the OpenOCD server and the RTT recorder side-by-side.
+
+    Both loops handle their own lifecycle internally.  When either exits
+    (or the user hits Ctrl-C) everything is torn down.
+    """
+    server = OpenOCDServer(cfg_dir)
+    rec = Recorder(port, filters)
+
+    loop = asyncio.get_running_loop()
+
+    def _stop_all() -> None:
+        server.stop()
+        rec.stop()
+
+    try:
+        loop.add_signal_handler(signal.SIGINT, _stop_all)
+        loop.add_signal_handler(signal.SIGTERM, _stop_all)
+    except NotImplementedError:
+        pass  # Windows — KeyboardInterrupt via asyncio.run() suffices
+
+    tasks = [
+        asyncio.ensure_future(server.run()),
+        asyncio.ensure_future(rec.run()),
+    ]
+
+    try:
+        await asyncio.gather(*tasks)
+    except (asyncio.CancelledError, KeyboardInterrupt):
+        pass
+    finally:
+        _stop_all()
+        for t in tasks:
+            if not t.done():
+                t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 # ── CLI ───────────────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -334,13 +505,24 @@ def main() -> None:
     ap.add_argument('--filter', action='append', dest='filters',
                     help='Regex filter — repeatable, OR logic  '
                          '(e.g. --filter "ERROR" --filter "DATA")')
+    ap.add_argument('--server', action='store_true',
+                    help='Start OpenOCD with the bundled rtt_only.cfg '
+                         '(same directory as this script)')
     args = ap.parse_args()
 
-    rec = Recorder(args.port, args.filters or [])
-    try:
-        asyncio.run(rec.run())
-    except KeyboardInterrupt:
-        rec.stop()
+    if args.server:
+        cfg_dir = os.path.dirname(os.path.abspath(__file__))
+        try:
+            asyncio.run(_run_with_server(cfg_dir, args.port,
+                                         args.filters or []))
+        except KeyboardInterrupt:
+            pass
+    else:
+        rec = Recorder(args.port, args.filters or [])
+        try:
+            asyncio.run(rec.run())
+        except KeyboardInterrupt:
+            rec.stop()
 
 
 if __name__ == '__main__':
