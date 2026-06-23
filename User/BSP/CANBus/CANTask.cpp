@@ -4,6 +4,9 @@
 #include "queue.h"
 #include "semphr.h"
 #include "task.h"
+#include "elog.h"
+#include "Debug_Config.h"
+#include <cassert>
 
 namespace
 {
@@ -23,6 +26,8 @@ namespace
     SemaphoreHandle_t s_can_tx_mutex[CAN_BUS_NUM] = {nullptr, nullptr, nullptr};
     volatile uint8_t s_can_bus_off_pending[CAN_BUS_NUM] = {0U, 0U, 0U};
     uint32_t s_last_bus_off_recover_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
+    uint32_t s_last_bus_off_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
+    constexpr uint32_t MIN_LOG_DURATION = 1000;
 
     static FDCAN_HandleTypeDef* CAN_GetHandle(CanType_e bus)
     {
@@ -367,6 +372,13 @@ namespace
                 continue;
             }
 
+            if (now_tick - s_last_bus_off_log_tick[i] >= MIN_LOG_DURATION)
+            {
+                elog_warn("CAN", "CAN%d Bus-Off", (int)(i + 1));
+
+                s_last_bus_off_log_tick[i] = now_tick;
+            }
+
             if ((now_tick - s_last_bus_off_recover_tick[i]) < 50U)
             {
                 continue;
@@ -477,10 +489,7 @@ CanType_e CAN_ChannelToType(uint8_t channel)
 
 uint8_t CAN_RegisterDevice(CAN_Device_t* device)
 {
-    if (device == nullptr)
-    {
-        return CAN_INVALID_INDEX;
-    }
+    assert(device != nullptr);
 
     taskENTER_CRITICAL();
 
@@ -510,6 +519,10 @@ uint8_t CAN_RegisterDevice(CAN_Device_t* device)
     }
 
     taskEXIT_CRITICAL();
+
+#ifdef USE_STRICT_CHECK
+    assert(false);
+#endif
     return CAN_INVALID_INDEX;
 }
 
