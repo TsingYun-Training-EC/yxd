@@ -2,12 +2,19 @@
 
 #include <cassert>
 #include "IRQ.h"
+#include "Debug_Config.h"
+#include "Task_Config.h"
 
 void TaskManager::Add(const TaskInfo& task_)
 {
     assert(!started);
 
     assert(task_.para.period_ms > 0);
+
+#ifdef USE_STRICT_CHECK
+    // 任务栈大小低于推荐的最低值
+    assert(task_.para.stack_words >= RECOMMENDED_TASK_STACK_WORDS_MIN);
+#endif
 
     // 保存任务信息
     assert(task_n < TASK_MAX_N);

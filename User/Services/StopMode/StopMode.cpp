@@ -108,7 +108,7 @@ TaskPara StopMode::GetTaskPara()
 {
     return {
         .period_ms = 5,
-        .stack_words = 256,
+        .stack_words = 1024,
         .priority = kPriorityService
     };
 }

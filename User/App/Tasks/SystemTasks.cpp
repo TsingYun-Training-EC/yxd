@@ -35,7 +35,7 @@ void SystemTasks_Init()
     DM_Motor_Driver::Static_Init();
 
     // 初始化急停服务
-    // AddTask(StopMode::stop, "StopModeTask");
+    AddTask(StopMode::stop, "StopModeTask");
 }
 
 void Tasks_Init()

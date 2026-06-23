@@ -29,6 +29,7 @@ void Health_StackWatermarkCheck(const TaskInfo& task)
 {
     // 最高栈水位: 任务运行过程中，栈最小剩余大小
     auto high_watermark = uxTaskGetStackHighWaterMark((TaskHandle_t)task.thread_handle);
+    auto used = task.para.stack_words - high_watermark;
 
     if (high_watermark == 0)  // 已发生栈溢出
     {
@@ -38,9 +39,9 @@ void Health_StackWatermarkCheck(const TaskInfo& task)
         Error_Handler();
 #endif
     }
-    else if (task.para.stack_words - high_watermark > task.para.stack_words * STACK_WATERMARK_WARN_THRESHOLD)  // 超过警戒值
+    else if (used > task.para.stack_words * STACK_WATERMARK_WARN_THRESHOLD)  // 超过警戒值
     {
-        elog_warn("Health", "Task %s dangerous stack watermark: %d/%d", task.name, (int)high_watermark, (int)task.para.stack_words);
+        elog_warn("Stack", "Task %s dangerous stack watermark: %d used / %d total", task.name, (int)used, (int)task.para.stack_words);
     }
 }
 
