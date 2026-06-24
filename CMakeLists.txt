@@ -51,6 +51,15 @@ SearchFilesFrom("User")
 SearchFilesFrom("Middlewares/Third_Party/SEGGER_RTT")
 SearchFilesFrom("Middlewares/Third_Party/EasyLogger")
 
+# 使用 STM32CubeMX 预编译的 CMSIS-DSP 库（Cortex-M7, little-endian, double-precision FPU）
+add_library(CMSISDSP STATIC IMPORTED)
+set_target_properties(CMSISDSP PROPERTIES
+    IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/Drivers/CMSIS/DSP/Lib/GCC/libarm_cortexM7lfdp_math.a"
+)
+# CMSIS-DSP 头文件路径
+list(APPEND USER_INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/Drivers/CMSIS/Include")
+list(APPEND USER_INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/Drivers/CMSIS/DSP/Include")
+
 # 对头文件提取其目录，去重
 foreach(HEADER_FILE ${USER_HEADER_FILES})
     get_filename_component(HEADER_DIR ${HEADER_FILE} DIRECTORY)
@@ -80,6 +89,7 @@ function(CreateTarget target_name)
 
     target_link_libraries(${target_name}
             stm32cubemx
+            CMSISDSP
             ${MX_LINK_LIBS}
     )
 
