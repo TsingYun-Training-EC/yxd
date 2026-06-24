@@ -30,7 +30,7 @@
 
 #include "stm32h7xx_hal.h"
 #include <cstdio>
-#include "freertos.h"
+#include "FreeRTOS.h"
 #include "task.h"
 #include "SEGGER_RTT.h"
 #include "Driver_RTT.h"

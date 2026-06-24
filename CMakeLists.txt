@@ -34,6 +34,7 @@ function(SearchFilesFrom search_path)
             "${search_path}/*.c"
             "${search_path}/*.cpp"
             "${search_path}/*.s"
+            "${search_path}/*.S"
     )
     set(USER_SOURCES ${USER_SOURCES} ${path_sources} PARENT_SCOPE)
 

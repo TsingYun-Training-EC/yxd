@@ -1,5 +1,5 @@
 #include "cmsis_os2.h"
-#include "freertos.h"
+#include "FreeRTOS.h"
 #include "stm32h7xx.h"
 
 uint32_t HAL_GetTick()
