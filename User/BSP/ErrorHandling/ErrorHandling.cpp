@@ -6,7 +6,7 @@
 #include "elog.h"
 #include "main.h"
 #include "Driver_RTT.h"
-#include "freertos.h"
+#include "FreeRTOS.h"
 #include "task.h"
 #include "portmacro.h"
 
