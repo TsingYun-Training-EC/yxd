@@ -5,6 +5,7 @@
 #include "PID_Para.h"
 #include "CAN_Para.h"
 #include "Driver_math.h"
+#include "Judge_Para.h"
 
 #pragma region Motor Universal Parameters
 
@@ -41,6 +42,8 @@ struct Motor_Para_t
     bool use_angle_limit = false;  // 是否启用软件限位
     float angle_limit_min = 0.0f;  // 限位角度下限 (deg, 对应编码器角度, [-360, 360])
     float angle_limit_max = 0.0f;  // 限位角度上限 (deg, 对应编码器角度, [-360, 360])
+
+    PowerType power_type = PowerType::Chassis;  // 电源类型
 };
 
 #pragma endregion

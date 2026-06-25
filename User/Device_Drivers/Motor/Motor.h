@@ -271,6 +271,26 @@ public:
         return motor_trait;
     }
 
+    /**
+     * @brief 自检函数
+     * @return 是否正常
+     */
+    bool HealthCheck() const
+    {
+#ifdef REPORT_MOTOR_UNEXPECTED_OFFLINE
+        // 电机非预期掉线警告
+        // 电管口有输出，但电机掉线
+        if (GetPowerOutputStatus(para.power_type) && !Online())
+        {
+            const char* POWER_TYPE_NAMES[] = {"MiniPC", "Chassis", "Gimbal", "Ammo-Booster"};
+            elog_warn("Motor", "Motor %s unexpected offline (power type: %s)", name ?: "(unnamed)", POWER_TYPE_NAMES[(int)para.power_type]);
+            return false;
+        }
+#endif
+
+        return true;
+    }
+
 private:
     /**
      * @brief 更新反馈数据
