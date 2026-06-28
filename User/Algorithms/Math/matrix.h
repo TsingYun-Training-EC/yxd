@@ -166,6 +166,36 @@ class Matrixf {
   // Norm
   float norm(void) const { return sqrtf((this->trans() * *this)[0][0]); }
 
+  // Vector element access — compile-time checked for column vectors
+  float& x() {
+    static_assert(_cols == 1, "x() requires a column vector");
+    return data_[0];
+  }
+  const float& x() const {
+    static_assert(_cols == 1, "x() requires a column vector");
+    return data_[0];
+  }
+  float& y() {
+    static_assert(_cols == 1, "y() requires a column vector");
+    static_assert(_rows >= 2, "y() requires at least 2 rows");
+    return data_[1];
+  }
+  const float& y() const {
+    static_assert(_cols == 1, "y() requires a column vector");
+    static_assert(_rows >= 2, "y() requires at least 2 rows");
+    return data_[1];
+  }
+  float& z() {
+    static_assert(_cols == 1, "z() requires a column vector");
+    static_assert(_rows >= 3, "z() requires at least 3 rows");
+    return data_[2];
+  }
+  const float& z() const {
+    static_assert(_cols == 1, "z() requires a column vector");
+    static_assert(_rows >= 3, "z() requires at least 3 rows");
+    return data_[2];
+  }
+
  public:
   // arm matrix instance
   arm_matrix_instance_f32 arm_mat_;
