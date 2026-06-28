@@ -13,6 +13,8 @@
 #define MATRIX_H
 
 #include "arm_math.h"
+#include <initializer_list>
+#include <cassert>
 
 // Matrix class
 template <int _rows, int _cols>
@@ -25,6 +27,29 @@ class Matrixf {
   // Constructor with input data
   Matrixf(const float* data) : Matrixf() {
     memcpy(this->data_, data, _rows * _cols * sizeof(float));
+  }
+  // Constructor with nested initializer list (e.g. {{1, 2}, {3, 4}})
+  Matrixf(std::initializer_list<std::initializer_list<float>> rows) : Matrixf() {
+    assert(rows.size() == _rows && "Matrixf: row count mismatch in initializer_list");
+    int i = 0;
+    for (auto& row : rows) {
+      assert(row.size() == _cols
+             && "Matrixf: column count mismatch in initializer_list row");
+      memcpy(data_ + i * _cols, row.begin(), _cols * sizeof(float));
+      ++i;
+    }
+  }
+  // Constructor with flat initializer list for column vectors (e.g. {1, 2, 3})
+  Matrixf(std::initializer_list<float> vec) : Matrixf() {
+    static_assert(_cols == 1,
+                  "Matrixf: flat initializer_list is only valid for column "
+                  "vectors (_cols == 1)");
+    assert(vec.size() == _rows
+           && "Matrixf: column vector size mismatch in initializer_list");
+    int i = 0;
+    for (auto& val : vec) {
+      data_[i++] = val;
+    }
   }
   // Copy constructor
   Matrixf(const Matrixf<_rows, _cols>& mat) : Matrixf() {
