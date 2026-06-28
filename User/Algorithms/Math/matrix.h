@@ -23,7 +23,7 @@ class Matrixf {
     arm_mat_init_f32(&arm_mat_, _rows, _cols, this->data_);
   }
   // Constructor with input data
-  Matrixf(float data[_rows * _cols]) : Matrixf() {
+  Matrixf(const float* data) : Matrixf() {
     memcpy(this->data_, data, _rows * _cols * sizeof(float));
   }
   // Copy constructor
@@ -34,34 +34,35 @@ class Matrixf {
   ~Matrixf(void) {}
 
   // Row size
-  int rows(void) { return _rows; }
+  static constexpr int rows(void) { return _rows; }
   // Column size
-  int cols(void) { return _cols; }
+  static constexpr int cols(void) { return _cols; }
 
   // Element
-  float* operator[](const int& row) { return &this->data_[row * _cols]; }
+  float* operator[](int row) { return &this->data_[row * _cols]; }
+  const float* operator[](int row) const { return &this->data_[row * _cols]; }
 
   // Operators
-  Matrixf<_rows, _cols>& operator=(const Matrixf<_rows, _cols> mat) {
+  Matrixf<_rows, _cols>& operator=(const Matrixf<_rows, _cols>& mat) {
     memcpy(this->data_, mat.data_, _rows * _cols * sizeof(float));
     return *this;
   }
-  Matrixf<_rows, _cols>& operator+=(const Matrixf<_rows, _cols> mat) {
+  Matrixf<_rows, _cols>& operator+=(const Matrixf<_rows, _cols>& mat) {
     arm_status s;
     s = arm_mat_add_f32(&this->arm_mat_, &mat.arm_mat_, &this->arm_mat_);
     return *this;
   }
-  Matrixf<_rows, _cols>& operator-=(const Matrixf<_rows, _cols> mat) {
+  Matrixf<_rows, _cols>& operator-=(const Matrixf<_rows, _cols>& mat) {
     arm_status s;
     s = arm_mat_sub_f32(&this->arm_mat_, &mat.arm_mat_, &this->arm_mat_);
     return *this;
   }
-  Matrixf<_rows, _cols>& operator*=(const float& val) {
+  Matrixf<_rows, _cols>& operator*=(float val) {
     arm_status s;
     s = arm_mat_scale_f32(&this->arm_mat_, val, &this->arm_mat_);
     return *this;
   }
-  Matrixf<_rows, _cols>& operator/=(const float& val) {
+  Matrixf<_rows, _cols>& operator/=(float val) {
     arm_status s;
     s = arm_mat_scale_f32(&this->arm_mat_, 1.f / val, &this->arm_mat_);
     return *this;
@@ -78,20 +79,20 @@ class Matrixf {
     s = arm_mat_sub_f32(&this->arm_mat_, &mat.arm_mat_, &res.arm_mat_);
     return res;
   }
-  Matrixf<_rows, _cols> operator*(const float& val) {
+  Matrixf<_rows, _cols> operator*(float val) {
     arm_status s;
     Matrixf<_rows, _cols> res;
     s = arm_mat_scale_f32(&this->arm_mat_, val, &res.arm_mat_);
     return res;
   }
-  friend Matrixf<_rows, _cols> operator*(const float& val,
+  friend Matrixf<_rows, _cols> operator*(float val,
                                          const Matrixf<_rows, _cols>& mat) {
     arm_status s;
     Matrixf<_rows, _cols> res;
     s = arm_mat_scale_f32(&mat.arm_mat_, val, &res.arm_mat_);
     return res;
   }
-  Matrixf<_rows, _cols> operator/(const float& val) {
+  Matrixf<_rows, _cols> operator/(float val) {
     arm_status s;
     Matrixf<_rows, _cols> res;
     s = arm_mat_scale_f32(&this->arm_mat_, 1.f / val, &res.arm_mat_);
@@ -109,7 +110,7 @@ class Matrixf {
 
   // Submatrix
   template <int rows, int cols>
-  Matrixf<rows, cols> block(const int& start_row, const int& start_col) {
+  Matrixf<rows, cols> block(int start_row, int start_col) const {
     Matrixf<rows, cols> res;
     for (int row = start_row; row < start_row + rows; row++) {
       memcpy((float*)res[0] + (row - start_row) * cols,
@@ -119,18 +120,18 @@ class Matrixf {
     return res;
   }
   // Specific row
-  Matrixf<1, _cols> row(const int& row) { return block<1, _cols>(row, 0); }
+  Matrixf<1, _cols> row(int row) const { return block<1, _cols>(row, 0); }
   // Specific column
-  Matrixf<_rows, 1> col(const int& col) { return block<_rows, 1>(0, col); }
+  Matrixf<_rows, 1> col(int col) const { return block<_rows, 1>(0, col); }
 
   // Transpose
-  Matrixf<_cols, _rows> trans(void) {
+  Matrixf<_cols, _rows> trans(void) const {
     Matrixf<_cols, _rows> res;
     arm_mat_trans_f32(&arm_mat_, &res.arm_mat_);
     return res;
   }
   // Trace
-  float trace(void) {
+  float trace(void) const {
     float res = 0;
     for (int i = 0; i < fmin(_rows, _cols); i++) {
       res += (*this)[i][i];
@@ -138,7 +139,7 @@ class Matrixf {
     return res;
   }
   // Norm
-  float norm(void) { return sqrtf((this->trans() * *this)[0][0]); }
+  float norm(void) const { return sqrtf((this->trans() * *this)[0][0]); }
 
  public:
   // arm matrix instance
@@ -181,7 +182,7 @@ Matrixf<_rows, _cols> eye(void) {
 }
 // Diagonal matrix
 template <int _rows, int _cols>
-Matrixf<_rows, _cols> diag(Matrixf<_rows, 1> vec) {
+Matrixf<_rows, _cols> diag(const Matrixf<_rows, 1>& vec) {
   Matrixf<_rows, _cols> res = matrixf::zeros<_rows, _cols>();
   for (int i = 0; i < fmin(_rows, _cols); i++) {
     res[i][i] = vec[i][0];
@@ -191,7 +192,7 @@ Matrixf<_rows, _cols> diag(Matrixf<_rows, 1> vec) {
 
 // Inverse
 template <int _dim>
-Matrixf<_dim, _dim> inv(Matrixf<_dim, _dim> mat) {
+Matrixf<_dim, _dim> inv(const Matrixf<_dim, _dim>& mat) {
   arm_status s;
   // extended matrix [A|I]
   Matrixf<_dim, 2 * _dim> ext_mat = matrixf::zeros<_dim, 2 * _dim>();
@@ -249,11 +250,14 @@ Matrixf<_dim, _dim> inv(Matrixf<_dim, _dim> mat) {
 namespace vector3f {
 
 // hat of vector
-Matrixf<3, 3> hat(Matrixf<3, 1> vec);
+Matrixf<3, 3> hat(const Matrixf<3, 1>& vec);
 
 // cross product
-Matrixf<3, 1> cross(Matrixf<3, 1> vec1, Matrixf<3, 1> vec2);
+Matrixf<3, 1> cross(const Matrixf<3, 1> &vec1, const Matrixf<3, 1> &vec2);
 
 }  // namespace vector3f
+
+using Vector3f = Matrixf<3, 1>;
+using Vector2f = Matrixf<2, 1>;
 
 #endif  // MATRIX_H
