@@ -315,4 +315,7 @@ Matrixf<3, 1> cross(const Matrixf<3, 1> &vec1, const Matrixf<3, 1> &vec2);
 using Vector3f = Matrixf<3, 1>;
 using Vector2f = Matrixf<2, 1>;
 
+template<int _rows>
+using Vectorf = Matrixf<_rows, 1>;
+
 #endif  // MATRIX_H
