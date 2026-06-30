@@ -235,6 +235,14 @@ namespace quat
      */
     void toAngleAxis(const Quaternion& q, float& angle, Vectorf<3>& axis);
 
+    /**
+     * @brief 格式化四元数
+     * @param q 四元数
+     * @param float_fmt 浮点数格式
+     * @return 格式化字符串
+     */
+    const char* format(const Quaternion& q, const char* float_fmt = "%f");
+
 }  // namespace quat
 
 #endif  // QUATERNION_H

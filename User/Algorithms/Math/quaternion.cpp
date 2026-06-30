@@ -1,6 +1,11 @@
 #include "quaternion.h"
 
+#include "matrix_print.h"
+#include "matrix_print.h"
+#include "matrix_print.h"
+
 #include <cmath>
+#include <cstdio>
 
 float Quaternion::norm() const
 {
@@ -208,5 +213,26 @@ namespace quat
             axis[2][0] = 0.0f;
         }
     }
+
+#define BUF_APPEND(...) buf_len += std::snprintf(s_log_buf + buf_len, sizeof(s_log_buf) - buf_len, __VA_ARGS__)
+
+    const char* format(const Quaternion& q, const char* float_fmt)
+    {
+        static char s_log_buf[128];
+        size_t buf_len = 0;
+
+        BUF_APPEND(float_fmt, q.w);
+        BUF_APPEND("+");
+        BUF_APPEND(float_fmt, q.x);
+        BUF_APPEND("i+");
+        BUF_APPEND(float_fmt, q.y);
+        BUF_APPEND("j+");
+        BUF_APPEND(float_fmt, q.z);
+        BUF_APPEND("k");
+
+        return s_log_buf;
+    }
+
+#undef BUF_APPEND
 
 }  // namespace quat

@@ -319,3 +319,5 @@ template<int _rows>
 using Vectorf = Matrixf<_rows, 1>;
 
 #endif  // MATRIX_H
+
+#include "matrix_print.h"

@@ -72,6 +72,20 @@ namespace matrixf
     }
 
 #undef BUF_APPEND
+
+    /**
+     * @brief 将矩阵格式化为字符串
+     * @tparam _rows 行数
+     * @tparam _cols 列数
+     * @param mat 矩阵
+     * @param float_fmt 浮点数格式
+     * @return 字符串
+     */
+    template<int _rows, int _cols>
+    const char* format(const Matrixf<_rows, _cols>& mat, const char* float_fmt = "%f")
+    {
+        return Format_Matrix(mat, float_fmt);
+    }
 }  // namespace matrixf
 
 #endif  // MATRIX_PRINT_H
