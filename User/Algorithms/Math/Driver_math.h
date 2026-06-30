@@ -261,4 +261,11 @@ Type Math_Limit_Step(Type current, Type target, Type step_max)
     return target;
 }
 
+/**
+ * @brief Smoothstep 平滑化函数
+ * @param x 输入 [0, 1]
+ * @return 平滑化后的结果
+ */
+float Math_Smoothstep(float x);
+
 #endif // DRV_MATH_H
