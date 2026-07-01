@@ -1,6 +1,8 @@
 #ifndef BOARD_LINK_TASK_H
 #define BOARD_LINK_TASK_H
 
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+
 #include "BoardLink.h"
 #include "Task_Para.h"
 #include "BoardLink_User.h"
@@ -57,5 +59,7 @@ private:
 public:
     static BoardLinkTask link;
 };
+
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
 
 #endif  // BOARD_LINK_TASK_H

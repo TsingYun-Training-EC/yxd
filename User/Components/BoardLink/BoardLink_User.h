@@ -1,6 +1,8 @@
 #ifndef BOARD_LINK_USER_H
 #define BOARD_LINK_USER_H
 
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+
 #include "StopMode.h"
 #include "Messaging.h"
 
@@ -53,5 +55,7 @@ struct __packed CtoG_PackedData
     uint8_t stop_state : 2;
     float y;
 };
+
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
 
 #endif  // BOARD_LINK_USER_H
