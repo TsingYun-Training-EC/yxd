@@ -23,13 +23,15 @@ public:
 
 private:
     TDriver* driver = nullptr;
+    Motor_Trait_t motor_trait{};
 
 public:
-    void Init(TDriver* driver, Torque_Controller_Para_t)
+    void Init(TDriver* driver, Torque_Controller_Para_t, const Motor_Trait_t& motor_trait)
     {
         this->driver = driver;
+        this->motor_trait = motor_trait;
 
-        target.torque_const = driver->GetMotorTrait().torque_const;
+        target.torque_const = motor_trait.torque_const;
         target.intensity = 0.0f;
     }
 
@@ -48,12 +50,12 @@ public:
 
     float GetTorqueLimit() const
     {
-        return driver->GetMotorTrait().torque_limit;
+        return motor_trait.torque_limit;
     }
 
     float GetIntensityLimit() const
     {
-        return driver->GetMotorTrait().intensity_limit;
+        return motor_trait.intensity_limit;
     }
 };
 

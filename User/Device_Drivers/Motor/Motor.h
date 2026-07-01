@@ -97,8 +97,12 @@ public:
         driver.Init(driver_para, CONTROL_TYPE, motor_para.reverse);
         motor_trait = driver.GetMotorTrait();
 
+        // 根据减速比，修正力矩常数/力矩上限
+        motor_trait.torque_const *= motor_para.reduction_rate;
+        motor_trait.torque_limit *= motor_para.reduction_rate;
+
         // 初始化控制算法
-        control.Init(&driver, control_para);
+        control.Init(&driver, control_para, motor_trait);
 
         enabled = true;
         first_enter = true;
