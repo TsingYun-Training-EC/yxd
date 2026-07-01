@@ -31,6 +31,7 @@ public:
 
 private:
     TDriver* driver = nullptr;  // 电机驱动对象指针
+    Motor_Trait_t motor_trait{};
 
     PID_Controller_Para_t para;  // PID控制参数
     Class_PID speed_pid{};       // 速度环PID
@@ -43,11 +44,13 @@ public:
      * @brief 初始化控制器
      * @param driver 驱动层对象
      * @param para 控制参数
+     * @param motor_trait 电机特性参数
      */
-    void Init(TDriver* driver, const PID_Controller_Para_t& para)
+    void Init(TDriver* driver, const PID_Controller_Para_t& para, const Motor_Trait_t& motor_trait)
     {
         this->driver = driver;
         this->para = para;
+        this->motor_trait = motor_trait;
 
         speed_pid.Init(para.speed_pid);
         angle_pid.Init(para.angle_pid);
@@ -111,7 +114,7 @@ public:
         torque_out += target.torque_ff;
 
         // 将输出力矩传递给驱动层
-        driver->SetIntensity(torque_out / driver->GetMotorTrait().torque_const);
+        driver->SetIntensity(torque_out / motor_trait.torque_const);
     }
 
     /**
@@ -133,7 +136,7 @@ private:
     void StrictParaCheck() const
     {
         // 速度环输出上限不应超过电机最大输出力矩
-        assert(para.speed_pid.Out_Max <= driver->GetMotorTrait().torque_limit);
+        assert(para.speed_pid.Out_Max <= motor_trait.torque_limit);
     }
 };
 
