@@ -1,6 +1,8 @@
 #ifndef BOARD_LINK_H
 #define BOARD_LINK_H
 
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+
 #include <cassert>
 #include <cstring>
 #include "CANTask.h"
@@ -200,5 +202,7 @@ public:
 
     BoardLink() = delete;
 };
+
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
 
 #endif  // BOARD_LINK_H

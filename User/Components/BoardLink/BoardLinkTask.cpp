@@ -1,3 +1,5 @@
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+
 #include "BoardLinkTask.h"
 
 #ifdef GIMBAL_BOARD
@@ -54,3 +56,5 @@ TaskPara BoardLinkTask::GetTaskPara()
 }
 
 BoardLinkTask BoardLinkTask::link;
+
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)

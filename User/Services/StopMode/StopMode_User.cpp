@@ -34,6 +34,18 @@ void StopMode::StopCheck_UserLogic()
 
 #endif
 
+#ifdef SINGLE_BOARD
+
+/**
+ * @brief 急停判定逻辑
+ * @details 默认不急停；判定需要急停时，调用STOP("reason");
+ */
+void StopMode::StopCheck_UserLogic()
+{
+}
+
+#endif
+
 /**
  * @brief 进入急停状态逻辑
  */

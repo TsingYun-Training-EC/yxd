@@ -1,3 +1,5 @@
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+
 #include "BoardLinkTask.h"
 
 #ifdef GIMBAL_BOARD
@@ -36,3 +38,5 @@ void BoardLinkTask::CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst)
     dst.y = src.y;
 }
 #endif
+
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
