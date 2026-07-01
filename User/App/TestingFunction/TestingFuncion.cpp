@@ -12,7 +12,7 @@ void TestingFunction_Init()
 {
     constexpr TaskPara task_para = {
         .period_ms = 1,
-        .stack_words = 256,
+        .stack_words = 1024,
         .priority = kPriorityControl,
         .timeout = 1000,
         .bypass_health_check = true
