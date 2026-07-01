@@ -47,6 +47,7 @@ public:
 private:
     UartReceiver receiver{};
     uint32_t last_received_time = 0;
+    uint32_t reset_cd = 0;
 
 public:
     void Init();

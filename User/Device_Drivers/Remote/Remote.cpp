@@ -36,7 +36,18 @@ void Remote::Service(uint32_t now_ms)
 
     if (!Online())
     {
-        receiver.Reset();
+        if (reset_cd > 0)
+            reset_cd--;
+
+        if (reset_cd == 0)
+        {
+            receiver.Reset();
+            reset_cd = watchdog_timeout;
+        }
+    }
+    else
+    {
+        reset_cd = 0;
     }
 }
 
