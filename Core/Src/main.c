@@ -21,6 +21,7 @@
 #include "cmsis_os.h"
 #include "dma.h"
 #include "fdcan.h"
+#include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
@@ -114,6 +115,7 @@ int main(void)
   MX_UART9_Init();
   MX_USART1_UART_Init();
   MX_USART10_UART_Init();
+  MX_SPI6_Init();
   /* USER CODE BEGIN 2 */
 
     /* Init scheduler */
@@ -130,7 +132,7 @@ int main(void)
   /* Init scheduler */
   osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */
   MX_FREERTOS_Init();
-  
+
   /* Start scheduler */
   osKernelStart();
 
