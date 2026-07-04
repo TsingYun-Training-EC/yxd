@@ -6,6 +6,7 @@
 #include "DJI_Motor_Driver.h"
 #include "DM_Motor_Driver.h"
 #include "StopMode.h"
+#include "Plot.h"
 
 void CANTask_Service(uint32_t)
 {
@@ -36,6 +37,9 @@ void SystemTasks_Init()
 
     // 初始化急停服务
     AddTask(StopMode::stop, "StopModeTask");
+
+    // 初始化绘图服务
+    Plot_Init();
 }
 
 void Tasks_Init()
