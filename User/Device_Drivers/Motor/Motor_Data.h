@@ -14,6 +14,7 @@ struct MotorDriver_Feedback_t
     float encoder_angle;  // 编码器角度 (deg, 0~360)
     float encoder_speed;  // 转速 (rpm)
     float intensity;      // 实际力矩 (原始值)
+    float raw_encoder_angle;  // 编码器多圈角度 (deg, 多圈, 范围由电机决定)
 };
 
 /**
@@ -28,6 +29,15 @@ struct Motor_Feedback_t
     float speed;               // 真实速度 (rpm)
     float intensity;           // 实际力矩 (原始值)
     float torque;              // 实际力矩 (N·m)
+
+    /**
+     * @brief 编码器多圈角度 (deg, 减速前, 多圈)
+     * @details 具体范围由电机决定
+     * @details DJI电机: [0, 360)+零点偏移, 与encoder_angle相同
+     * @details DM电机: [-PMAX, PMAX]+零点偏移 (换算为角度制)
+     * @attention 注: 即使电机位置不变，电机重新上电后该值也可能变化
+     */
+    float raw_encoder_angle;
 };
 
 #pragma endregion
