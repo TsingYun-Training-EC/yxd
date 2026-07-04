@@ -30,12 +30,12 @@ struct __packed DM_Motor_MITControl_t
 {
     BigEndian<uint16_t> p_des;
     uint8_t v_des_H;
-    uint8_t v_des_L4 : 4;
     uint8_t kp_H : 4;
+    uint8_t v_des_L4 : 4;
     uint8_t kp_L;
     uint8_t kd_H;
-    uint8_t kd_L4 : 4;
     uint8_t t_ff_H : 4;
+    uint8_t kd_L4 : 4;
     uint8_t t_ff_L;
 };
 
