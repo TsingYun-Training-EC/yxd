@@ -41,8 +41,17 @@ void DM_Motor_Driver::Init(const DM_Motor_Para_t& para, uint32_t control_type, b
         .name = "DM Motor",
         .torque_const = 1.0f,
         .intensity_limit = para.TMAX,
-        .torque_limit = para.TMAX
+        .torque_limit = para.TMAX,
+        .raw_encoder_angle_min = -para.PMAX / (2.0f * PI) * 360.0f,  // rad -> deg
+        .raw_encoder_angle_max = para.PMAX / (2.0f * PI) * 360.0f    // rad -> deg
     };
+
+    if (reverse)
+    {
+        float min_ = motor_trait.raw_encoder_angle_min, max_ = motor_trait.raw_encoder_angle_max;
+        motor_trait.raw_encoder_angle_min = -max_;
+        motor_trait.raw_encoder_angle_max = -min_;
+    }
 
     // 添加到全局电机数组
     assert(motors_n < DM_MOTOR_MAX_N);
@@ -108,7 +117,8 @@ void DM_Motor_Driver::UpdateFeedback()
 
     // 转换数据格式
     pos_rad = uint_to_float(pos_tmp, -para.PMAX, para.PMAX, 16);
-    feedback.encoder_angle = Math_Wrap_Angle_Deg_360(pos_rad / (2.0f * PI) * 360.0f);  // rad -> deg [0, 360)
+    feedback.raw_encoder_angle = pos_rad / (2.0f * PI) * 360.0f;                   // rad -> deg
+    feedback.encoder_angle = Math_Wrap_Angle_Deg_360(feedback.raw_encoder_angle);  // -> deg [0, 360)
 
     float vel_rad_s = uint_to_float(vel_tmp, -para.VMAX, para.VMAX, 12);
     feedback.encoder_speed = vel_rad_s / (2.0f * PI) * 60.0f;  // rad/s -> rpm
@@ -120,6 +130,7 @@ void DM_Motor_Driver::UpdateFeedback()
     if (reverse)
     {
         feedback.encoder_angle *= -1;
+        feedback.raw_encoder_angle *= -1;
         feedback.encoder_speed *= -1;
         feedback.intensity *= -1;
         pos_rad *= -1;

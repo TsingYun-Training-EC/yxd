@@ -101,6 +101,10 @@ public:
         motor_trait.torque_const *= motor_para.reduction_rate;
         motor_trait.torque_limit *= motor_para.reduction_rate;
 
+        // 根据零点，修正编码器多圈角度上下限
+        motor_trait.raw_encoder_angle_min -= motor_para.encoder_zero_pos;
+        motor_trait.raw_encoder_angle_max -= motor_para.encoder_zero_pos;
+
         // 初始化控制算法
         control.Init(&driver, control_para, motor_trait);
 
@@ -309,6 +313,7 @@ private:
             return;
 
         // 更新反馈编码器速度/角度
+        motor_feedback.raw_encoder_angle = driver_feedback.raw_encoder_angle - motor_para.encoder_zero_pos;
         motor_feedback.encoder_angle = Math_Wrap_Angle_Deg_360(driver_feedback.encoder_angle - motor_para.encoder_zero_pos);
         motor_feedback.encoder_speed = driver_feedback.encoder_speed;
 
