@@ -16,8 +16,8 @@ struct __packed DM_Motor_Feedback_t
     uint8_t err : 4;
     BigEndian<uint16_t> pos;
     uint8_t vel_H;
-    uint8_t vel_L4 : 4;
     uint8_t tor_H : 4;
+    uint8_t vel_L4 : 4;
     uint8_t tor_L;
     uint8_t t_mos;
     uint8_t t_rotor;
