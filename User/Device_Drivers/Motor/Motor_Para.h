@@ -25,6 +25,9 @@ struct Motor_Trait_t
 
     float intensity_limit;  // 最大intensity (原始输出值)
     float torque_limit;     // 最大输出力矩 (N·m)
+
+    float raw_encoder_angle_min;  // 编码器多圈角度下限 (deg)
+    float raw_encoder_angle_max;  // 编码器多圈角度上限 (deg)
 };
 
 /**

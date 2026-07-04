@@ -17,21 +17,27 @@ constexpr Motor_Trait_t DJI_3508_TRAIT = {
     .name = "DJI 3508",
     .torque_const = 20.0f * 0.3f / 16384.0f,
     .intensity_limit = 16384.0f,
-    .torque_limit = 20.0f * 0.3f
+    .torque_limit = 20.0f * 0.3f,
+    .raw_encoder_angle_min = 0.0f,
+    .raw_encoder_angle_max = 360.0f
 };
 
 constexpr Motor_Trait_t DJI_6020_TRAIT = {
     .name = "DJI 6020",
     .torque_const = 3.0f * 0.741f / 16384.0f,
     .intensity_limit = 16384.0f,
-    .torque_limit = 3.0f * 0.741f
+    .torque_limit = 3.0f * 0.741f,
+    .raw_encoder_angle_min = 0.0f,
+    .raw_encoder_angle_max = 360.0f
 };
 
 constexpr Motor_Trait_t DJI_2006_TRAIT = {
     .name = "DJI 2006",
     .torque_const = 10.0f * 0.18f / 10000.0f,
     .intensity_limit = 10000.0f,
-    .torque_limit = 10.0f * 0.18f
+    .torque_limit = 10.0f * 0.18f,
+    .raw_encoder_angle_min = 0.0f,
+    .raw_encoder_angle_max = 360.0f
 };
 
 #pragma endregion
@@ -87,7 +93,7 @@ void DJI_Motor_Driver::UpdateFeedback()
         feedback.online = can_device.online && ever_rx;
 
         float direction_k = reverse ? -1.0f : 1.0f;
-        feedback.encoder_angle = (float)feedback_raw.angle / 8191.0f * 360.0f * direction_k;
+        feedback.raw_encoder_angle = feedback.encoder_angle = (float)feedback_raw.angle / 8191.0f * 360.0f * direction_k;
         feedback.encoder_speed = feedback_raw.speed * direction_k;
         feedback.intensity = feedback_raw.moment * direction_k;
     }
