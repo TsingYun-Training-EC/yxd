@@ -60,7 +60,7 @@ bool UartTxDevice::IsTxBusy()
 {
     assert(huart != nullptr);
 
-    return HAL_UART_GetState(huart) & HAL_UART_STATE_BUSY_TX;
+    return huart->gState != HAL_UART_STATE_READY;
 }
 
 void UartManager::RegisterRx(UartRxDevice* rx_device)
