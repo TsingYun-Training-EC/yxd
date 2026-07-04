@@ -336,7 +336,7 @@ private:
         if (first_enter)
         {
             angle_last_read = angle;
-            motor_feedback.angle = angle / motor_para.reduction_rate;
+            motor_feedback.angle = Math_Wrap_Angle_Deg(angle) / motor_para.reduction_rate;
 
             first_enter = false;
             return;
