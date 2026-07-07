@@ -15,9 +15,9 @@
 
 constexpr Motor_Trait_t DJI_3508_TRAIT = {
     .name = "DJI 3508",
-    .torque_const = 20.0f * 0.3f / 16384.0f,
+    .torque_const = 20.0f * 0.3f / 19.2f / 16384.0f,
     .intensity_limit = 16384.0f,
-    .torque_limit = 20.0f * 0.3f,
+    .torque_limit = 20.0f * 0.3f / 19.2f,
     .raw_encoder_angle_min = 0.0f,
     .raw_encoder_angle_max = 360.0f
 };
@@ -33,9 +33,9 @@ constexpr Motor_Trait_t DJI_6020_TRAIT = {
 
 constexpr Motor_Trait_t DJI_2006_TRAIT = {
     .name = "DJI 2006",
-    .torque_const = 10.0f * 0.18f / 10000.0f,
+    .torque_const = 10.0f * 0.18f / 36.0f / 10000.0f,
     .intensity_limit = 10000.0f,
-    .torque_limit = 10.0f * 0.18f,
+    .torque_limit = 10.0f * 0.18f / 36.0f,
     .raw_encoder_angle_min = 0.0f,
     .raw_encoder_angle_max = 360.0f
 };
