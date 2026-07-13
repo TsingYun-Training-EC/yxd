@@ -196,6 +196,11 @@ class Matrixf {
     return data_[2];
   }
 
+  explicit operator float() const {
+    static_assert(_rows == 1 && _cols == 1, "Only 1x1 matrix can be converted to a value");
+    return data_[0];
+  }
+
  public:
   // arm matrix instance
   arm_matrix_instance_f32 arm_mat_;
