@@ -23,9 +23,11 @@ inline const char* PLOT_MODULE_NAME = "MyModule";
 
 /*
  * 通信方式选择
+ * - PLOT_USE_RTT: 使用RTT通道1 (二进制帧)，与日志(通道0)互不干扰，需OpenOCD双端口支持
+ * - PLOT_USE_UART: 使用UART DMA传输
  */
-// #define PLOT_USE_RTT                  // 使用RTT与上位机通信 (SerialPlot不支持)
-#define PLOT_USE_UART                 // 使用UART与上位机通信
+#define PLOT_USE_RTT                  // 使用RTT与上位机通信 (通道1, 端口8889)
+// #define PLOT_USE_UART                 // 使用UART与上位机通信
 constexpr uint32_t PLOT_UART_ID = 1;  // 绘图UART端口号
 
 constexpr size_t PLOT_CHANNELS_MAX_N = 16;  // 通道数量上限

@@ -100,10 +100,9 @@ void Plot_Transmit_UART()
 
 void Plot_Transmit_RTT()
 {
-    if (SEGGER_RTT_GetAvailWriteSpace(RTT_BUFFER_INDEX))
+    if (SEGGER_RTT_GetAvailWriteSpace(RTT_PLOT_BUFFER_INDEX))
     {
-        SEGGER_RTT_SetTerminal(RTT_OUT_TERMINAL);
-        SEGGER_RTT_WriteSkipNoLock(RTT_BUFFER_INDEX, plot_data, plot_data_size);
+        SEGGER_RTT_WriteSkipNoLock(RTT_PLOT_BUFFER_INDEX, plot_data, plot_data_size);
     }
 }
 
