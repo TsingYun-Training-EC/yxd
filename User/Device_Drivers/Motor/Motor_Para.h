@@ -143,4 +143,24 @@ struct Torque_Controller_Para_t
 
 #pragma endregion
 
+#pragma region Filtering Parameters
+
+/**
+ * @brief 空滤波器参数 (空结构体，仅用作占位)
+ */
+struct None_Filter_Para_t
+{
+};
+
+/**
+ * @brief 一阶滤波器参数
+ */
+struct FirstOrder_Filter_Para_t
+{
+    float alpha_speed = 1.0f;
+    float alpha_angle = 1.0f;
+};
+
+#pragma endregion
+
 #endif  // MOTOR_PARA_H

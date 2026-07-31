@@ -25,8 +25,8 @@ struct Motor_Feedback_t
     bool online;               // 是否在线
     float encoder_angle;       // 编码器角度 (deg, 0~360, 减速前, 考虑零点)
     float encoder_speed;       // 编码器速度 (rpm, 减速前)
-    float angle;               // 真实角度 (deg, 多圈)
-    float speed;               // 真实速度 (rpm)
+    float angle;               // 真实角度 (deg, 多圈, 滤波后)
+    float speed;               // 真实速度 (rpm, 滤波后)
     float intensity;           // 实际力矩 (原始值)
     float torque;              // 实际力矩 (N·m)
 

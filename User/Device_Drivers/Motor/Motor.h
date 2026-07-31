@@ -10,14 +10,17 @@
 #include "Debug_Config.h"
 #include "Motor_Config.h"
 #include "JudgeUtil.h"
+#include "Torque_Controller.h"
+#include "None_Filter.h"
 
 /**
  * @brief 电机
  * @details 这里有你需要的关于电机的一切（）
  * @tparam TDriver 电机驱动类型
  * @tparam TController 控制算法类型
+ * @tparam TFilter 滤波器类型
  */
-template<typename TDriver, template<typename...> typename TController>
+template<typename TDriver, template<typename...> typename TController = Torque_Controller, typename TFilter = None_Filter>
 class Motor
 {
 private:
@@ -26,12 +29,14 @@ private:
     using Driver_Para_t = typename TDriver::Para_t;
     using Controller_Para_t = typename Controller::Para_t;
     using Controller_Target_t = typename Controller::Target_t;
+    using Filter_Para_t = typename TFilter::Para_t;
 
     static constexpr uint32_t CONTROL_TYPE = Controller::CONTROL_TYPE;
 
 public:
     TDriver driver{};      // 电机驱动层
     Controller control{};  // 控制算法层
+    TFilter filter{};      // 滤波算法
 
     /**
      * @brief 控制目标
@@ -60,9 +65,10 @@ private:
     bool first_enter = true;
     float angle_last_read = 0.0f;
 
-    bool enabled = false;      // 电机是否已使能
-    bool last_online = false;  // 上次是否在线
-    bool initialized = false;  // 是否已完成初始化
+    bool enabled = false;       // 电机是否已使能
+    bool last_online = false;   // 上次是否在线
+    bool last_working = false;  // 上次是否正在工作
+    bool initialized = false;   // 是否已完成初始化
     bool feedback_updated = false;
 
 public:
@@ -79,8 +85,9 @@ public:
      * @param motor_para 电机基本参数
      * @param control_para 控制算法参数
      * @param name 电机名称字符串 (可为空)
+     * @param filter_para 滤波器参数
      */
-    void Init(const Driver_Para_t& driver_para, const Motor_Para_t& motor_para, const Controller_Para_t& control_para, const char* name = nullptr)
+    void Init(const Driver_Para_t& driver_para, const Motor_Para_t& motor_para, const Controller_Para_t& control_para = {}, const char* name = nullptr, const Filter_Para_t& filter_para = {})
     {
         assert(!initialized);
 
@@ -107,6 +114,9 @@ public:
 
         // 初始化控制算法
         control.Init(&driver, control_para, motor_trait);
+
+        // 初始化滤波算法
+        filter.Init(filter_para);
 
         enabled = true;
         first_enter = true;
@@ -138,28 +148,23 @@ public:
         UpdateFeedback();
 
         // 电机上线/掉线
+#ifdef REPORT_MOTOR_ONLINE_OFFLINE
         if (Online() != last_online)
         {
             const char* motor_name = name ?: "(unnamed)";
             if (Online())
             {
-                // 电机上线瞬间，重置控制状态
-                control.Reset();
-
-#ifdef REPORT_MOTOR_ONLINE_OFFLINE
                 elog_info("Motor", "Motor online: %s", motor_name);
-#endif
             }
             else
             {
-#ifdef REPORT_MOTOR_ONLINE_OFFLINE
                 elog_info("Motor", "Motor offline: %s", motor_name);
-#endif
             }
         }
-        last_online = Online();
+#endif
 
         feedback_updated = true;
+        last_online = Online();
     }
 
     /**
@@ -174,14 +179,14 @@ public:
         assert(feedback_updated);
         feedback_updated = false;
 
-        if (!Online())
+        if (Working())
         {
-            driver.StopControl();
-            return;
-        }
+            // 进入工作状态瞬间，清除控制状态
+            if (!last_working)
+            {
+                control.Reset();
+            }
 
-        if (Enabled())
-        {
             control.feedback = motor_feedback;
             control.Service(now_ms);
             driver.Control();
@@ -195,6 +200,8 @@ public:
         {
             driver.StopControl();
         }
+
+        last_working = Working();
     }
 
     /**
@@ -232,6 +239,15 @@ public:
         assert(initialized);
 
         return enabled && Global_MotorEnabled();
+    }
+
+    /**
+     * @brief 判断电机是否正在工作 (在线+使能)
+     * @return 是否正在工作
+     */
+    bool Working() const
+    {
+        return Online() && Enabled();
     }
 
     /**
@@ -328,6 +344,11 @@ private:
         // 更新反馈速度/角度
         motor_feedback.speed = speed_use / motor_para.reduction_rate;
         UpdateAngle(angle_use);
+
+        // 调用滤波器
+        if (!last_online)
+            filter.Reset();
+        filter.Filter(motor_feedback);
     }
 
     void UpdateAngle(float angle)

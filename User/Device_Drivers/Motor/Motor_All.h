@@ -12,4 +12,7 @@
 #include "DJI_Motor_Driver.h"
 #include "DM_Motor_Driver.h"
 
+#include "None_Filter.h"
+#include "FirstOrder_Filter.h"
+
 #endif  // MOTOR_ALL_H
