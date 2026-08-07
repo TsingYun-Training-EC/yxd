@@ -118,13 +118,13 @@ void Plot_Service(uint32_t now_ms)
 
 #ifdef PLOT_USE_SERIAL_PLOT
     Plot_MakeFrame_SerialPlot();
-#elifdef PLOT_USE_VOFA
+#elif defined(PLOT_USE_VOFA)
     Plot_MakeFrame_Vofa();
 #endif
 
 #ifdef PLOT_USE_UART
     Plot_Transmit_UART();
-#elifdef PLOT_USE_RTT
+#elif defined(PLOT_USE_RTT)
     Plot_Transmit_RTT();
 #endif
 }
@@ -152,13 +152,13 @@ void Plot_Init()
 
 #ifdef PLOT_USE_SERIAL_PLOT
     elog_info("Plot", "Plot software: SerialPlot");
-#elifdef PLOT_USE_VOFA
+#elif defined(PLOT_USE_VOFA)
     elog_info("Plot", "Plot software: VOFA");
 #endif
 
 #ifdef PLOT_USE_UART
     elog_info("Plot", "Plot type: UART");
-#elifdef PLOT_USE_RTT
+#elif defined(PLOT_USE_RTT)
     elog_info("Plot", "Plot type: RTT");
 #endif
 

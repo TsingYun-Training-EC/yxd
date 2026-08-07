@@ -109,13 +109,14 @@ int main(void)
   MX_FDCAN3_Init();
   MX_TIM2_Init();
   MX_TIM3_Init();
-  MX_UART5_Init();
   MX_UART7_Init();
   MX_UART8_Init();
   MX_UART9_Init();
   MX_USART1_UART_Init();
   MX_USART10_UART_Init();
   MX_SPI6_Init();
+  MX_SPI2_Init();
+  MX_UART5_Init();
   /* USER CODE BEGIN 2 */
 
     /* Init scheduler */
