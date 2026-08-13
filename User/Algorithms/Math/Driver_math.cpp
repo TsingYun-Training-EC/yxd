@@ -142,3 +142,13 @@ float Math_Ceil_To_Step(float value, float step)
 
     return ceilf(value / step) * step;
 }
+
+float Math_Smoothstep(float x)
+{
+    if (x < 0.0f)
+        return 0.0f;
+    else if (x > 1.0f)
+        return 1.0f;
+
+    return 3.0f * x * x - 2.0f * x * x * x;
+}

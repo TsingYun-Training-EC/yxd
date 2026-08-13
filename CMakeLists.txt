@@ -27,6 +27,9 @@ add_compile_options("-fstack-protector-strong")    # 栈溢出检测 (编译器�
 #add_compile_options("-fstack-protector-explicit")  # 栈溢出检测 (仅针对手动标记的函数)
 #add_compile_options("-fstack-protector-all")       # 栈溢出检测 (针对全部函数；影响性能)
 
+# 链接选项
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -u _printf_float")  # 启用标准库浮点数格式化 (%f等)
+
 # 函数: 搜索并添加指定目录下的头文件和源文件
 function(SearchFilesFrom search_path)
     # 自动递归搜索所有源文件 (.c, .cpp, .s)

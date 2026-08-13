@@ -34,6 +34,7 @@
 #include "task.h"
 #include "SEGGER_RTT.h"
 #include "Driver_RTT.h"
+#include "Plot_Config.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -73,6 +74,8 @@ void elog_port_output(const char *log, size_t size) {
     
     /* add your code here */
 
+#if !(defined(PLOT_USE_RTT) && defined(ENABLE_PLOT))
+
     if (!RTT_Initialized)
     {
         return;
@@ -88,6 +91,8 @@ void elog_port_output(const char *log, size_t size) {
     }
 
     __set_PRIMASK(primask);
+
+#endif
 }
 
 /**
