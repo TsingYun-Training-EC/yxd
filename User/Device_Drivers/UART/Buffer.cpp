@@ -5,39 +5,14 @@
 #include <algorithm>
 #include <cassert>
 
-Buffer::Buffer(size_t max_n) : max_n(max_n)
+void Buffer::init(size_t max_n)
 {
+    assert(this->max_n == 0);
     assert(max_n > 0);
+    this->max_n = max_n;
 
     buf = (uint8_t*)std::malloc(max_n);
     assert(buf != nullptr);
-}
-
-Buffer::~Buffer()
-{
-    if (buf != nullptr)
-    {
-        std::free(buf);
-        buf = nullptr;
-    }
-}
-
-Buffer::Buffer(const Buffer& src) : max_n(src.max_n), n(src.n)
-{
-    buf = (uint8_t*)std::malloc(max_n);
-    assert(buf != nullptr);
-
-    begin_i = 0;
-    if (src.n > 0)
-        std::memcpy(buf, &src.buf[src.begin_i], src.n);
-}
-
-Buffer::Buffer(Buffer&& src) noexcept : buf(src.buf), max_n(src.max_n), n(src.n), begin_i(src.begin_i)
-{
-    src.buf = nullptr;
-    src.max_n = 0;
-    src.n = 0;
-    src.begin_i = 0;
 }
 
 size_t Buffer::add(const uint8_t* data, size_t size)

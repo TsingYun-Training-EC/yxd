@@ -500,8 +500,10 @@ async def _run_with_server(
 def main() -> None:
     ap = argparse.ArgumentParser(
         description='RTT Recorder — record MCU RTT output from OpenOCD')
-    ap.add_argument('--port', type=int, default=8888,
-                    help='OpenOCD Telnet RTT port  (default: 8888)')
+    ap.add_argument('--port', type=int, default=None,
+                    help='OpenOCD Telnet RTT port (default: 8888 for ch0, 8889 for ch1)')
+    ap.add_argument('--channel', type=int, default=0, choices=[0, 1],
+                    help='RTT channel to record (0=log text, 1=plot binary, default: 0)')
     ap.add_argument('--filter', action='append', dest='filters',
                     help='Regex filter — repeatable, OR logic  '
                          '(e.g. --filter "ERROR" --filter "DATA")')
@@ -510,15 +512,17 @@ def main() -> None:
                          '(same directory as this script)')
     args = ap.parse_args()
 
+    port = args.port or (8888 if args.channel == 0 else 8889)
+
     if args.server:
         cfg_dir = os.path.dirname(os.path.abspath(__file__))
         try:
-            asyncio.run(_run_with_server(cfg_dir, args.port,
+            asyncio.run(_run_with_server(cfg_dir, port,
                                          args.filters or []))
         except KeyboardInterrupt:
             pass
     else:
-        rec = Recorder(args.port, args.filters or [])
+        rec = Recorder(port, args.filters or [])
         try:
             asyncio.run(rec.run())
         except KeyboardInterrupt:

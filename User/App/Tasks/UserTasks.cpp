@@ -1,8 +1,11 @@
 #include "Tasks.h"
 
+#include <cstdint>
+
+#include "BMI088.h"
 #include "TaskManager.h"
 #include "TestingFunction.h"
-#include "IMU_CH.h"
+#include "spi.h"
 
 #pragma region Task Instances
 
@@ -10,7 +13,7 @@
  * 在这里定义任务对象
  */
 
-IMU_CH imu{};
+BMI088 imu{};
 
 void User_TaskInstance_Init()
 {
@@ -20,7 +23,11 @@ void User_TaskInstance_Init()
      *   将任务添加到任务管理器 - AddTask(任务对象, "任务名称")
      */
 
-    imu.uart_id = 10;
+    imu.spi_handle = &hspi2;
+    imu.accel_cs_port = GPIOC;
+    imu.accel_cs_pin = GPIO_PIN_0;
+    imu.gyro_cs_port = GPIOC;
+    imu.gyro_cs_pin = GPIO_PIN_3;
     imu.Init();
     AddTask(imu, "IMUTask");
 }

@@ -8,18 +8,15 @@ class Buffer
 {
 private:
     uint8_t* buf = nullptr;
-    size_t max_n;
+    size_t max_n = 0;
     size_t n = 0;
     size_t begin_i = 0;
 
 public:
-    explicit Buffer(size_t max_n);
+    void init(size_t max_n);
 
-    ~Buffer();
-
-    Buffer(const Buffer& src);
-
-    Buffer(Buffer&& src) noexcept;
+    Buffer(const Buffer&) = delete;
+    Buffer(Buffer&&) = delete;
 
     size_t add(const uint8_t* data, size_t size);
 
