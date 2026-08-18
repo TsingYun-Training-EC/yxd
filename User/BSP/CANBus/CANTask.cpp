@@ -27,6 +27,10 @@ namespace
     volatile uint8_t s_can_bus_off_pending[CAN_BUS_NUM] = {0U, 0U, 0U};
     uint32_t s_last_bus_off_recover_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
     uint32_t s_last_bus_off_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
+    bool s_tx_fifo_full_flag[CAN_BUS_NUM] = {false, false, false};
+    uint32_t s_last_tx_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
+    uint32_t s_error_code[CAN_BUS_NUM] = {0U, 0U, 0U};
+    uint32_t s_last_error_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
     constexpr uint32_t MIN_LOG_DURATION = 1000;
 
     static FDCAN_HandleTypeDef* CAN_GetHandle(CanType_e bus)
@@ -434,6 +438,41 @@ namespace
             }
         }
     }
+
+    static void CAN_LogTxError()
+    {
+        for (int i = 0; i < CAN_BUS_NUM; i++)
+        {
+            if (s_tx_fifo_full_flag[i])
+            {
+                if (HAL_GetTick() - s_last_tx_log_tick[i] >= 1000)
+                {
+                    elog_warn("CAN", "CAN%d Tx FIFO full", i + 1);
+
+                    s_tx_fifo_full_flag[i] = false;
+                    s_last_tx_log_tick[i] = HAL_GetTick();
+                }
+            }
+
+            if (s_error_code[i])
+            {
+                if (HAL_GetTick() - s_last_error_log_tick[i] >= 1000)
+                {
+                    static const char* CAN_ERROR_MSG[] = {"", "ERROR_STUFF", "ERROR_FORM", "ERROR_ACK", "ERROR_BIT1", "ERROR_BIT0", "ERROR_CRC"};
+                    const char* error_msg;
+                    if (1 <= s_error_code[i] && s_error_code[i] <= 6)
+                        error_msg = CAN_ERROR_MSG[s_error_code[i]];
+                    else
+                        error_msg = "(unknown error code)";
+
+                    elog_warn("CAN", "CAN%d error: %d %s", i + 1, (int)s_error_code[i], error_msg);
+
+                    s_error_code[i] = 0;
+                    s_last_error_log_tick[i] = HAL_GetTick();
+                }
+            }
+        }
+    }
 }  // namespace
 
 uint8_t CAN_Init(void)
@@ -605,6 +644,19 @@ uint8_t CAN_SendFrame(CanType_e bus, uint32_t id, uint8_t is_ext, const uint8_t*
         (void)xSemaphoreGive(mutex);
     }
 
+    if (!success)
+    {
+        s_tx_fifo_full_flag[bus_index] = true;
+
+        FDCAN_ProtocolStatusTypeDef protocol_status;
+        if (HAL_FDCAN_GetProtocolStatus(hfdcan, &protocol_status) == HAL_OK)
+        {
+            uint32_t err = protocol_status.LastErrorCode;
+            if (err != FDCAN_PROTOCOL_ERROR_NONE && err != FDCAN_PROTOCOL_ERROR_NO_CHANGE)
+                s_error_code[bus_index] = err;
+        }
+    }
+
     return success;
 }
 
@@ -635,6 +687,8 @@ void CAN_Service(uint32_t wait_ms)
     const uint32_t now_tick = HAL_GetTick();
     CAN_ProcessBusOffRecovery();
     CAN_ProcessOfflineCheck(now_tick);
+
+    CAN_LogTxError();
 }
 
 uint8_t CAN_IsDeviceOnline(const CAN_Device_t* device)
@@ -695,4 +749,9 @@ extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorCallback(FDCAN_Han
     {
         CAN_MarkBusOffPendingFromIsr(hfdcan);
     }
+
+    uint32_t bus_index = CAN_GetBusIndexByHandle(hfdcan);
+    uint32_t err = protocol_status.LastErrorCode;
+    if (err != FDCAN_PROTOCOL_ERROR_NONE && err != FDCAN_PROTOCOL_ERROR_NO_CHANGE)
+        s_error_code[bus_index] = err;
 }
