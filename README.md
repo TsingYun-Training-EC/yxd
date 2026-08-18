@@ -10,11 +10,13 @@
 
 本仓库的文档由GitHub Wiki统一管理。
 
-为方便AI工具在本地查询文档，我们推荐将Wiki同步到当前目录下。可以使用下面的指令一键同步:
+[**电控工具仓库**]([https:/](https://github.com/TsingYun-RoboMaster/Electronic_Control_Toolsets)): Skills等
+
+使用脚本一键将Wiki, Skills同步到当前目录下:
 
 ```bash
-./Tools/sync_wiki.bat  # Windows
-bash Tools/sync_wiki.sh  # Linux
+# 仓库目录下执行
+python Tools/sync_wiki.py
 ```
 
 ## 注意事项

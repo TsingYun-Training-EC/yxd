@@ -33,13 +33,6 @@ obj/
 
 !.vscode/launch.json
 
-# Agents
-*.local.md
-.claude
-.codex
-.remember
-graphify-out
-
 # Python
 __pycache__
 *.egg-info
@@ -55,3 +48,13 @@ __pycache__
 
 # Wiki
 Wiki/
+
+# Agents
+CLAUDE.md
+*.local.md
+.agents
+.claude
+.codex
+.remember
+graphify-out
+skills-lock.json
