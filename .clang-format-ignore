@@ -1,8 +1,8 @@
 Core/**
 Drivers/**
 Middlewares/**
-User/Components/Judge/JudgeOfficial.h
 User/Components/EasyLogger_Port/elog_cfg.h
 User/Components/EasyLogger_Port/elog_port.cpp
 Tools/**
 User/Algorithms/Math/**
+User/Components/Judge/official_Judge_Handler.h

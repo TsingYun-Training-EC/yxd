@@ -13,12 +13,18 @@ private:
     size_t begin_i = 0;
 
 public:
+    Buffer()
+    {
+    }
+
     void init(size_t max_n);
 
     Buffer(const Buffer&) = delete;
     Buffer(Buffer&&) = delete;
 
     size_t add(const uint8_t* data, size_t size);
+
+    size_t space() const;
 
     void clear();
 

@@ -34,6 +34,11 @@ size_t Buffer::add(const uint8_t* data, size_t size)
     return size;
 }
 
+size_t Buffer::space() const
+{
+    return max_n - n;
+}
+
 void Buffer::clear()
 {
     n = 0;
