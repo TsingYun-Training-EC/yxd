@@ -13,6 +13,10 @@ private:
     size_t begin_i = 0;
 
 public:
+    Buffer()
+    {
+    }
+
     void init(size_t max_n);
 
     Buffer(const Buffer&) = delete;

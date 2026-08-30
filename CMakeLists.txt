@@ -30,6 +30,9 @@ add_compile_options("-fstack-protector-strong")    # 栈溢出检测 (编译器�
 # 链接选项
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -u _printf_float")  # 启用标准库浮点数格式化 (%f等)
 
+# 跳过 cmsis_gcc.h 中 __cmsis_start 的默认定义 (该处无法通过编译，且是死代码)
+add_compile_definitions(__PROGRAM_START)
+
 # 函数: 搜索并添加指定目录下的头文件和源文件
 function(SearchFilesFrom search_path)
     # 自动递归搜索所有源文件 (.c, .cpp, .s)
