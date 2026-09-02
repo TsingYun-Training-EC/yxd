@@ -38,7 +38,7 @@ size_t VisionFrameConstruct(const void* data, size_t data_size, uint8_t* out_buf
 
     std::memcpy(&out_buffer[3], data, data_size);
 
-    uint16_t CRC16_calc = Vision_CRC16_Modbus((const uint8_t*)data, data_size + 1);
+    uint16_t CRC16_calc = Vision_CRC16_Modbus((const uint8_t*)data, data_size);
     out_buffer[3 + data_size] = CRC16_calc;
     out_buffer[3 + data_size + 1] = CRC16_calc >> 8;
 
