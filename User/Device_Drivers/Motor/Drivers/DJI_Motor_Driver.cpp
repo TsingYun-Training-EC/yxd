@@ -213,8 +213,9 @@ void DJI_Motor_Driver::Static_Make_ControlFrames()
                     continue;
 
                 uint16_t intensity = motor->intensity_use;
-                frame[motor_i * 2] = (uint8_t)(intensity >> 8);
-                frame[motor_i * 2 + 1] = (uint8_t)intensity;
+                uint32_t motor_slot = motor_i % 4;
+                frame[motor_slot * 2] = (uint8_t)(intensity >> 8);
+                frame[motor_slot * 2 + 1] = (uint8_t)intensity;
             }
         }
     }
