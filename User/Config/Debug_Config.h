@@ -14,8 +14,8 @@
 
 #define ENABLE_HEALTH_CHECK  // 自检总开关
 
-constexpr uint32_t HEALTH_CHECK_INTERVAL = 1000;      // 自检总间隔 (ms)
-constexpr uint32_t HEALTH_CHECK_ITEM_INTERVAL = 100;  // 两个自检项目之间的间隔 (ms)
+constexpr uint32_t HEALTH_CHECK_INTERVAL = 2000;      // 自检总间隔 (ms)
+constexpr uint32_t HEALTH_CHECK_ITEM_INTERVAL = 200;  // 两个自检项目之间的间隔 (ms)
 
 #define ENABLE_STACK_WATERMARK_CHECK                     // 启用任务栈水位检查
 #define HALT_ON_TASK_STACK_OVERFLOW                      // 任务发生栈溢出时令程序崩溃

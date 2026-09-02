@@ -45,6 +45,7 @@ void TaskManager::Start()
 [[noreturn]] void __attribute__((stack_protect)) TaskManager::ThreadEntry(void* arguments)
 {
     TaskInfo* task = (TaskInfo*)arguments;
+    uint32_t prev_wake_time = osKernelGetTickCount();
 
     while (true)
     {
@@ -59,7 +60,7 @@ void TaskManager::Start()
         }
 
         // 调用系统延时，移交控制权
-        osDelay(task->para.period_ms);
+        vTaskDelayUntil(&prev_wake_time, task->para.period_ms);
     }
 }
 
