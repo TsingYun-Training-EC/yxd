@@ -10,6 +10,8 @@
 #define REPORT_MOTOR_ONLINE_OFFLINE      // 记录电机上线/下线
 #define REPORT_MOTOR_UNEXPECTED_OFFLINE  // 记录电机非预期掉线 (电管输出口有供电，但电机不在线)
 
+constexpr size_t GLOBAL_MOTOR_MAX_N = 32;  // 全局电机最大数量
+
 /*
  * DM电机配置
  */

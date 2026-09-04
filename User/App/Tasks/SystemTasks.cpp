@@ -3,22 +3,20 @@
 #include "Health.h"
 #include "CANTask.h"
 #include "TaskManager.h"
-#include "DJI_Motor_Driver.h"
-#include "DM_Motor_Driver.h"
+#include "MotorTask.h"
 #include "StopMode.h"
 #include "Plot.h"
 
-void CANTask_Service(uint32_t)
+void CANTask_Service(uint32_t now_ms)
 {
-    DJI_Motor_Driver::Static_Service();
-    DM_Motor_Driver::Static_Service();
+    MotorTask_Service(now_ms);
 
     CAN_Service(0);
 }
 
 constexpr TaskPara CANTask_Para = {
     .period_ms = 1,
-    .stack_words = 1024,
+    .stack_words = 2048,
     .priority = kPriorityFeedbackBus
 };
 
@@ -32,8 +30,7 @@ void SystemTasks_Init()
     AddTask(CANTask_Service, "CANTask", CANTask_Para);
 
     // 初始化CAN设备相关服务
-    DJI_Motor_Driver::Static_Init();
-    DM_Motor_Driver::Static_Init();
+    MotorTask_Init();
 
     // 初始化急停服务
     AddTask(StopMode::stop, "StopModeTask");
