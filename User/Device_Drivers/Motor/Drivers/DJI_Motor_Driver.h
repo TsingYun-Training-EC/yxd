@@ -59,6 +59,8 @@ public:
 private:
     uint16_t GetFeedbackID() const;
 
+    uint32_t GetMotorIndex() const;
+
     void CAN_RxCallback(const CAN_Frame_t* frame);
 
     static void CAN_RxCallback_Wrapper(void* context, const CAN_Frame_t* frame);
@@ -66,9 +68,9 @@ private:
 #pragma region Static Service
 
 public:
-    inline static DJI_Motor_Driver* motors[CAN_BUS_NUM][12];
-    inline static bool frame_enabled[CAN_BUS_NUM][3];
-    inline static uint8_t control_frames[CAN_BUS_NUM][3][8];
+    inline static DJI_Motor_Driver* motors[CAN_BUS_NUM][20];
+    inline static bool frame_enabled[CAN_BUS_NUM][5];
+    inline static uint8_t control_frames[CAN_BUS_NUM][5][8];
     inline static bool motor_conflict_flag = false;
 
     inline static bool static_initialized = false;

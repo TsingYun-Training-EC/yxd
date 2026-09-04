@@ -58,10 +58,11 @@ struct Motor_Para_t
  */
 enum class DJI_Motor_Type
 {
-    None = 0,      // (无效值)
-    DJI_3508 = 1,  // DJI3508
-    DJI_6020 = 2,  // DJI6020
-    DJI_2006 = 3,  // DJI2006
+    None = 0,              // (无效值)
+    DJI_3508 = 1,          // DJI3508
+    DJI_6020 = 2,          // DJI6020 (电压控制)
+    DJI_2006 = 3,          // DJI2006
+    DJI_6020_Current = 4,  // DJI6020 (电流控制)
 };
 
 /**

@@ -23,7 +23,16 @@ constexpr Motor_Trait_t DJI_3508_TRAIT = {
 };
 
 constexpr Motor_Trait_t DJI_6020_TRAIT = {
-    .name = "DJI 6020",
+    .name = "DJI 6020 (Voltage)",
+    .torque_const = 3.0f * 0.741f / 25000.0f,
+    .intensity_limit = 25000.0f,
+    .torque_limit = 3.0f * 0.741f,
+    .raw_encoder_angle_min = 0.0f,
+    .raw_encoder_angle_max = 360.0f
+};
+
+constexpr Motor_Trait_t DJI_6020_CURRENT_TRAIT = {
+    .name = "DJI 6020 (Current)",
     .torque_const = 3.0f * 0.741f / 16384.0f,
     .intensity_limit = 16384.0f,
     .torque_limit = 3.0f * 0.741f,
@@ -46,6 +55,8 @@ void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type,
 {
     assert(para.motor_type != DJI_Motor_Type::None);
     assert(1 <= para.motor_id && para.motor_id <= 8);
+    bool is_6020 = para.motor_type == DJI_Motor_Type::DJI_6020 || para.motor_type == DJI_Motor_Type::DJI_6020_Current;
+    assert(!is_6020 || para.motor_id <= 7);
     assert(control_type == MOTOR_INTENSITY_CONTROL);
 
     this->para = para;
@@ -53,10 +64,18 @@ void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type,
 
     // 添加到全局电机数组
     assert(static_initialized);
-    uint32_t motor_i = GetFeedbackID() - 0x201;
+    uint32_t motor_i = GetMotorIndex();
     auto& motor_ptr = motors[(uint32_t)para.can_type][motor_i];
     frame_enabled[(uint32_t)para.can_type][motor_i / 4] = true;
-    if (motor_ptr != nullptr)  // 检查电机ID冲突
+
+    // 检查电机ID冲突
+    bool is_6020_conflict = false;
+    if (is_6020)
+    {
+        uint32_t other_i = 4 <= motor_i && motor_i <= 11 ? motor_i + 8 : motor_i - 8;
+        is_6020_conflict = motors[(uint32_t)para.can_type][other_i] != nullptr;
+    }
+    if (motor_ptr != nullptr || is_6020_conflict)
     {
         motor_conflict_flag = true;
         const char* motor1 = motor_ptr->name ?: "(unnamed)";
@@ -119,6 +138,9 @@ const Motor_Trait_t& DJI_Motor_Driver::GetMotorTrait() const
         case DJI_Motor_Type::DJI_6020:
             return DJI_6020_TRAIT;
 
+        case DJI_Motor_Type::DJI_6020_Current:
+            return DJI_6020_CURRENT_TRAIT;
+
         case DJI_Motor_Type::DJI_2006:
             return DJI_2006_TRAIT;
 
@@ -144,8 +166,33 @@ float DJI_Motor_Driver::GetIntensity() const
 
 uint16_t DJI_Motor_Driver::GetFeedbackID() const
 {
-    uint16_t feedback_id_base = para.motor_type == DJI_Motor_Type::DJI_6020 ? 0x204 : 0x200;
+    bool is_6020 = para.motor_type == DJI_Motor_Type::DJI_6020 || para.motor_type == DJI_Motor_Type::DJI_6020_Current;
+    uint16_t feedback_id_base = is_6020 ? 0x204 : 0x200;
     return feedback_id_base + para.motor_id;
+}
+
+uint32_t DJI_Motor_Driver::GetMotorIndex() const
+{
+    uint32_t motor_index_base;
+    switch (para.motor_type)
+    {
+        case DJI_Motor_Type::DJI_3508:
+        case DJI_Motor_Type::DJI_2006:
+            motor_index_base = 0;
+            break;
+
+        case DJI_Motor_Type::DJI_6020:
+            motor_index_base = 4;
+            break;
+
+        case DJI_Motor_Type::DJI_6020_Current:
+            motor_index_base = 12;
+            break;
+
+        default:
+            assert(false);
+    }
+    return motor_index_base + para.motor_id - 1;
 }
 
 void DJI_Motor_Driver::CAN_RxCallback(const CAN_Frame_t* frame)
@@ -200,7 +247,7 @@ void DJI_Motor_Driver::Static_Make_ControlFrames()
 
     for (uint32_t can_i = 0; can_i < CAN_BUS_NUM; can_i++)
     {
-        for (uint32_t frame_i = 0; frame_i < 3; frame_i++)
+        for (uint32_t frame_i = 0; frame_i < 5; frame_i++)
         {
             if (!frame_enabled[can_i][frame_i])
                 continue;
@@ -223,10 +270,10 @@ void DJI_Motor_Driver::Static_Make_ControlFrames()
 
 void DJI_Motor_Driver::Static_Send_ControlFrames()
 {
-    constexpr uint16_t DJI_CONTROL_FRAME_ID[] = {0x200, 0x1FF, 0x2FF};
+    constexpr uint16_t DJI_CONTROL_FRAME_ID[] = {0x200, 0x1FF, 0x2FF, 0x1FE, 0X2FE};
     for (uint32_t can_i = 0; can_i < CAN_BUS_NUM; can_i++)
     {
-        for (uint32_t frame_i = 0; frame_i < 3; frame_i++)
+        for (uint32_t frame_i = 0; frame_i < 5; frame_i++)
         {
             if (!frame_enabled[can_i][frame_i])
                 continue;
