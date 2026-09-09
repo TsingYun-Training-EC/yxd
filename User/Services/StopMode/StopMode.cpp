@@ -42,6 +42,10 @@ void StopMode::Service(uint32_t now_ms)
 
     this->state.store(state, std::memory_order_acq_rel);
 
+#ifdef DUAL_BOARD
+    SyncStopState();
+#endif
+
     // 进入/退出急停
     bool now_stop = state != StopState::Working;
     if (last_stop && !now_stop)  // 退出急停
@@ -131,6 +135,14 @@ void StopMode::UpdateOtherBoardState()
     {
         other_board_state = receiver.data.stop_state;
     }
+#endif
+}
+
+void StopMode::SyncStopState() const
+{
+#ifdef DUAL_BOARD
+    auto& transmitter = BoardLinkTask::link.transmitter;
+    transmitter.data.stop_state = state.load();
 #endif
 }
 
