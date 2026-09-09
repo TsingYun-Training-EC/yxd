@@ -6,6 +6,8 @@
 #include <atomic>
 #include <optional>
 #include <functional>
+#include <cstdlib>
+#include "ContextType.h"
 
 uint32_t GetMessagingTimestamp();  // 获取消息时间戳
 
@@ -24,6 +26,22 @@ class Output;
 template<typename T>
 class Input;
 
+using TopicHook_Callback = void(void* data, uint32_t expiry, void* context);
+
+struct TopicHook
+{
+    TopicHook_Callback* callback;
+    void* context;
+    TopicHook* next;
+};
+
+template<typename TCallable, typename T>
+struct _CallableExtractor
+{
+    using TResult_Raw = std::invoke_result_t<TCallable, const T&>;
+    using TResult = std::remove_cv_t<std::remove_reference_t<TResult_Raw>>;
+};
+
 /**
  * @brief 数据传输话题
  * @tparam T 数据类型
@@ -39,6 +57,8 @@ private:
     std::atomic_bool has_output = false;  // 是否有绑定的输出者
     uint32_t next_version_id = 1;         // 下一个数据版本ID
 
+    TopicHook* hook_head = nullptr;
+
 public:
     Topic()
     {
@@ -49,6 +69,99 @@ public:
 
     friend class Output<T>;
     friend class Input<T>;
+
+    template<typename U>
+    friend class Topic;
+
+private:
+    static Topic& allocInstance()
+    {
+        assert(GetContextType() == ContextType::Init);
+
+        auto* topic = (Topic*)std::malloc(sizeof(Topic));
+        assert(topic != nullptr);
+
+        new (topic) Topic();
+
+        return *topic;
+    }
+
+    void publish(const T& data, uint32_t expiry)
+    {
+        // 计算有效期
+        uint32_t timestamp = GetMessagingTimestamp();
+        uint32_t expire_time = timestamp + expiry;
+        expire_time = expire_time > timestamp ? expire_time : UINT32_MAX;  // 防溢出
+
+        // 选择写入缓冲区
+        bool buf_flag_0 = buf_flag.load(std::memory_order_acquire);
+        auto* write_buf = buf_flag_0 ? &buf_1 : &buf_0;
+
+        // 写入数据
+        write_buf->data = data;
+        write_buf->timestamp = timestamp;
+        write_buf->expire_time = expire_time;
+        write_buf->version_id = next_version_id++;
+
+        // 读写缓冲区交换
+        buf_flag.store(!buf_flag_0, std::memory_order_release);
+
+        // 触发话题钩子
+        for (auto* node = hook_head; node != nullptr; node = node->next)
+        {
+            (*node->callback)(&write_buf->data, expiry, node->context);
+        }
+    }
+
+    /**
+     * @brief 注册话题钩子 (数据发布时自动调用的回调函数)
+     * @param callback 回调函数
+     * @param context 上下文指针
+     */
+    void registerHook(TopicHook_Callback* callback, void* context)
+    {
+        assert(GetContextType() == ContextType::Init);
+
+        auto* hook = (TopicHook*)std::malloc(sizeof(TopicHook));
+        assert(hook != nullptr);
+        new (hook) TopicHook{.callback = callback, .context = context, .next = hook_head};
+        hook_head = hook;
+    }
+
+public:
+    template<typename TCallable>
+    Topic<typename _CallableExtractor<TCallable, T>::TResult>& transform(TCallable func)
+    {
+        assert(GetContextType() == ContextType::Init);
+
+        using TResult = typename _CallableExtractor<TCallable, T>::TResult;
+        struct Context
+        {
+            TCallable func;
+            Topic<TResult> new_topic{};
+        };
+
+        auto* context = (Context*)std::malloc(sizeof(Context));
+        new (context) Context{.func = func};
+        context->new_topic.has_output.store(true);
+
+        auto hook_callback = [](void* data, uint32_t expiry, void* context_ptr)
+        {
+            auto* context = (Context*)context_ptr;
+
+            auto result = std::invoke(context->func, *(const T*)data);
+            context->new_topic.publish(result, expiry);
+        };
+        registerHook(hook_callback, context);
+
+        return context->new_topic;
+    }
+
+    template<typename TCallable>
+    friend Topic<typename _CallableExtractor<TCallable, T>::TResult>& operator>>(Topic& topic, TCallable func)
+    {
+        return topic.transform(func);
+    }
 };
 
 /**
@@ -136,23 +249,7 @@ public:
             return;
         }
 
-        // 计算有效期
-        uint32_t timestamp = GetMessagingTimestamp();
-        uint32_t expire_time = timestamp + expiry;
-        expire_time = expire_time > timestamp ? expire_time : UINT32_MAX;  // 防溢出
-
-        // 选择写入缓冲区
-        bool buf_flag = topic->buf_flag.load(std::memory_order_acquire);
-        auto* write_buf = buf_flag ? &topic->buf_1 : &topic->buf_0;
-
-        // 写入数据
-        write_buf->data = data;
-        write_buf->timestamp = timestamp;
-        write_buf->expire_time = expire_time;
-        write_buf->version_id = topic->next_version_id++;
-
-        // 读写缓冲区交换
-        topic->buf_flag.store(!buf_flag, std::memory_order_release);
+        topic->publish(data, expiry);
     }
 
     /**
@@ -204,6 +301,33 @@ public:
     {
         output.bind(topic);
         return topic;
+    }
+
+    Topic<T>& bindDirect(Input<T>& input)
+    {
+        auto& topic = Topic<T>::allocInstance();
+        bind(topic);
+        input.bind(topic);
+        return topic;
+    }
+
+    friend Topic<T>& operator>>(Output& output, Input<T>& input)
+    {
+        return output.bindDirect(input);
+    }
+
+    template<typename TCallable>
+    Topic<typename _CallableExtractor<TCallable, T>::TResult>& transformDirect(TCallable func)
+    {
+        auto& topic = Topic<T>::allocInstance();
+        bind(topic);
+        return topic.transform(func);
+    }
+
+    template<typename TCallable>
+    friend Topic<typename _CallableExtractor<TCallable, T>::TResult>& operator>>(Output& output, TCallable func)
+    {
+        return output.transformDirect(func);
     }
 };
 
