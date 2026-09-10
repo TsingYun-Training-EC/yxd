@@ -1,0 +1,79 @@
+#include "GimbalPitch.h"
+
+#include "Plot.h"
+
+void GimbalPitch::Init(const GimbalPitch_Para& para)
+{
+    this->para = para;
+    this->para.motor_para.use_ext_angle_feedback = this->para.motor_para.use_ext_speed_feedback = true;
+    this->para.motor_para.power_type = PowerType::Gimbal;
+
+    motor.Init(para.driver_para, para.motor_para, para.pid_para, name);
+}
+
+void GimbalPitch::Service(uint32_t)
+{
+    imu_in.refresh();
+    pitch_target_in.refresh();
+
+    Service_UpdateFeedback();
+    Service_Control();
+
+    Plot_Set(name, {motor.target.angle, motor.feedback.angle});
+}
+
+bool GimbalPitch::HealthCheck()
+{
+    return motor.HealthCheck();
+}
+
+TaskPara GimbalPitch::GetTaskPara()
+{
+    return {
+        .period_ms = 1,
+        .stack_words = 1024,
+        .priority = kPriorityControl
+    };
+}
+
+void GimbalPitch::RefreshPara(const PID_Controller_Para_t& pid_para)
+{
+    this->para.pid_para = pid_para;
+    motor.RefreshPara(pid_para);
+}
+
+void GimbalPitch::Service_UpdateFeedback()
+{
+    if (imu_in.available())
+    {
+        // 传入外部反馈 (IMU)
+        auto imu_attitude = *imu_in;
+        motor.SetExtAngleFeedback(Math_Wrap_Angle_Deg_360(imu_attitude.angle.pitch));
+        motor.SetExtSpeedFeedback(imu_attitude.pitch_speed() / 360.0f * 60.0f);
+    }
+}
+
+void GimbalPitch::Service_Control()
+{
+    bool work = pitch_target_in.available() && imu_in.available();
+    if (!work)
+    {
+        motor.SetEnabled(false);
+        return;
+    }
+
+    motor.SetEnabled(true);
+
+    // 重力补偿力矩计算
+    auto imu_attitude = *imu_in;
+    float gravity_compensation = para.gravity_compensation_torque * cos(imu_attitude.angle.pitch / 360.0f * (2.0f * PI));
+
+    // 设置控制目标
+    auto target = *pitch_target_in;
+    motor.target = {
+        .angle = target.angle,
+        .enable_angle_loop = true,
+        .torque_ff = gravity_compensation,
+        .speed_ff = target.speed / 360.0f * 60.0f  // 速度前馈
+    };
+}

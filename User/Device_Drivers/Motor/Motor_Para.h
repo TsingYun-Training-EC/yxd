@@ -6,6 +6,7 @@
 #include "CAN_Para.h"
 #include "Driver_math.h"
 #include "Judge_Para.h"
+#include "SMC_Para.h"
 
 #pragma region Motor Universal Parameters
 
@@ -141,6 +142,11 @@ struct MIT_Controller_Para_t
 struct Torque_Controller_Para_t
 {
 };
+
+/**
+ * @brief 电机滑模控制器参数
+ */
+using SMC_Controller_Para_t = SMC_Para_t;
 
 #pragma endregion
 

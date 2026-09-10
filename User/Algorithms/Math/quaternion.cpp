@@ -1,5 +1,6 @@
 #include "quaternion.h"
 
+#include "Driver_math.h"
 #include "matrix_print.h"
 #include "matrix_print.h"
 #include "matrix_print.h"
@@ -92,28 +93,24 @@ Matrixf<3, 3> Quaternion::toRotationMatrix() const
 
 Vectorf<3> Quaternion::toEulerAngles() const
 {
-    // roll (绕 X 轴)
-    float sinr_cosp = 2.0f * (w * x + y * z);
-    float cosr_cosp = 1.0f - 2.0f * (x * x + y * y);
-    float roll = std::atan2(sinr_cosp, cosr_cosp);
-
-    // pitch (绕 Y 轴)
-    float sinp = 2.0f * (w * y - z * x);
+    // R = Rz(yaw) * Rx(pitch) * Ry(roll)
+    float sinp = 2.0f * (w * x + y * z);
     float pitch;
     if (std::fabs(sinp) >= 1.0f)
     {
-        // Gimbal lock: 取 ±π/2
         pitch = sinp > 0.0f ? PI / 2 : -PI / 2;
-    }
-    else
-    {
-        pitch = std::asin(sinp);
+
+        // 万向节锁时yaw和roll耦合，约定roll为0。
+        float roll = 0.0f;
+        float yaw = std::atan2(2.0f * (x * y + w * z),
+                                1.0f - 2.0f * (y * y + z * z));
+        float data[3] = {roll, pitch, yaw};
+        return Vectorf<3>(data);
     }
 
-    // yaw (绕 Z 轴)
-    float siny_cosp = 2.0f * (w * z + x * y);
-    float cosy_cosp = 1.0f - 2.0f * (y * y + z * z);
-    float yaw = std::atan2(siny_cosp, cosy_cosp);
+    pitch = std::asin(sinp);
+    float roll = std::atan2(2.0f * (w * y - x * z), 1.0f - 2.0f * (x * x + y * y));
+    float yaw = std::atan2(2.0f * (w * z - x * y), 1.0f - 2.0f * (x * x + z * z));
 
     float data[3] = {roll, pitch, yaw};
     return Vectorf<3>(data);
@@ -137,11 +134,16 @@ Quaternion Quaternion::FromEulerAngles(float roll, float pitch, float yaw)
     float sy = arm_sin_f32(yaw * 0.5f);
 
     return Quaternion(
-        cr * cp * cy + sr * sp * sy,
-        sr * cp * cy - cr * sp * sy,
-        cr * sp * cy + sr * cp * sy,
-        cr * cp * sy - sr * sp * cy
+        cr * cp * cy - sr * sp * sy,
+        cr * sp * cy - sr * cp * sy,
+        sr * cp * cy + cr * sp * sy,
+        cr * cp * sy + sr * sp * cy
     );
+}
+
+Quaternion Quaternion::FromEulerAngles(const EulerAngle& euler_angle)
+{
+    return FromEulerAngles(Math_Deg_To_Rad(euler_angle.roll), Math_Deg_To_Rad(euler_angle.pitch), Math_Deg_To_Rad(euler_angle.yaw));
 }
 
 namespace quat

@@ -8,6 +8,7 @@
 #include "Torque_Controller.h"
 #include "PID_Controller.h"
 #include "MIT_Controller.h"
+#include "SMC_Controller.h"
 
 #include "DJI_Motor_Driver.h"
 #include "DM_Motor_Driver.h"
