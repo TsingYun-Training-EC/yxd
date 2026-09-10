@@ -114,6 +114,7 @@ struct SMC_Controller_Target_t
     float speed = 0.0f;             // 目标速度 (rpm)
     float angle = 0.0f;             // 目标角度 (deg，多圈)
     bool enable_angle_loop = true;  // 是否启用角度环
+    float torque_ff = 0.0f;         // 前馈力矩 (N·m)
 };
 
 #pragma endregion

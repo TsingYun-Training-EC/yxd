@@ -16,6 +16,8 @@ struct GimbalYaw_Para
     Motor_Para_t motor_para{};          // 电机基本参数 (请标定正方向(向左转头)、零点)
 
     SMC_Para_t smc_para{};  // SMC控制参数
+
+    float yaw_rotational_inertia = 0.0f;  // 云台关于yaw轴的转动惯量 (kg·m²)
 };
 
 /**
@@ -28,6 +30,7 @@ struct GimbalPitch_Para
 
     PID_Controller_Para_t pid_para{};  // PID控制参数
 
+    float pitch_rotational_inertia = 0.0f;     // 云台关于pitch轴的转动惯量 (kg·m²)
     float gravity_compensation_torque = 0.0f;  // pitch重力补偿力矩 (N·m, pitch水平时能让云台平衡的力矩)
 };
 
@@ -38,7 +41,7 @@ struct GimbalTarget
 {
     float angle = 0.0f;  // 目标角度 (deg)
     float speed = 0.0f;  // 速度前馈 (deg/s)
-    float acc = 0.0f;    // 加速度前馈
+    float acc = 0.0f;    // 加速度前馈 (deg/s²)
 };
 
 /**

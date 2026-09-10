@@ -77,7 +77,10 @@ public:
         smc.Set_Velocity(feedback.speed * 6.0f);  // rpm -> deg/s
         smc.TIM_Adjust_PeriodElapsedCallback();
 
-        driver->SetIntensity(smc.Get_Out());
+        float intensity_out = smc.Get_Out();
+        intensity_out += target.torque_ff / motor_trait.torque_const;
+
+        driver->SetIntensity(intensity_out);
     }
 
     /**

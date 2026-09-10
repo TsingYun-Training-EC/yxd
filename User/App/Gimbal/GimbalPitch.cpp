@@ -64,16 +64,21 @@ void GimbalPitch::Service_Control()
 
     motor.SetEnabled(true);
 
+    auto target = *pitch_target_in;
+
     // 重力补偿力矩计算
     auto imu_attitude = *imu_in;
     float gravity_compensation = para.gravity_compensation_torque * cos(imu_attitude.angle.pitch / 360.0f * (2.0f * PI));
 
+    // 加速度前馈
+    float acc_rad = target.acc / 360.0f * (2.0f * PI);
+    float acc_torque = acc_rad * para.pitch_rotational_inertia;
+
     // 设置控制目标
-    auto target = *pitch_target_in;
     motor.target = {
         .angle = target.angle,
         .enable_angle_loop = true,
-        .torque_ff = gravity_compensation,
+        .torque_ff = gravity_compensation + acc_torque,
         .speed_ff = target.speed / 360.0f * 60.0f  // 速度前馈
     };
 }
