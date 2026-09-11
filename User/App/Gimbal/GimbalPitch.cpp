@@ -51,6 +51,11 @@ void GimbalPitch::Service_UpdateFeedback()
         motor.SetExtAngleFeedback(Math_Wrap_Angle_Deg_360(imu_attitude.angle.pitch));
         motor.SetExtSpeedFeedback(imu_attitude.pitch_speed() / 360.0f * 60.0f);
     }
+
+    // 输出反馈值
+    GimbalFeedback feedback = {.angle = motor.feedback.angle, .speed = motor.feedback.speed};
+    pitch_feedback_out.setExpiry(100);
+    pitch_feedback_out.write(feedback);
 }
 
 void GimbalPitch::Service_Control()
