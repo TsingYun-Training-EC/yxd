@@ -74,11 +74,13 @@ private:
 
     bool motor_error_state = false;
 
+    uint32_t control_duration = 1;
+
 public:
     using Para_t = DM_Motor_Para_t;
 
 public:
-    void Init(const DM_Motor_Para_t& para, uint32_t control_type, bool reverse);
+    void Init(const DM_Motor_Para_t& para, uint32_t control_type, bool reverse, uint32_t control_duration);
 
     void UpdateFeedback();
 

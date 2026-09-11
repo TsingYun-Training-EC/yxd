@@ -21,4 +21,6 @@ void MotorTask_Init();
 
 void MotorTask_Service(uint32_t now_ms);
 
+extern uint32_t g_motor_control_cycle;
+
 #endif  // MOTOR_TASK_H

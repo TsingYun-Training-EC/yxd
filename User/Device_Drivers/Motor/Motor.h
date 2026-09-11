@@ -102,7 +102,7 @@ public:
 
         // 初始化驱动层
         driver.name = name;
-        driver.Init(driver_para, CONTROL_TYPE, motor_para.reverse);
+        driver.Init(driver_para, CONTROL_TYPE, motor_para.reverse, motor_para.control_duration);
         motor_trait = driver.GetMotorTrait();
 
         // 根据减速比，修正力矩常数/力矩上限
@@ -241,6 +241,9 @@ private:
     void MotorTask_Service()
     {
         assert(initialized);
+
+        if (g_motor_control_cycle % para.control_duration != 0)
+            return;
 
         uint32_t now_ms = osKernelGetTickCount();
 
@@ -402,6 +405,8 @@ private:
         assert(0.0f <= motor_para.encoder_zero_pos && motor_para.encoder_zero_pos <= 360.0f);
 
         assert(para.reduction_rate > 0.0f);
+
+        assert(para.control_duration > 0);
 
         if (motor_para.use_angle_limit)
         {

@@ -8,6 +8,7 @@
 #include "elog.h"
 #include "IRQ.h"
 #include "Debug_Config.h"
+#include "MotorTask.h"
 
 #pragma region DJI Motor Traits
 
@@ -51,7 +52,7 @@ constexpr Motor_Trait_t DJI_2006_TRAIT = {
 
 #pragma endregion
 
-void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type, bool reverse)
+void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type, bool reverse, uint32_t control_duration)
 {
     assert(para.motor_type != DJI_Motor_Type::None);
     assert(1 <= para.motor_id && para.motor_id <= 8);
@@ -61,12 +62,12 @@ void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type,
 
     this->para = para;
     this->reverse = reverse;
+    this->control_duration = control_duration;
 
     // 添加到全局电机数组
     assert(static_initialized);
     uint32_t motor_i = GetMotorIndex();
     auto& motor_ptr = motors[(uint32_t)para.can_type][motor_i];
-    frame_enabled[(uint32_t)para.can_type][motor_i / 4] = true;
 
     // 检查电机ID冲突
     bool is_6020_conflict = false;
@@ -218,8 +219,6 @@ void DJI_Motor_Driver::Static_Init()
     assert(!static_initialized);
 
     std::memset(&motors, 0, sizeof(motors));
-    std::memset(&control_frames, 0, sizeof(control_frames));
-    std::memset(&frame_enabled, 0, sizeof(frame_enabled));
     motor_conflict_flag = false;
 
     static_initialized = true;
@@ -229,56 +228,40 @@ void DJI_Motor_Driver::Static_Service()
 {
     assert(static_initialized);
 
-    if (!Global_MotorEnabled())
-    {
-        std::memset(&control_frames, 0, sizeof(control_frames));
-    }
-    else
-    {
-        Static_Make_ControlFrames();
-    }
-
     Static_Send_ControlFrames();
 }
 
-void DJI_Motor_Driver::Static_Make_ControlFrames()
+void DJI_Motor_Driver::Static_Send_ControlFrames()
 {
-    std::memset(&control_frames, 0, sizeof(control_frames));
+    bool enabled = Global_MotorEnabled();
+
+    constexpr uint16_t DJI_CONTROL_FRAME_ID[] = {0x200, 0x1FF, 0x2FF, 0x1FE, 0X2FE};
 
     for (uint32_t can_i = 0; can_i < CAN_BUS_NUM; can_i++)
     {
         for (uint32_t frame_i = 0; frame_i < 5; frame_i++)
         {
-            if (!frame_enabled[can_i][frame_i])
-                continue;
+            uint8_t frame[8] = {};
+            bool should_send = false;
 
-            uint8_t* frame = control_frames[can_i][frame_i];
             for (uint32_t motor_i = frame_i * 4; motor_i <= frame_i * 4 + 3; motor_i++)
             {
                 const auto* motor = motors[can_i][motor_i];
                 if (motor == nullptr)
                     continue;
 
-                uint16_t intensity = motor->intensity_use;
+                uint16_t intensity = enabled ? motor->intensity_use : 0;
                 uint32_t motor_slot = motor_i % 4;
                 frame[motor_slot * 2] = (uint8_t)(intensity >> 8);
                 frame[motor_slot * 2 + 1] = (uint8_t)intensity;
+
+                should_send |= g_motor_control_cycle % motor->control_duration == 0;
             }
-        }
-    }
-}
 
-void DJI_Motor_Driver::Static_Send_ControlFrames()
-{
-    constexpr uint16_t DJI_CONTROL_FRAME_ID[] = {0x200, 0x1FF, 0x2FF, 0x1FE, 0X2FE};
-    for (uint32_t can_i = 0; can_i < CAN_BUS_NUM; can_i++)
-    {
-        for (uint32_t frame_i = 0; frame_i < 5; frame_i++)
-        {
-            if (!frame_enabled[can_i][frame_i])
-                continue;
-
-            CAN_SendFrame((CanType_e)can_i, DJI_CONTROL_FRAME_ID[frame_i], false, control_frames[can_i][frame_i], 8);
+            if (should_send)
+            {
+                CAN_SendFrame((CanType_e)can_i, DJI_CONTROL_FRAME_ID[frame_i], false, frame, 8);
+            }
         }
     }
 }

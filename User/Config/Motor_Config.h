@@ -20,6 +20,6 @@ constexpr size_t GLOBAL_MOTOR_MAX_N = 32;  // 全局电机最大数量
 
 constexpr size_t DM_MOTOR_MAX_N = 16;  // DM电机数量上限
 
-constexpr uint32_t DM_ENABLE_FRAME_DURATION = 10;  // DM电机工作时，每隔多长时间发送一次使能帧 (ms)
+constexpr uint32_t DM_ENABLE_FRAME_DURATION = 10;  // DM电机工作时，每隔多少控制周期发一次使能帧
 
 #endif  // MOTOR_CONFIG_H

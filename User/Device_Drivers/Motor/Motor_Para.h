@@ -48,6 +48,8 @@ struct Motor_Para_t
     float angle_limit_max = 0.0f;  // 限位角度上限 (deg, 对应编码器角度, [-360, 360])
 
     PowerType power_type = PowerType::Chassis;  // 电源类型
+
+    uint32_t control_duration = 1;  // 控制周期 (ms)
 };
 
 #pragma endregion

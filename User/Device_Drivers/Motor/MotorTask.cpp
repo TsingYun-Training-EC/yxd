@@ -31,7 +31,11 @@ void MotorTask_Service(uint32_t now_ms)
 
     DJI_Motor_Driver::Static_Service();
     DM_Motor_Driver::Static_Service();
+
+    g_motor_control_cycle++;
 }
 
 MotorRegistry g_motor_registry[GLOBAL_MOTOR_MAX_N];
 std::atomic<size_t> g_motor_count = 0;
+
+uint32_t g_motor_control_cycle;
