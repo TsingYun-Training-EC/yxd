@@ -1,5 +1,7 @@
 #include "PIDTask.h"
 
+#include "PreciseTime.h"
+
 void Class_PID::Init(float __K_P,
                      float __K_I,
                      float __K_D,
@@ -167,6 +169,14 @@ float Class_PID::ComputeVariableIntegralRatio(float abs_error) const
 
 void Class_PID::TIM_Adjust_PeriodElapsedCallback()
 {
+    // 自动计算dt
+    if (last_handle_time > 0.0f)
+    {
+        float time_now = PreciseTime() / 1000.0f;
+        D_T = time_now - last_handle_time;
+        last_handle_time = time_now;
+    }
+
     float p_out = 0.0f;
     float i_out = 0.0f;
     float d_out_raw = 0.0f;

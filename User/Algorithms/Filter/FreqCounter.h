@@ -2,8 +2,8 @@
 #define FREQ_COUNTER_H
 
 #include <cstdint>
-#include "cmsis_os2.h"
 #include "IRQ.h"
+#include "PreciseTime.h"
 
 /**
  * @brief 频率统计算法 (自适应一阶滤波)
@@ -20,7 +20,7 @@ public:
 
 private:
     uint32_t event_cnt = 0;
-    uint32_t last_tick = 0;
+    float last_time = 0.0f;
     uint32_t last_cnt = 0;
     float filtered_freq = 0.0f;
 
@@ -70,22 +70,17 @@ public:
 private:
     void update()
     {
-        uint32_t now_tick = osKernelGetTickCount();
+        float now_time = PreciseTime();
 
-        if (now_tick != last_tick)
-        {
-            uint32_t dt_ms = now_tick - last_tick;
-            uint32_t dc = event_cnt - last_cnt;
+        float dt_sec = (now_time - last_time) * 0.001f;
+        uint32_t dc = event_cnt - last_cnt;
 
-            float freq_raw = (float)dc / (dt_ms * 0.001f);
+        float freq_raw = (float)dc / dt_sec;
+        float alpha = dt_sec / (filter_tau + dt_sec);
+        filtered_freq = alpha * freq_raw + (1.0f - alpha) * filtered_freq;
 
-            float dt_sec = dt_ms * 0.001f;
-            float alpha = dt_sec / (filter_tau + dt_sec);
-            filtered_freq = alpha * freq_raw + (1.0f - alpha) * filtered_freq;
-
-            last_tick = now_tick;
-            last_cnt = event_cnt;
-        }
+        last_time = now_time;
+        last_cnt = event_cnt;
     }
 };
 

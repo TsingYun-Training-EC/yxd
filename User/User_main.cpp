@@ -4,6 +4,7 @@
 #include "Logging.h"
 #include "stm32h7xx_hal.h"
 #include "Tasks.h"
+#include "PreciseTime.h"
 
 void __attribute__((stack_protect)) User_Main(void)
 {
@@ -15,4 +16,6 @@ void __attribute__((stack_protect)) User_Main(void)
     Logging_Init();
 
     Tasks_Init();
+
+    DWT_Init();
 }

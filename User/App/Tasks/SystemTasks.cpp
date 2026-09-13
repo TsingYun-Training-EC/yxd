@@ -6,12 +6,15 @@
 #include "MotorTask.h"
 #include "StopMode.h"
 #include "Plot.h"
+#include "PreciseTime.h"
 
 void CANTask_Service(uint32_t now_ms)
 {
     MotorTask_Service(now_ms);
 
     CAN_Service(0);
+
+    DWT_OverflowDetect();
 }
 
 constexpr TaskPara CANTask_Para = {
