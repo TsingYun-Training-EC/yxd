@@ -79,6 +79,7 @@ function(CreateTarget target_name)
 
     target_sources(${target_name} PRIVATE
             ${USER_SOURCES}
+            ${USER_HEADER_FILES}
             ${MX_Application_Src}
     )
 

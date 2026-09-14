@@ -7,14 +7,6 @@
 #include "TestingFunction.h"
 
 #include "TaskManager.h"
-#include "UsbReceiver.h"
-#include "UsbSender.h"
-
-#include <cstddef>
-
-#include "VisionTask.h"
-
-VisionTask vision_task{};
 
 void TestingFunction_Init()
 {
@@ -26,9 +18,6 @@ void TestingFunction_Init()
         .bypass_health_check = true
     };
     AddTask(TestingFunction_Service, "TestingTask", task_para);
-
-    vision_task.Init();
-    AddTask(vision_task, "VisionTask");
 }
 
 void TestingFunction_Service(uint32_t now_ms)

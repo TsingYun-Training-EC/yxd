@@ -36,12 +36,6 @@ void User_TaskInstance_Init()
 
 #pragma region Messaging
 
-/*
- * 在这里定义话题
- */
-
-Topic<IMU_Data_t> imu_topic;
-
 void User_Messaging_Init()
 {
     /*
@@ -50,7 +44,6 @@ void User_Messaging_Init()
      * 输出 >> 话题 >> 输入1 >> 输入2 >> ...
      */
 
-    imu.imu_data_out >> imu_topic;
 }
 
 #pragma endregion

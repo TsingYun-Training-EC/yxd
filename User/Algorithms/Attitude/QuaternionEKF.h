@@ -1,6 +1,8 @@
 #ifndef QUATERNION_EKF_H
 #define QUATERNION_EKF_H
 
+#include <cstdint>
+
 #include "matrix.h"
 
 /**
@@ -9,15 +11,20 @@
 struct QuaternionEKFResult
 {
     float quaternion[4] = {1.0f, 0.0f, 0.0f, 0.0f};  // W、X、Y、Z
-    float euler_angle_rad[3]{};                       // Yaw、Pitch、Roll
-    float rotation_matrix[3][3]{};                    // 机体系到里程计系
-    float accel_chi_square_loss = 0.0f;               // 加速度观测卡方值
+    float euler_angle_rad[3]{};                      // Yaw、Pitch、Roll (ZYX航空序，与框架Z-X-Y约定不同；框架侧输出请由四元数重新提取)
+    float yaw_total_angle_rad = 0.0f;                // 连续Yaw角
+    float rotation_matrix[3][3]{};                   // 机体系到里程计系
+    float accel_chi_square_loss = 0.0f;              // 加速度观测卡方值
+    float gyro_bias_radps[3]{};                      // 陀螺仪零偏估计值
+    float corrected_gyro_radps[3]{};                 // 扣除零偏后的角速度
+    float orientation_cosine_rad[3]{};               // 重力方向余弦角
+    bool converged = false;                          // 卡方检验收敛状态
+    bool stable = false;                             // 静止状态判定
 };
 
 /**
  * @brief 基于陀螺仪预测和加速度观测的四元数EKF
- * @details 算法模型和参数移植自dm02_test中的BMI088解算，仅针对4状态、3输入、3观测场景。
- * @note 原算法来自USTC-RoboWalker 2025赛季BMI088实现。
+ * @details 移植自SHARK Infantry Balance的六状态BMI088解算：四元数及X/Y轴陀螺零偏。
  */
 class QuaternionEKF
 {
@@ -54,10 +61,17 @@ public:
     bool Initialized() const;
 
 private:
-    Matrixf<4, 1> quaternion_{};
-    Matrixf<4, 4> covariance_{};
+    Matrixf<6, 1> state_{};
+    Matrixf<6, 6> covariance_{};
     QuaternionEKFResult result_{};
     bool initialized_ = false;
+    bool converged_ = false;
+    bool stable_ = false;
+    uint32_t error_count_ = 0;
+    uint32_t update_count_ = 0;
+    float yaw_angle_last_rad_ = 0.0f;
+    int32_t yaw_round_count_ = 0;
+    float accel_filtered_mps2_[3]{};
 
     bool Predict(const float gyro_radps[3], float delta_time_s);
     void UpdateResult();
