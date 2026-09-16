@@ -79,9 +79,21 @@ void GimbalPitch::Service_Control()
     float acc_rad = target.acc / 360.0f * (2.0f * PI);
     float acc_torque = acc_rad * para.pitch_rotational_inertia;
 
+    // 限位
+    float target_angle = target.angle;
+    if (motor.para.use_angle_limit)
+    {
+        // 计算软件限位范围(编码器)对应的IMU角度
+        float imu_encoder_delta = imu_attitude.angle.pitch - motor.feedback.encoder_angle;
+        float imu_angle_max = Math_Wrap_Angle_Deg(imu_encoder_delta + motor.para.angle_limit_max - para.angle_limit_zone);
+        float imu_angle_min = Math_Wrap_Angle_Deg(imu_encoder_delta + motor.para.angle_limit_min + para.angle_limit_zone);
+
+        Math_Constrain(&target_angle, imu_angle_min, imu_angle_max);
+    }
+
     // 设置控制目标
     motor.target = {
-        .angle = target.angle,
+        .angle = target_angle,
         .enable_angle_loop = true,
         .torque_ff = gravity_compensation + acc_torque,
         .speed_ff = target.speed / 360.0f * 60.0f  // 速度前馈

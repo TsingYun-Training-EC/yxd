@@ -76,15 +76,13 @@ void GimbalYaw::Service_Control()
 
     auto target = *yaw_target_in;
 
-    // 加速度前馈
-    float acc_rad = target.acc / 360.0f * (2.0f * PI);
-    float acc_torque = acc_rad * para.yaw_rotational_inertia;
-
     // 设置控制目标
     motor.target = {
         .speed = target.speed / 360.0f * 60.0f,
         .angle = target.angle,
         .enable_angle_loop = true,
-        .torque_ff = acc_torque
+        .torque_ff = 0.0f,
+        .acc = target.acc,
+        .use_target_vel_acc = true
     };
 }

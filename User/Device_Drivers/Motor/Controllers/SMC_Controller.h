@@ -75,7 +75,10 @@ public:
         smc.Set_Target(target.enable_angle_loop ? target.angle : feedback.angle);
         smc.Set_Now(feedback.angle);
         smc.Set_Velocity(feedback.speed * 6.0f);  // rpm -> deg/s
-        smc.TIM_Adjust_PeriodElapsedCallback();
+        if (target.use_target_vel_acc)
+            smc.TIM_Adjust_PeriodElapsedCallback(target.speed * 6.0f, target.acc);
+        else
+            smc.TIM_Adjust_PeriodElapsedCallback();
 
         float intensity_out = smc.Get_Out();
         intensity_out += target.torque_ff / motor_trait.torque_const;
