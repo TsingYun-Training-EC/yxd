@@ -109,6 +109,8 @@ public:
         speed_pid.Set_Now(feedback.speed);
         speed_pid.TIM_Adjust_PeriodElapsedCallback();
         float torque_out = speed_pid.Get_Out();
+        if (para.speed_pid.is_intensity_output)
+            torque_out *= motor_trait.torque_const;
 
         // 力矩前馈
         torque_out += target.torque_ff;
@@ -135,8 +137,11 @@ private:
      */
     void StrictParaCheck() const
     {
-        // 速度环输出上限不应超过电机最大输出力矩
-        assert(para.speed_pid.Out_Max <= motor_trait.torque_limit);
+        // 速度环输出上限不应超过电机最大输出力矩/电流
+        if (para.speed_pid.is_intensity_output)
+            assert(para.speed_pid.Out_Max <= motor_trait.intensity_limit);
+        else
+            assert(para.speed_pid.Out_Max <= motor_trait.torque_limit);
     }
 };
 

@@ -237,6 +237,78 @@ public:
         return true;
     }
 
+    /**
+     * @brief 电机原始电流值 -> 力矩 (N·m)
+     * @param intensity 电机原始电流值
+     * @return 力矩 (N·m)
+     */
+    float IntensityToTorque(float intensity) const
+    {
+        return intensity * motor_trait.torque_const;
+    }
+
+    /**
+     * @brief 力矩 (N·m) -> 电机原始电流值
+     * @param torque 力矩 (N·m)
+     * @return 电机原始电流值
+     */
+    float TorqueToIntensity(float torque) const
+    {
+        return torque / motor_trait.torque_const;
+    }
+
+#define ENABLE_IF_TORQUE_CONTROLLER template<typename U = Controller, std::enable_if_t<std::is_same_v<U, Torque_Controller<TDriver>>, int> = 0>
+#define ENABLE_IF_INTENSITY template<typename U = Controller, std::enable_if_t<U::CONTROL_TYPE == MOTOR_INTENSITY_CONTROL, int> = 0>
+
+    /**
+     * @brief 设置输出电流
+     * @param intensity 电机原始电流值
+     * @attention 仅对纯力矩控制的电机有效
+     */
+    ENABLE_IF_TORQUE_CONTROLLER void SetIntensity(float intensity)
+    {
+#ifdef USE_STRICT_CHECK
+        assert(-motor_trait.intensity_limit <= intensity && intensity <= motor_trait.intensity_limit);
+#endif
+        target.SetIntensity(intensity);
+    }
+
+    /**
+     * @brief 设置输出力矩
+     * @param torque 力矩 (N·m)
+     * @attention 仅对纯力矩控制的电机有效
+     */
+    ENABLE_IF_TORQUE_CONTROLLER void SetTorque(float torque)
+    {
+#ifdef USE_STRICT_CHECK
+        assert(-motor_trait.torque_limit <= torque && torque <= motor_trait.torque_limit);
+#endif
+        target.SetTorque(torque);
+    }
+
+    /**
+     * @brief 获取输出电流
+     * @return 电机原始电流值
+     * @attention 仅对底层为力矩控制的电机有效
+     */
+    ENABLE_IF_INTENSITY float GetIntensity() const
+    {
+        return driver.GetIntensity();
+    }
+
+    /**
+     * @brief 获取输出力矩
+     * @return 力矩 (N·m)
+     * @attention 仅对底层为力矩控制的电机有效
+     */
+    ENABLE_IF_INTENSITY float GetTorque() const
+    {
+        return IntensityToTorque(driver.GetIntensity());
+    }
+
+#undef ENABLE_IF_TORQUE_CONTROLLER
+#undef ENABLE_IF_INTENSITY
+
 private:
     void MotorTask_Service()
     {
