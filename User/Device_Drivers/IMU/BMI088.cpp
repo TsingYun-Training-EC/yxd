@@ -29,7 +29,8 @@ namespace
     constexpr uint32_t SPI_TRANSFER_TIMEOUT_MS = 50;
     constexpr uint32_t OFFLINE_THRESHOLD_MS = 100;
     constexpr uint32_t TEMPERATURE_PERIOD_MS = 128;
-    constexpr uint32_t CALIBRATION_SAMPLE_COUNT = 12000;
+    constexpr uint32_t CALIBRATION_SETTLING_SAMPLE_COUNT = 1000;   // 静置等待期样本数，期间样本全部丢弃
+    constexpr uint32_t CALIBRATION_AVERAGING_SAMPLE_COUNT = 2000;  // 有效平均窗口样本数，用于估计零偏与重力模长
     constexpr float CALIBRATION_ACCEL_RANGE_MPS2 = 0.5f;
     constexpr float CALIBRATION_GYRO_RANGE_RADPS = 0.15f;
     constexpr uint32_t CALIBRATION_WARN_INTERVAL_SAMPLES = 1600;
@@ -483,9 +484,11 @@ bool BMI088::UpdateCalibration()
     }
 
     ++calibration_sample_count_;
-    if (calibration_sample_count_ < CALIBRATION_SAMPLE_COUNT / 2)
+    if (calibration_sample_count_ <= CALIBRATION_SETTLING_SAMPLE_COUNT)
         return false;
-    if (calibration_sample_count_ == CALIBRATION_SAMPLE_COUNT / 2 && calibration_restart_count_ == 0)
+    const uint32_t averaging_sample_count =
+        calibration_sample_count_ - CALIBRATION_SETTLING_SAMPLE_COUNT;
+    if (averaging_sample_count == 1 && calibration_restart_count_ == 0)
         elog_info("BMI088", "Calibration 50%% complete");
     calibration_accel_norm_sum_ += accel_norm;
     calibration_accel_norm_min_ = fminf(calibration_accel_norm_min_, accel_norm);
@@ -504,10 +507,10 @@ bool BMI088::UpdateCalibration()
                              CALIBRATION_GYRO_RANGE_RADPS;
     if (moved)
         return RestartCalibration("disturbance detected");
-    if (calibration_sample_count_ < CALIBRATION_SAMPLE_COUNT)
+    if (averaging_sample_count < CALIBRATION_AVERAGING_SAMPLE_COUNT)
         return false;
 
-    const float inverse_sample_count = 1.0f / static_cast<float>(CALIBRATION_SAMPLE_COUNT / 2);
+    const float inverse_sample_count = 1.0f / static_cast<float>(CALIBRATION_AVERAGING_SAMPLE_COUNT);
     const float mean_accel_norm = calibration_accel_norm_sum_ * inverse_sample_count;
     if (mean_accel_norm < 9.3f || mean_accel_norm > 10.3f)
         return RestartCalibration("gravity magnitude out of range");
