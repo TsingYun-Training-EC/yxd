@@ -2,6 +2,7 @@
 
 #include "elog.h"
 #include "StopMode.h"
+#include "Plot.h"
 
 void Shoot::Init(const Shoot_Para& para)
 {
@@ -20,6 +21,8 @@ void Shoot::Service(uint32_t)
     Service_HeatCalc();
     Service_FSM();
     Service_Feedback();
+
+    Plot_Set("Loader", {motor.target.angle, motor.feedback.angle, motor.feedback.intensity});
 }
 
 bool Shoot::HealthCheck()
@@ -112,11 +115,12 @@ void Shoot::Service_FSM()
     }
 
     // 电机力矩超限 -> 开始卡弹处理
-    if (std::abs(motor.feedback.torque) > para.block_threshold_k * motor.trait.torque_limit)
+    float torque_k = std::abs(motor.feedback.torque) / motor.trait.torque_limit;
+    if (torque_k > para.block_threshold_k)
     {
         state = ShootState::Block;
         block_start_time = HAL_GetTick();
-        elog_warn("Shoot", "Loader block detected");
+        elog_warn("Shoot", "Loader block detected, k=%.3f", torque_k);
 
         // 目标角度 <- 当前角度 - 倒转
         motor.target.angle = motor.feedback.angle - para.block_revert_angle;
@@ -136,21 +140,20 @@ void Shoot::Service_FSM()
     if (state == ShootState::Prepared)
     {
         // 判断开火指令
-        bool fire_flag = false;
-        if (cmd.mode == ShootMode::Continuous)
-            fire_flag = true;
-        else if (cmd.mode == ShootMode::Single && !single_mode_fire_flag)  // 单发模式
-            fire_flag = single_mode_fire_flag = true;
+        bool fire_flag = cmd.mode == ShootMode::Continuous || cmd.mode == ShootMode::Single;
 
         if (fire_flag && IsShootAllowedNow())
         {
             state = ShootState::Shoot;
+            if (cmd.mode == ShootMode::Single)
+                single_mode_fire_flag = true;
 
             ShootOneBullet();
         }
     }
 
     motor.target.angle = target_angle;
+    motor.target.enable_angle_loop = true;
 }
 
 void Shoot::Service_Feedback()
@@ -186,5 +189,5 @@ void Shoot::ShootOneBullet()
     current_heat_local += para.heat_per_bullet;  // 本地热量累积
     shoot_freq_counter.trigger();                // 频率统计
 
-    elog_verbose("Shoot", "Shoot total=%d freq=%.2fHz", (int)shoot_freq_counter.total_count(), shoot_freq_counter.frequency());
+    elog_info("Shoot", "Shoot total=%d freq=%.2fHz", (int)shoot_freq_counter.total_count(), shoot_freq_counter.frequency());
 }

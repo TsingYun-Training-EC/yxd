@@ -35,11 +35,14 @@ struct Shoot_Para
     uint32_t shoot_min_duration = 50;  // 最小发射间隔时间 (ms)
 };
 
+/**
+ * @brief 发射模式
+ */
 enum class ShootMode
 {
-    Stop = 0,
-    Single = 1,
-    Continuous = 2
+    Stop = 0,       // 停止
+    Single = 1,     // 单发 (需要指令切回Stop再切回Single，才能打出下一发)
+    Continuous = 2  // 连发
 };
 
 enum class ShootState
@@ -55,8 +58,8 @@ enum class ShootState
  */
 struct Shoot_Command
 {
-    bool enable = false;
-    ShootMode mode = ShootMode::Stop;
+    bool enable = false;               // 是否使能发射 (false时拨盘无力)
+    ShootMode mode = ShootMode::Stop;  // 发射模式
 };
 
 /**
