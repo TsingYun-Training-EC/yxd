@@ -4,6 +4,9 @@
 #include "IRQ.h"
 #include "Debug_Config.h"
 #include "Task_Config.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "Driver_math.h"
 
 void TaskManager::Add(const TaskInfo& task_)
 {
@@ -31,7 +34,7 @@ void TaskManager::Start()
 
         osThreadAttr_t attr = {
             .name = task.name,
-            .stack_size = task.para.stack_words * sizeof(StackType_t),
+            .stack_size = task.para.stack_words * sizeof(StackType_t) + 64,  // 留空间用于栈底禁止访问区域，做溢出检测 (32B MPU Region + padding)
             .priority = task.para.priority,
         };
 
@@ -84,4 +87,38 @@ void AddTask(TaskFunc* task_func, const char* name, const TaskPara& para)
         .health_check_func = nullptr,
     };
     TaskManager::manager.Add(task);
+}
+
+/**
+ * @brief 更新任务栈底保护区域 (RTOS任务切换钩子函数)
+ * @brief 被traceTASK_SWITCHED_IN()调用
+ */
+extern "C" void TaskStackGuard_Update()
+{
+    extern void* volatile pxCurrentTCB;  // 指向内核当前任务控制块
+    if (pxCurrentTCB == nullptr)
+        return;
+    StackType_t* pxEndOfStack = *((StackType_t**)pxCurrentTCB + 12);  // 栈底指针 (在TCB结构体的偏移量为48)
+
+    // 计算禁止访问区域的起始地址 (32字节对齐)
+    uint32_t base_addr = (uint32_t)pxEndOfStack + 32;
+    if (base_addr % 32 != 0)
+        base_addr = base_addr / 32 * 32 + 32;
+
+    // 栈底32B空间，配置禁止一切访问 (MPU Region 4)
+    MPU_Region_InitTypeDef MPU_InitStruct{};
+
+    MPU_InitStruct.Enable = MPU_REGION_ENABLE;
+    MPU_InitStruct.Number = MPU_REGION_NUMBER4;
+    MPU_InitStruct.BaseAddress = base_addr;
+    MPU_InitStruct.Size = MPU_REGION_SIZE_32B;
+    MPU_InitStruct.SubRegionDisable = 0x0;
+    MPU_InitStruct.TypeExtField = MPU_TEX_LEVEL0;
+    MPU_InitStruct.AccessPermission = MPU_REGION_NO_ACCESS;
+    MPU_InitStruct.DisableExec = MPU_INSTRUCTION_ACCESS_DISABLE;
+    MPU_InitStruct.IsShareable = MPU_ACCESS_SHAREABLE;
+    MPU_InitStruct.IsCacheable = MPU_ACCESS_NOT_CACHEABLE;
+    MPU_InitStruct.IsBufferable = MPU_ACCESS_NOT_BUFFERABLE;
+
+    HAL_MPU_ConfigRegion(&MPU_InitStruct);
 }
