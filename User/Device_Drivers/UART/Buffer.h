@@ -24,6 +24,8 @@ public:
 
     size_t add(const uint8_t* data, size_t size);
 
+    size_t space() const;
+
     void clear();
 
     size_t available() const;

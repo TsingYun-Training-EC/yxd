@@ -13,4 +13,24 @@ enum class PowerType
     AmmoBooster = 3  // 发射机构
 };
 
+/**
+ * @brief 裁判系统链路类型
+ */
+enum class JudgeRouteType
+{
+    None = 0,
+    Normal = 1,       // 常规链路
+    Transmission = 2  // 图传链路
+};
+
+/**
+ * @brief
+ */
+enum class JudgeFrameType
+{
+    None = 0,
+    Receive = 1,
+    Send = 2
+};
+
 #endif  // JUDGE_PARA_H

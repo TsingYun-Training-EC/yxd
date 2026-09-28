@@ -5,6 +5,7 @@
 #include "stm32h7xx_hal.h"
 #include "Tasks.h"
 #include "PreciseTime.h"
+#include "usage_report.h"
 
 void __attribute__((stack_protect)) User_Main(void)
 {
@@ -18,4 +19,6 @@ void __attribute__((stack_protect)) User_Main(void)
     Tasks_Init();
 
     DWT_Init();
+
+    Memory_ReportUsage();
 }

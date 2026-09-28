@@ -19,4 +19,8 @@
 
 uint8_t* Allocate_DMABuffer(size_t size);
 
+constexpr size_t g_DMABuffer_Size = 8192;
+
+extern size_t g_DMABuffer_N;
+
 #endif  // DMA_MEMORY_H

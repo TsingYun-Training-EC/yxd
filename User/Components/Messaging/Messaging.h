@@ -453,6 +453,17 @@ public:
     /**
      * @brief 获取数据
      * @return 数据
+     * @attention 请先检查数据可用性
+     */
+    const T* operator->() const
+    {
+        assert(available());
+        return &cache.value().data;
+    }
+
+    /**
+     * @brief 获取数据
+     * @return 数据
      * @attention 请注意处理空值
      */
     std::optional<std::reference_wrapper<const T>> read() const

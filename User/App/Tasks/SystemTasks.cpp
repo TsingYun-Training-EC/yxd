@@ -6,6 +6,7 @@
 #include "MotorTask.h"
 #include "StopMode.h"
 #include "Plot.h"
+#include "Judge.h"
 #include "PreciseTime.h"
 
 void CANTask_Service(uint32_t now_ms)
@@ -40,6 +41,12 @@ void SystemTasks_Init()
 
     // 初始化绘图服务
     Plot_Init();
+
+    // 初始化裁判系统通信
+#if defined(JUDGE_NORMAL) || defined(JUDGE_TRANSMISSION)
+    Judge::judge.Init();
+    AddTask(Judge::judge, "JudgeTask");
+#endif
 }
 
 void Tasks_Init()

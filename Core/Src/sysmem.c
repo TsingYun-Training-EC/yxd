@@ -28,7 +28,7 @@
 /**
  * Pointer to the current high watermark of the heap usage
  */
-static uint8_t *__sbrk_heap_end = NULL;
+uint8_t *__sbrk_heap_end = NULL;
 
 /**
  * @brief _sbrk() allocates memory to the newlib heap and is used by malloc
@@ -36,37 +36,34 @@ static uint8_t *__sbrk_heap_end = NULL;
  *
  * @verbatim
  * ############################################################################
- * #  .data  #  .bss  #       newlib heap       #          MSP stack          #
- * #         #        #                         # Reserved by _Min_Stack_Size #
+ * #      RAM_D1 (AXI SRAM)      #             DTCMRAM                         #
+ * #  .bss  #   newlib heap  →   #  .data # ucHeap #  ...  #    MSP stack      #
  * ############################################################################
- * ^-- RAM start      ^-- _end                             _estack, RAM end --^
+ *          ^-- __heap_base                                                   #
+ *                      __heap_limit --^                                       #
  * @endverbatim
  *
- * This implementation starts allocating at the '_end' linker symbol
- * The '_Min_Stack_Size' linker symbol reserves a memory for the MSP stack
- * The implementation considers '_estack' linker symbol to be RAM end
- * NOTE: If the MSP stack, at any point during execution, grows larger than the
- * reserved size, please increase the '_Min_Stack_Size'.
+ * newlib heap 位于 RAM_D1 的专用区间 [__heap_base, __heap_limit)
+ * (由 linker script 的 .newlib_heap 段定义)。项目约定仅在 init 期分配、
+ * 永不 free, 故此处为纯 bump 分配, 分配区大小由 linker script 固定。
  *
  * @param incr Memory size
  * @return Pointer to allocated memory
  */
 void *_sbrk(ptrdiff_t incr)
 {
-  extern uint8_t _end; /* Symbol defined in the linker script */
-  extern uint8_t _estack; /* Symbol defined in the linker script */
-  extern uint32_t _Min_Stack_Size; /* Symbol defined in the linker script */
-  const uint32_t stack_limit = (uint32_t)&_estack - (uint32_t)&_Min_Stack_Size;
-  const uint8_t *max_heap = (uint8_t *)stack_limit;
+  extern uint8_t __heap_base;  /* Symbol defined in the linker script */
+  extern uint8_t __heap_limit; /* Symbol defined in the linker script */
+  const uint8_t *max_heap = &__heap_limit;
   uint8_t *prev_heap_end;
 
   /* Initialize heap end at first call */
   if (NULL == __sbrk_heap_end)
   {
-    __sbrk_heap_end = &_end;
+    __sbrk_heap_end = &__heap_base;
   }
 
-  /* Protect heap from growing into the reserved MSP stack */
+  /* Protect heap from growing past the reserved RAM_D1 heap region */
   if (__sbrk_heap_end + incr > max_heap)
   {
     errno = ENOMEM;

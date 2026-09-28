@@ -2,8 +2,6 @@
 
 #include <cassert>
 
-constexpr size_t g_DMABuffer_Size = 4096;
-
 uint8_t g_DMABuffer[g_DMABuffer_Size] DMA_BUFFER_SECTION;
 size_t g_DMABuffer_N = 0;
 
