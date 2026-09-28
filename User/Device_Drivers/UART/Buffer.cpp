@@ -28,7 +28,7 @@ size_t Buffer::add(const uint8_t* data, size_t size)
         begin_i = 0;
     }
 
-    std::memcpy(&buf[begin_i], data, size);
+    std::memcpy(&buf[begin_i + n], data, size);
     n += size;
 
     return size;

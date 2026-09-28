@@ -3,6 +3,7 @@
 #include "Judge_Config.h"
 #include "elog.h"
 #include "official_Judge_Handler.h"
+#include "cmsis_os2.h"
 
 struct __packed JudgeFrameHeader
 {
@@ -85,7 +86,7 @@ bool JudgeRoute::Tx_ConstructFrame(uint16_t cmd_id, const uint8_t* data, size_t 
 {
     // 检查缓冲区空间是否充足
     size_t frame_size = sizeof(JudgeFrameHeader) + 2 + data_size + 2;
-    if (frame_size < tx_buffer.space())
+    if (frame_size > tx_buffer.space())
         return false;
 
     // 帧头
@@ -202,7 +203,7 @@ int JudgeRoute::Rx_ProcessFrame(const uint8_t* frame, size_t max_size)
 
     // 检查帧完整性
     size_t frame_size = sizeof(JudgeFrameHeader) + 2 + header->data_length + 2;
-    if (frame_size < max_size)
+    if (frame_size > max_size)
         return FRAME_INCOMPLETE;
 
     // 校验全帧CRC16
@@ -228,6 +229,9 @@ void JudgeRoute::Rx_RegisterCallback(uint16_t cmd_id, JudgeRxCallback* callback)
 
 void JudgeRoute::Rx_DispatchData(uint16_t cmd_id, const uint8_t* data, size_t data_size)
 {
+    // TODO log level
+    elog_info("Judge", "%s received cmd_id=0x%04X size=%d", route_name, (int)cmd_id, (int)data_size);
+
     for (int i = 0; i < rx_callback_count; i++)
     {
         if (cmd_id == rx_callbacks[i].first)
