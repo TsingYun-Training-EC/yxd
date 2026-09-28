@@ -27,6 +27,12 @@ struct PID_Para_t
     float I_Variable_Speed_B = 0.0f;                 // 变速积分区间 B
     float I_Separate_Threshold = 0.0f;               // 积分分离阈值，0 表示不启用
     Enum_PID_D_First D_First = PID_D_First_DISABLE;  // 微分模式选择
+
+    /**
+     * @brief 输出单位是否是intensity(电机原始电流)
+     * @attention 仅对电机PID控制的速度环有效
+     */
+    bool is_intensity_output = false;
 };
 
 #endif  // PID_PARA_H

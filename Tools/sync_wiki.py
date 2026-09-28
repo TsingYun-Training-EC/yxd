@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-sync_wiki.py — 一键同步 Skills 工具集、Wiki 文档，并生成 CLAUDE.md。
+sync_wiki.py — 一键同步 Skills 工具集、Wiki 文档，生成 CLAUDE.md，并修复本地运行配置。
 """
 
 from __future__ import annotations
@@ -96,6 +96,33 @@ def copy_agents_md() -> bool:
     print("[OK] 已复制 AGENTS.md -> CLAUDE.md")
     return True
 
+
+def fix_run_configs() -> bool:
+    """将 .run/*-NoRTT.run.xml 中相对的 noRTT 板级配置改为绝对路径。
+
+    CLion 的"运行"（仅下载）模式启动 openocd 时的 CWD 不在仓库根目录，
+    相对路径的 board-config 会报 Can't find，故替换为含引号的绝对路径。
+    替换串同样带引号，避免对已修复的文件重复替换。
+    修复结果为机器相关路径，无提交价值，最后设为 skip-worktree 以免污染 git status。
+    """
+    name = "daplink_stm32H723_noRTT.cfg"
+    old = f'"{name}"'
+    new = f'"{ROOT / name}"'
+    targets = sorted((ROOT / ".run").glob("*-NoRTT.run.xml"))
+    for xml in targets:
+        text = xml.read_text(encoding="utf-8")
+        if old not in text:
+            continue
+        xml.write_text(text.replace(old, new), encoding="utf-8")
+        print(f"[OK] 已修复 {xml.relative_to(ROOT)}")
+
+    rels = [p.relative_to(ROOT).as_posix() for p in targets]
+    if _git("-C", str(ROOT), "update-index", "--skip-worktree", *rels):
+        print("[OK] 已对 .run 本地配置设置 git skip-worktree")
+    else:
+        print("[WARN] git update-index --skip-worktree 失败，.run 本地改动仍会显示在 git status 中")
+    return True
+
 # ── 入口 ────────────────────────────────────────────────────────────────────
 
 def main() -> int:
@@ -107,6 +134,7 @@ def main() -> int:
     sync_skills()
     wiki_ok = sync_wiki()
     copy_agents_md()
+    fix_run_configs()
     return 0 if wiki_ok else 1
 
 

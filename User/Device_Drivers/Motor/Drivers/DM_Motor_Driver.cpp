@@ -7,13 +7,25 @@
 #include "Debug_Config.h"
 #include "IRQ.h"
 #include "Motor_GlobalFlag.h"
+#include "MotorTask.h"
 
 constexpr uint8_t DM_CMD_CLEAR_ERROR[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFB};
 constexpr uint8_t DM_CMD_ENABLE[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFC};
 constexpr uint8_t DM_CMD_DISABLE[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFD};
 constexpr uint8_t DM_CMD_SAVE_ZEROPOS[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE};
 
-void DM_Motor_Driver::Init(const DM_Motor_Para_t& para, uint32_t control_type, bool reverse)
+const char* DM_ERROR_REASON[] = {
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    "over voltage",           // 8
+    "under voltage",          // 9
+    "over current",           // A
+    "MOS over temperature",   // B
+    "coil over temperature",  // C
+    "loss of communication",  // D
+    "overloaded",             // E
+};
+
+void DM_Motor_Driver::Init(const DM_Motor_Para_t& para, uint32_t control_type, bool reverse, uint32_t control_duration)
 {
     assert(static_initialized);
 
@@ -22,6 +34,7 @@ void DM_Motor_Driver::Init(const DM_Motor_Para_t& para, uint32_t control_type, b
     this->para = para;
     this->mode = (DM_Motor_Mode)control_type;
     this->reverse = reverse;
+    this->control_duration = control_duration;
 
     // 注册CAN设备
     can_device = {
@@ -109,7 +122,13 @@ void DM_Motor_Driver::UpdateFeedback()
         if (error_report_cd == 0)
         {
             const char* name = this->name ?: "(unnamed)";
-            elog_error("DM_Motor", "Motor %s reported error state: ERR=%x", name, (int)err);
+
+            const char* reason = nullptr;
+            if (err < sizeof(DM_ERROR_REASON) / sizeof(DM_ERROR_REASON[0]))
+                reason = DM_ERROR_REASON[err];
+            reason = reason ?: "unknown";
+
+            elog_error("DM_Motor", "Motor %s reported error state: ERR=%X (%s)", name, (int)err, reason);
 
             error_report_cd = 1000;
         }
@@ -227,6 +246,9 @@ void DM_Motor_Driver::SendControlFrame(const uint8_t* data, size_t size)
 
 void DM_Motor_Driver::Service()
 {
+    if (g_motor_control_cycle % control_duration != 0)
+        return;
+
     TASK_CRITICAL
     {
         if (enabled && can_device.online && !motor_error_state && Global_MotorEnabled())

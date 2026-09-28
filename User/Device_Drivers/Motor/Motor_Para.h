@@ -6,6 +6,7 @@
 #include "CAN_Para.h"
 #include "Driver_math.h"
 #include "Judge_Para.h"
+#include "SMC_Para.h"
 
 #pragma region Motor Universal Parameters
 
@@ -47,6 +48,8 @@ struct Motor_Para_t
     float angle_limit_max = 0.0f;  // 限位角度上限 (deg, 对应编码器角度, [-360, 360])
 
     PowerType power_type = PowerType::Chassis;  // 电源类型
+
+    uint32_t control_duration = 1;  // 控制周期 (ms)
 };
 
 #pragma endregion
@@ -58,10 +61,11 @@ struct Motor_Para_t
  */
 enum class DJI_Motor_Type
 {
-    None = 0,      // (无效值)
-    DJI_3508 = 1,  // DJI3508
-    DJI_6020 = 2,  // DJI6020
-    DJI_2006 = 3,  // DJI2006
+    None = 0,              // (无效值)
+    DJI_3508 = 1,          // DJI3508
+    DJI_6020 = 2,          // DJI6020 (电压控制)
+    DJI_2006 = 3,          // DJI2006
+    DJI_6020_Current = 4,  // DJI6020 (电流控制)
 };
 
 /**
@@ -140,6 +144,11 @@ struct MIT_Controller_Para_t
 struct Torque_Controller_Para_t
 {
 };
+
+/**
+ * @brief 电机滑模控制器参数
+ */
+using SMC_Controller_Para_t = SMC_Para_t;
 
 #pragma endregion
 

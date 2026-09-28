@@ -4,6 +4,7 @@
 #include "arm_math.h"
 #include "matrix.h"
 #include <cmath>
+#include "Attitude_Data_Core.h"
 
 /**
  * @brief 四元数类 (float)
@@ -154,7 +155,8 @@ public:
     Matrixf<3, 3> toRotationMatrix() const;
 
     /**
-     * @brief 转换为欧拉角 (ZYX intrinsic: roll, pitch, yaw)
+     * @brief 转换为项目约定的欧拉角
+     * @details 旋转顺序为Z轴yaw、X'轴pitch、Y''轴roll。
      * @return Vectorf<3> [roll, pitch, yaw]^T (rad)
      */
     Vectorf<3> toEulerAngles() const;
@@ -175,12 +177,20 @@ public:
     static Quaternion FromAngleAxis(float angle, const Vectorf<3>& axis);
 
     /**
-     * @brief 从欧拉角构造 (ZYX intrinsic: roll → pitch → yaw)
-     * @param roll  绕 X 轴转角 (弧度)
-     * @param pitch 绕 Y 轴转角 (弧度)
-     * @param yaw   绕 Z 轴转角 (弧度)
+     * @brief 从项目约定的欧拉角构造四元数
+     * @details 旋转顺序为 Z-X-Y
+     * @param roll  绕Y''轴转角，单位弧度
+     * @param pitch 绕X'轴转角，单位弧度
+     * @param yaw   绕Z轴转角，单位弧度
      */
     static Quaternion FromEulerAngles(float roll, float pitch, float yaw);
+
+    /**
+     * @brief 从项目约定的欧拉角构造四元数
+     * @details 旋转顺序为 Z-X-Y
+     * @param euler_angle 欧拉角
+     */
+    static Quaternion FromEulerAngles(const EulerAngle& euler_angle);
 
     bool operator==(const Quaternion& q) const
     {

@@ -12,6 +12,8 @@
 #include "JudgeUtil.h"
 #include "Torque_Controller.h"
 #include "None_Filter.h"
+#include "MotorTask.h"
+#include "cmsis_os2.h"
 
 /**
  * @brief 电机
@@ -69,7 +71,6 @@ private:
     bool last_online = false;   // 上次是否在线
     bool last_working = false;  // 上次是否正在工作
     bool initialized = false;   // 是否已完成初始化
-    bool feedback_updated = false;
 
 public:
     Motor() : target(control.target), feedback(motor_feedback), trait(motor_trait), para(motor_para)
@@ -101,7 +102,7 @@ public:
 
         // 初始化驱动层
         driver.name = name;
-        driver.Init(driver_para, CONTROL_TYPE, motor_para.reverse);
+        driver.Init(driver_para, CONTROL_TYPE, motor_para.reverse, motor_para.control_duration);
         motor_trait = driver.GetMotorTrait();
 
         // 根据减速比，修正力矩常数/力矩上限
@@ -121,6 +122,9 @@ public:
         enabled = true;
         first_enter = true;
 
+        // 注册到全局电机表
+        Motor_GlobalRegister(this, MotorTask_Service_Wrapper);
+
         initialized = true;
     }
 
@@ -133,88 +137,6 @@ public:
         assert(initialized);
 
         control.RefreshPara(control_para);
-    }
-
-    /**
-     * @brief 更新电机反馈
-     * @attention 应与Service_Control()搭配使用
-     * @param now_ms 当前时间
-     */
-    void Service_Feedback(uint32_t now_ms)
-    {
-        assert(initialized);
-
-        driver.UpdateFeedback();
-        UpdateFeedback();
-
-        // 电机上线/掉线
-#ifdef REPORT_MOTOR_ONLINE_OFFLINE
-        if (Online() != last_online)
-        {
-            const char* motor_name = name ?: "(unnamed)";
-            if (Online())
-            {
-                elog_info("Motor", "Motor online: %s", motor_name);
-            }
-            else
-            {
-                elog_info("Motor", "Motor offline: %s", motor_name);
-            }
-        }
-#endif
-
-        feedback_updated = true;
-        last_online = Online();
-    }
-
-    /**
-     * @brief 执行电机控制
-     * @attention 必须在Service_Feedback()之后调用
-     * @param now_ms 当前时间
-     */
-    void Service_Control(uint32_t now_ms)
-    {
-        assert(initialized);
-
-        assert(feedback_updated);
-        feedback_updated = false;
-
-        if (Working())
-        {
-            // 进入工作状态瞬间，清除控制状态
-            if (!last_working)
-            {
-                control.Reset();
-            }
-
-            control.feedback = motor_feedback;
-            control.Service(now_ms);
-            driver.Control();
-
-            if (motor_para.use_angle_limit)
-            {
-                AngleLimit();
-            }
-        }
-        else
-        {
-            driver.StopControl();
-        }
-
-        last_working = Working();
-    }
-
-    /**
-     * @brief 电机服务
-     * @details 更新反馈 & 执行控制
-     * @param now_ms 当前时间
-     */
-    void Service(uint32_t now_ms)
-    {
-        assert(initialized);
-
-        Service_Feedback(now_ms);
-        Service_Control(now_ms);
     }
 
     /**
@@ -315,7 +237,143 @@ public:
         return true;
     }
 
+    /**
+     * @brief 电机原始电流值 -> 力矩 (N·m)
+     * @param intensity 电机原始电流值
+     * @return 力矩 (N·m)
+     */
+    float IntensityToTorque(float intensity) const
+    {
+        return intensity * motor_trait.torque_const;
+    }
+
+    /**
+     * @brief 力矩 (N·m) -> 电机原始电流值
+     * @param torque 力矩 (N·m)
+     * @return 电机原始电流值
+     */
+    float TorqueToIntensity(float torque) const
+    {
+        return torque / motor_trait.torque_const;
+    }
+
+#define ENABLE_IF_TORQUE_CONTROLLER template<typename U = Controller, std::enable_if_t<std::is_same_v<U, Torque_Controller<TDriver>>, int> = 0>
+#define ENABLE_IF_INTENSITY template<typename U = Controller, std::enable_if_t<U::CONTROL_TYPE == MOTOR_INTENSITY_CONTROL, int> = 0>
+
+    /**
+     * @brief 设置输出电流
+     * @param intensity 电机原始电流值
+     * @attention 仅对纯力矩控制的电机有效
+     */
+    ENABLE_IF_TORQUE_CONTROLLER void SetIntensity(float intensity)
+    {
+#ifdef USE_STRICT_CHECK
+        assert(-motor_trait.intensity_limit <= intensity && intensity <= motor_trait.intensity_limit);
+#endif
+        target.SetIntensity(intensity);
+    }
+
+    /**
+     * @brief 设置输出力矩
+     * @param torque 力矩 (N·m)
+     * @attention 仅对纯力矩控制的电机有效
+     */
+    ENABLE_IF_TORQUE_CONTROLLER void SetTorque(float torque)
+    {
+#ifdef USE_STRICT_CHECK
+        assert(-motor_trait.torque_limit <= torque && torque <= motor_trait.torque_limit);
+#endif
+        target.SetTorque(torque);
+    }
+
+    /**
+     * @brief 获取输出电流
+     * @return 电机原始电流值
+     * @attention 仅对底层为力矩控制的电机有效
+     */
+    ENABLE_IF_INTENSITY float GetIntensity() const
+    {
+        return driver.GetIntensity();
+    }
+
+    /**
+     * @brief 获取输出力矩
+     * @return 力矩 (N·m)
+     * @attention 仅对底层为力矩控制的电机有效
+     */
+    ENABLE_IF_INTENSITY float GetTorque() const
+    {
+        return IntensityToTorque(driver.GetIntensity());
+    }
+
+#undef ENABLE_IF_TORQUE_CONTROLLER
+#undef ENABLE_IF_INTENSITY
+
 private:
+    void MotorTask_Service()
+    {
+        assert(initialized);
+
+        if (g_motor_control_cycle % para.control_duration != 0)
+            return;
+
+        uint32_t now_ms = osKernelGetTickCount();
+
+        driver.UpdateFeedback();
+        UpdateFeedback();
+
+        // 电机上线/掉线
+#ifdef REPORT_MOTOR_ONLINE_OFFLINE
+        if (Online() != last_online)
+        {
+            const char* motor_name = name ?: "(unnamed)";
+            if (Online())
+            {
+                elog_info("Motor", "Motor online: %s", motor_name);
+            }
+            else
+            {
+                elog_info("Motor", "Motor offline: %s", motor_name);
+            }
+        }
+#endif
+        last_online = Online();
+
+        if (Working())
+        {
+            // 进入工作状态瞬间，清除控制状态
+            if (!last_working)
+            {
+                control.Reset();
+            }
+
+            // 调用控制算法
+            control.feedback = motor_feedback;
+            control.Service(now_ms);
+
+            // 执行软件限位
+            if (motor_para.use_angle_limit)
+            {
+                AngleLimit();
+            }
+
+            // 驱动层执行控制
+            driver.Control();
+        }
+        else
+        {
+            driver.StopControl();
+        }
+
+        last_working = Working();
+    }
+
+    static void MotorTask_Service_Wrapper(void* context)
+    {
+        auto* motor = (Motor*)context;
+        motor->MotorTask_Service();
+    }
+
     /**
      * @brief 更新反馈数据
      */
@@ -419,6 +477,8 @@ private:
         assert(0.0f <= motor_para.encoder_zero_pos && motor_para.encoder_zero_pos <= 360.0f);
 
         assert(para.reduction_rate > 0.0f);
+
+        assert(para.control_duration > 0);
 
         if (motor_para.use_angle_limit)
         {

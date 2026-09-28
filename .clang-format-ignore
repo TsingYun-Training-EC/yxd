@@ -6,3 +6,4 @@ User/Components/EasyLogger_Port/elog_port.cpp
 Tools/**
 User/Algorithms/Math/**
 User/Components/Judge/official_Judge_Handler.h
+USB_DEVICE/**

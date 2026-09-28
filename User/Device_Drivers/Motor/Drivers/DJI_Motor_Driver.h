@@ -34,11 +34,13 @@ private:
     float torque_const = 0.0f;
     float intensity_limit = 0.0f;
 
+    uint32_t control_duration = 1;
+
 public:
     using Para_t = DJI_Motor_Para_t;
 
 public:
-    void Init(const DJI_Motor_Para_t& para, uint32_t control_type, bool reverse);
+    void Init(const DJI_Motor_Para_t& para, uint32_t control_type, bool reverse, uint32_t control_duration);
 
     void UpdateFeedback();
 
@@ -59,6 +61,8 @@ public:
 private:
     uint16_t GetFeedbackID() const;
 
+    uint32_t GetMotorIndex() const;
+
     void CAN_RxCallback(const CAN_Frame_t* frame);
 
     static void CAN_RxCallback_Wrapper(void* context, const CAN_Frame_t* frame);
@@ -66,9 +70,7 @@ private:
 #pragma region Static Service
 
 public:
-    inline static DJI_Motor_Driver* motors[CAN_BUS_NUM][12];
-    inline static bool frame_enabled[CAN_BUS_NUM][3];
-    inline static uint8_t control_frames[CAN_BUS_NUM][3][8];
+    inline static DJI_Motor_Driver* motors[CAN_BUS_NUM][20];
     inline static bool motor_conflict_flag = false;
 
     inline static bool static_initialized = false;
@@ -78,7 +80,6 @@ public:
     static void Static_Service();
 
 private:
-    static void Static_Make_ControlFrames();
     static void Static_Send_ControlFrames();
 
 #pragma endregion

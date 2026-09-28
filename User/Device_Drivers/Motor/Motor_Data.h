@@ -10,10 +10,10 @@
  */
 struct MotorDriver_Feedback_t
 {
-    bool online;          // 是否在线
-    float encoder_angle;  // 编码器角度 (deg, 0~360)
-    float encoder_speed;  // 转速 (rpm)
-    float intensity;      // 实际力矩 (原始值)
+    bool online;              // 是否在线
+    float encoder_angle;      // 编码器角度 (deg, 0~360)
+    float encoder_speed;      // 转速 (rpm)
+    float intensity;          // 实际力矩 (原始值)
     float raw_encoder_angle;  // 编码器多圈角度 (deg, 多圈, 范围由电机决定)
 };
 
@@ -22,13 +22,13 @@ struct MotorDriver_Feedback_t
  */
 struct Motor_Feedback_t
 {
-    bool online;               // 是否在线
-    float encoder_angle;       // 编码器角度 (deg, 0~360, 减速前, 考虑零点)
-    float encoder_speed;       // 编码器速度 (rpm, 减速前)
-    float angle;               // 真实角度 (deg, 多圈, 滤波后)
-    float speed;               // 真实速度 (rpm, 滤波后)
-    float intensity;           // 实际力矩 (原始值)
-    float torque;              // 实际力矩 (N·m)
+    bool online;          // 是否在线
+    float encoder_angle;  // 编码器角度 (deg, 0~360, 减速前, 考虑零点)
+    float encoder_speed;  // 编码器速度 (rpm, 减速前)
+    float angle;          // 真实角度 (deg, 多圈, 滤波后)
+    float speed;          // 真实速度 (rpm, 滤波后)
+    float intensity;      // 实际力矩 (原始值)
+    float torque;         // 实际力矩 (N·m)
 
     /**
      * @brief 编码器多圈角度 (deg, 减速前, 多圈)
@@ -104,6 +104,19 @@ private:
 
     template<typename TDriver>
     friend class Torque_Controller;
+};
+
+/**
+ * @brief 电机滑模控制器目标
+ */
+struct SMC_Controller_Target_t
+{
+    float speed = 0.0f;               // 目标速度 (rpm)
+    float angle = 0.0f;               // 目标角度 (deg，多圈)
+    bool enable_angle_loop = true;    // 是否启用角度环
+    float torque_ff = 0.0f;           // 前馈力矩 (N·m)
+    float acc = 0.0f;                 // 目标加速度 (deg/s^2)
+    bool use_target_vel_acc = false;  // 是否使用目标速度/加速度
 };
 
 #pragma endregion

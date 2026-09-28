@@ -65,9 +65,10 @@ FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 1024K
 
 /* Highest address of the user mode stack */
 _estack = ORIGIN(DTCMRAM) + LENGTH(DTCMRAM);    /* end of RAM */
-/* Generate a link error if heap and stack don't fit into RAM */
-_Min_Heap_Size = 0x2000;      /* required amount of heap  */
-_Min_Stack_Size = 0x4000; /* required amount of stack */
+
+/* 在这里配置堆/栈空间 */
+_Min_Heap_Size = 64K;   /* 堆大小最小值 (malloc)  */
+_Min_Stack_Size = 16K;  /* 主栈大小最小值 */
 
 /* Define output sections */
 SECTIONS
@@ -192,6 +193,7 @@ SECTIONS
   PROVIDE( __data_source_end = __tdata_source_end );
   PROVIDE( __data_source_size = __data_source_end - __data_source );
   /* Uninitialized data section */
+
   .tbss (NOLOAD) : ALIGN(4)
   {
      /* This is used by the startup in order to initialize the .bss secion */
@@ -200,7 +202,7 @@ SECTIONS
     *(.tbss .tbss.*)
     . = ALIGN(4);
     PROVIDE( __tbss_end = . );
-  } >DTCMRAM
+  } >RAM_D1
 
   PROVIDE( __tbss_start = ADDR(.tbss) );
   PROVIDE( __tbss_size = __tbss_end - __tbss_start );
@@ -214,6 +216,14 @@ SECTIONS
   PROVIDE( __arm32_tls_tcb_offset = MAX(8, __tls_align) );
   PROVIDE( __arm64_tls_tcb_offset = MAX(16, __tls_align) );
 
+  /* .dtcm_bss 保留在DTCMRAM的热点数据 */
+  .dtcm_bss (NOLOAD) : ALIGN(8)
+  {
+    *(.bss.ucHeap)
+  } >DTCMRAM
+
+  PROVIDE( __dtcm_bss_start = ADDR(.dtcm_bss) );
+
   .bss (NOLOAD) : ALIGN(4)
   {
     *(.bss)
@@ -224,11 +234,20 @@ SECTIONS
     _ebss = .;         /* define a global symbol at bss end */
     __bss_end__ = _ebss;
       PROVIDE( __bss_end = .);
-  } >DTCMRAM
+  } >RAM_D1
   PROVIDE( __non_tls_bss_start = ADDR(.bss) );
 
   PROVIDE( __bss_start = __tbss_start );
   PROVIDE( __bss_size = __bss_end - __bss_start );
+
+  /* newlib堆空间 */
+  .newlib_heap (NOLOAD) : ALIGN(8)
+  {
+    . = ALIGN(8);
+    __heap_base = .;
+    . = . + _Min_Heap_Size;
+    __heap_limit = .;
+  } >RAM_D1
 
   /* DMA buffers must not live in DTCM on STM32H7. DMA1/DMA2 can access D2 SRAM. */
   .dma_buffer (NOLOAD) : ALIGN(32)
@@ -245,7 +264,6 @@ SECTIONS
     . = ALIGN(8);
     PROVIDE ( end = . );
     PROVIDE ( _end = . );
-    . = . + _Min_Heap_Size;
     . = . + _Min_Stack_Size;
     . = ALIGN(8);
   } >DTCMRAM
@@ -256,7 +274,8 @@ SECTIONS
     *(.rtt_section)
   } >DTCMRAM
 
-
+  /* 推算主栈底位置 */
+  _sstack_guard = _estack - _Min_Stack_Size;
 
   /* Remove information from the standard libraries */
   /DISCARD/ :

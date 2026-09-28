@@ -101,17 +101,39 @@ private:
 
     uint32_t next_temperature_time_ = 0;
     std::atomic<uint32_t> last_received_time_{0};
-    uint32_t last_fusion_time_ = 0;
+    uint32_t last_fusion_cycle_ = 0;
+    float fusion_delta_time_s_ = 0.0f;
     std::atomic<uint32_t> communication_error_count_{0};
 
     float accel_mps2_[3]{};
     float gyro_radps_[3]{};
+    float raw_accel_mps2_[3]{};
+    float raw_gyro_radps_[3]{};
+    float gyro_offset_radps_[3]{};
+    float calibration_gyro_sum_[3]{};
+    float calibration_gyro_min_[3]{};
+    float calibration_gyro_max_[3]{};
+    float calibration_accel_norm_sum_ = 0.0f;
+    float calibration_accel_norm_min_ = 0.0f;
+    float calibration_accel_norm_max_ = 0.0f;
+    float accel_scale_ = 1.0f;
+    uint32_t calibration_sample_count_ = 0;
+    uint32_t calibration_restart_count_ = 0;
+    uint32_t calibration_log_cooldown_ = 0;
+    bool calibrated_ = false;
+    float initial_accel_sum_mps2_[3]{};
+    uint32_t initial_accel_sample_count_ = 0;
+    float last_gyro_radps_[3]{};
+    float gyro_derivative_radps2_[3]{};
+    float motion_accel_body_mps2_[3]{};
 
     bool ReadRegisters(Sensor sensor, uint8_t register_address, size_t length);
-    bool StartReadRegisters(Sensor sensor, uint8_t register_address, size_t length,
-                            TransferState transfer_state);
+    bool StartReadRegisters(Sensor sensor, uint8_t register_address, size_t length, TransferState transfer_state);
     bool WriteRegister(Sensor sensor, uint8_t register_address, uint8_t value);
-    bool CalculateAttitude(uint32_t now_ms);
+    bool UpdateCalibration();
+    bool RestartCalibration(const char* reason);
+    void ResetCalibrationWindow();
+    bool CalculateAttitude(uint32_t sample_cycle);
     void PublishData(uint32_t now_ms);
     bool ParseAccel();
     bool ParseGyro();

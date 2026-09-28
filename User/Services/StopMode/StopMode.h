@@ -64,6 +64,8 @@ private:
 
     void Service_UserLogic();
 
+    void SyncStopState() const;
+
 public:
     static StopMode stop;  // 全局静态实例
 };

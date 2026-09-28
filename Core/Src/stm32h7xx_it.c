@@ -22,6 +22,7 @@
 #include "stm32h7xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "FreeRTOSConfig.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -55,6 +56,7 @@
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
+extern PCD_HandleTypeDef hpcd_USB_OTG_HS;
 extern FDCAN_HandleTypeDef hfdcan1;
 extern FDCAN_HandleTypeDef hfdcan2;
 extern FDCAN_HandleTypeDef hfdcan3;
@@ -124,6 +126,64 @@ void HardFault_Handler(void)
 void MemManage_Handler(void)
 {
   /* USER CODE BEGIN MemoryManagement_IRQn 0 */
+
+    extern uint32_t _sstack_guard;  // Symbol defined in the linker script
+
+    extern uint32_t __dtcm_bss_start;  // Symbol defined in the linker script
+
+    if (SCB->CFSR & SCB_CFSR_MMARVALID_Msk)
+    {
+        if ((uint32_t)&_sstack_guard <= SCB->MMFAR && SCB->MMFAR < (uint32_t)&_sstack_guard + 32)
+        {
+            /*
+             * 主栈溢出
+             */
+            while (1)
+            {
+            }
+        }
+
+        if (SCB->MMFAR == 0)
+        {
+            if (SCB->CFSR & SCB_CFSR_IACCVIOL_Msk)
+            {
+                /*
+                 * 调用空函数指针
+                 */
+                while (1)
+                {
+                }
+            }
+            else if (SCB->CFSR & SCB_CFSR_DACCVIOL_Msk)
+            {
+                /*
+                 * 访问空指针
+                 */
+                while (1)
+                {
+                }
+            }
+            else
+            {
+                /*
+                 * 其他空指针相关问题
+                 */
+                while (1)
+                {
+                }
+            }
+        }
+
+        if ((uint32_t)&__dtcm_bss_start <= SCB->MMFAR && SCB->MMFAR < (uint32_t)&__dtcm_bss_start + configTOTAL_HEAP_SIZE)
+        {
+            /*
+             * (大概率)任务栈溢出
+             */
+            while (1)
+            {
+            }
+        }
+    }
 
   /* USER CODE END MemoryManagement_IRQn 0 */
   while (1)
@@ -489,6 +549,20 @@ void DMA2_Stream5_IRQHandler(void)
   /* USER CODE BEGIN DMA2_Stream5_IRQn 1 */
 
   /* USER CODE END DMA2_Stream5_IRQn 1 */
+}
+
+/**
+  * @brief This function handles USB On The Go HS global interrupt.
+  */
+void OTG_HS_IRQHandler(void)
+{
+  /* USER CODE BEGIN OTG_HS_IRQn 0 */
+
+  /* USER CODE END OTG_HS_IRQn 0 */
+  HAL_PCD_IRQHandler(&hpcd_USB_OTG_HS);
+  /* USER CODE BEGIN OTG_HS_IRQn 1 */
+
+  /* USER CODE END OTG_HS_IRQn 1 */
 }
 
 /**
