@@ -165,7 +165,7 @@ public:
 
     std::optional<T> readDirect() const
     {
-        const auto* read_buf = buf_flag.load(std::memory_order_acquire) ? buf_0 : buf_1;
+        const auto* read_buf = buf_flag.load(std::memory_order_acquire) ? &buf_0 : &buf_1;
         bool message_expired = GetMessagingTimestamp() >= read_buf->expire_time;
         if (!message_expired)
             return read_buf->data;

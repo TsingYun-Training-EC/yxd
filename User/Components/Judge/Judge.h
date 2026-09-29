@@ -49,6 +49,10 @@ public:
 
     static TaskPara GetTaskPara();
 
+private:
+    static void Service_DataCollect();
+    static void Collect_ShootData();
+
 public:
     static Judge judge;
 };
@@ -140,6 +144,15 @@ Topic<TFrame>& JudgeRx()
     RxFrame::EnsureRegister();
     return RxFrame::topic;
 }
+
+#ifdef JUDGE_TRANSMISSION
+
+/**
+ * @brief 遥控/键鼠数据 (裁判系统图传链路)
+ */
+inline Topic<judge::TransmissionRemote> JudgeRx_Remote{};
+
+#endif
 
 #pragma endregion
 
@@ -242,5 +255,12 @@ void JudgeTx_Send(const TFrame& data, size_t data_size = sizeof(TFrame))
 }
 
 #pragma endregion
+
+namespace judge_data
+{
+#ifdef JUDGE_NORMAL
+    extern Output<Shoot_JudgeData> shoot;  // 裁判系统 发射相关数据
+#endif
+}  // namespace judge_data
 
 #endif  // JUDGE_H
