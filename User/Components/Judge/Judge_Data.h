@@ -323,6 +323,26 @@ namespace judge
 
 }  // namespace judge
 
+namespace keys
+{
+    constexpr uint32_t W = 1;
+    constexpr uint32_t S = 1 << 1;
+    constexpr uint32_t A = 1 << 2;
+    constexpr uint32_t D = 1 << 3;
+    constexpr uint32_t SHIFT = 1 << 4;
+    constexpr uint32_t CTRL = 1 << 5;
+    constexpr uint32_t Q = 1 << 6;
+    constexpr uint32_t E = 1 << 7;
+    constexpr uint32_t R = 1 << 8;
+    constexpr uint32_t F = 1 << 9;
+    constexpr uint32_t G = 1 << 10;
+    constexpr uint32_t Z = 1 << 11;
+    constexpr uint32_t X = 1 << 12;
+    constexpr uint32_t C = 1 << 13;
+    constexpr uint32_t V = 1 << 14;
+    constexpr uint32_t B = 1 << 15;
+}  // namespace keys
+
 /**
  * @brief 裁判系统发射状态反馈
  */
