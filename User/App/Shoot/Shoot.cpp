@@ -140,7 +140,7 @@ void Shoot::Service_FSM()
     if (state == ShootState::Prepared)
     {
         // 判断开火指令
-        bool fire_flag = cmd.mode == ShootMode::Continuous || cmd.mode == ShootMode::Single;
+        bool fire_flag = cmd.mode == ShootMode::Continuous || (cmd.mode == ShootMode::Single && !single_mode_fire_flag);
 
         if (fire_flag && IsShootAllowedNow())
         {
