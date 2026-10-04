@@ -20,7 +20,7 @@ message("Build type: " ${CMAKE_BUILD_TYPE})
 
 enable_language(C CXX ASM)
 
-add_subdirectory(cmake/stm32cubemx)
+add_subdirectory(cmake/stm32cubemx-wrapper)
 
 # 编译选项
 add_compile_options("-fstack-protector-strong")    # 栈溢出检测 (编译器自动识别高风险函数)
