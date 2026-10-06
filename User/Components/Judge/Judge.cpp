@@ -55,6 +55,7 @@ TaskPara Judge::GetTaskPara()
 void Judge::Service_DataCollect()
 {
     Collect_ShootData();
+    Collect_ChassisData();
 }
 
 void Judge::Collect_ShootData()
@@ -70,7 +71,59 @@ void Judge::Collect_ShootData()
 
     bool is_42mm = shoot_data->bullet_type == 2;
     judge_data::shoot.setExpiry(1000);
-    judge_data::shoot.write({.current_heat = (float)(is_42mm ? power_heat->shooter_42mm_barrel_heat : power_heat->shooter_17mm_barrel_heat), .heat_limit = (float)robot_status->shooter_barrel_heat_limit, .heat_cooldown = (float)robot_status->shooter_barrel_cooling_value, .bullet_speed = shoot_data->initial_speed, .shoot_freq_hz = (float)shoot_data->launching_frequency});
+    judge_data::shoot = {
+        .current_heat = (float)(is_42mm ? power_heat->shooter_42mm_barrel_heat : power_heat->shooter_17mm_barrel_heat),
+        .heat_limit = (float)robot_status->shooter_barrel_heat_limit,
+        .heat_cooldown = (float)robot_status->shooter_barrel_cooling_value, .bullet_speed = shoot_data->initial_speed,
+        .shoot_freq_hz = (float)shoot_data->launching_frequency
+    };
+
+#endif
+}
+
+void Judge::Collect_ChassisData()
+{
+#ifdef JUDGE_NORMAL
+
+    auto power_heat = JudgeRx<judge::PowerHeatData>().readDirect();
+    auto robot_status = JudgeRx<judge::RobotStatus>().readDirect();
+    auto buff = JudgeRx<judge::Buff>().readDirect();
+
+    if (!(power_heat.has_value() && robot_status.has_value()))
+        return;
+
+    std::optional<float> ratio;
+    if (buff.has_value())
+    {
+        uint8_t energy_byte = buff->remaining_energy;
+        if (energy_byte & 1)
+            ratio = 1.25f;
+        else if (energy_byte & (1 << 1))
+            ratio = 1.0f;
+        else if (energy_byte & (1 << 2))
+            ratio = 0.5f;
+        else if (energy_byte & (1 << 3))
+            ratio = 0.3f;
+        else if (energy_byte & (1 << 4))
+            ratio = 0.15f;
+        else if (energy_byte & (1 << 5))
+            ratio = 0.05f;
+        else if (energy_byte & (1 << 6))
+            ratio = 0.01f;
+        else
+            ratio = 0.0f;
+    }
+    else
+    {
+        ratio = std::nullopt;
+    }
+
+    judge_data::chassis.setExpiry(1000);
+    judge_data::chassis = {
+        .power_limit = (float)robot_status->chassis_power_limit,
+        .buffer_energy = (float)power_heat->buffer_energy,
+        .remain_energy_ratio = ratio
+    };
 
 #endif
 }
@@ -81,5 +134,6 @@ namespace judge_data
 {
 #ifdef JUDGE_NORMAL
     Output<Shoot_JudgeData> shoot{};
+    Output<Chassis_JudgeData> chassis{};
 #endif
 }  // namespace judge_data

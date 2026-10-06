@@ -358,4 +358,15 @@ struct Shoot_JudgeData
     float shoot_freq_hz;  // 当前射频 (Hz)
 };
 
+/**
+ * @brief 裁判系统底盘状态反馈
+ */
+struct Chassis_JudgeData
+{
+    float power_limit;    // 当前功率上限 (W)
+    float buffer_energy;  // 当前剩余缓冲能量 (J)
+
+    std::optional<float> remain_energy_ratio;  // 剩余能量比例 (离散变化，见裁判系统通信协议文档)
+};
+
 #endif  // JUDGE_DATA_H

@@ -52,6 +52,7 @@ public:
 private:
     static void Service_DataCollect();
     static void Collect_ShootData();
+    static void Collect_ChassisData();
 
 public:
     static Judge judge;
@@ -259,7 +260,8 @@ void JudgeTx_Send(const TFrame& data, size_t data_size = sizeof(TFrame))
 namespace judge_data
 {
 #ifdef JUDGE_NORMAL
-    extern Output<Shoot_JudgeData> shoot;  // 裁判系统 发射相关数据
+    extern Output<Shoot_JudgeData> shoot;      // 裁判系统 发射相关数据
+    extern Output<Chassis_JudgeData> chassis;  // 裁判系统 底盘相关数据
 #endif
 }  // namespace judge_data
 
