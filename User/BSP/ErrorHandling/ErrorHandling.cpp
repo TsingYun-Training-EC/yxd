@@ -86,15 +86,15 @@ void __assert_func(const char* file, int line, const char* func, const char* exp
     }
 
     RTT_Flush();
-    elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "Assert failed: \"%s\"", expression);
+    __elog_assert("Assert", "Assert failed: \"%s\"", expression);
     RTT_Flush();
-    elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- File: %s", file);
+    __elog_assert("Assert", "- File: %s", file);
     RTT_Flush();
-    elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- Line: %d", line);
+    __elog_assert("Assert", "- Line: %d", line);
     RTT_Flush();
-    elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- Func: %s", func);
+    __elog_assert("Assert", "- Func: %s", func);
     RTT_Flush();
-    elog_output(ELOG_LVL_ASSERT, "Assert", "", "", 0, "- Expr: %s", expression);
+    __elog_assert("Assert", "- Expr: %s", expression);
     RTT_Flush();
 
 skip_log:
