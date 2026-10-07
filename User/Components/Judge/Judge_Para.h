@@ -24,13 +24,23 @@ enum class JudgeRouteType
 };
 
 /**
- * @brief
+ * @brief 裁判系统帧类型 (发送/接收)
  */
 enum class JudgeFrameType
 {
     None = 0,
     Receive = 1,
     Send = 2
+};
+
+/**
+ * @brief 队伍颜色
+ */
+enum class TeamColor
+{
+    None = 0,
+    Red = 1,
+    Blue = 2
 };
 
 #endif  // JUDGE_PARA_H

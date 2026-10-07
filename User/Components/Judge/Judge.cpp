@@ -1,5 +1,7 @@
 #include "Judge.h"
 
+#include "JudgeUtil.h"
+
 void Judge::Init()
 {
 #ifdef JUDGE_NORMAL
@@ -56,6 +58,10 @@ void Judge::Service_DataCollect()
 {
     Collect_ShootData();
     Collect_ChassisData();
+
+#ifdef JUDGE_NORMAL
+    g_judge_normal_sync_data = UpdateJudgeNormalSyncData();
+#endif
 }
 
 void Judge::Collect_ShootData()
