@@ -7,9 +7,10 @@
 #include <optional>
 #include <functional>
 #include <cstdlib>
-#include "ContextType.h"
 
 uint32_t GetMessagingTimestamp();  // 获取消息时间戳
+
+bool IsMallocAllowed();  // 判断当前上下文是否允许动态分配内存
 
 template<typename T>
 struct Message
@@ -76,7 +77,7 @@ public:
 private:
     static Topic& allocInstance()
     {
-        assert(GetContextType() == ContextType::Init);
+        assert(IsMallocAllowed());
 
         auto* topic = (Topic*)std::malloc(sizeof(Topic));
         assert(topic != nullptr);
@@ -113,6 +114,7 @@ private:
         }
     }
 
+public:
     /**
      * @brief 注册话题钩子 (数据发布时自动调用的回调函数)
      * @param callback 回调函数
@@ -120,7 +122,7 @@ private:
      */
     void registerHook(TopicHook_Callback* callback, void* context)
     {
-        assert(GetContextType() == ContextType::Init);
+        assert(IsMallocAllowed());
 
         auto* hook = (TopicHook*)std::malloc(sizeof(TopicHook));
         assert(hook != nullptr);
@@ -128,11 +130,10 @@ private:
         hook_head = hook;
     }
 
-public:
     template<typename TCallable>
     Topic<typename _CallableExtractor<TCallable, T>::TResult>& transform(TCallable func)
     {
-        assert(GetContextType() == ContextType::Init);
+        assert(IsMallocAllowed());
 
         using TResult = typename _CallableExtractor<TCallable, T>::TResult;
         struct Context
@@ -157,7 +158,7 @@ public:
         return context->new_topic;
     }
 
-    template<typename TCallable>
+    template<typename TCallable, typename = std::enable_if_t<std::is_invocable_v<TCallable, const T&>>>
     friend Topic<typename _CallableExtractor<TCallable, T>::TResult>& operator>>(Topic& topic, TCallable func)
     {
         return topic.transform(func);
@@ -305,8 +306,7 @@ public:
 
     Topic<T>& bindDirect(Input<T>& input)
     {
-        auto& topic = Topic<T>::allocInstance();
-        bind(topic);
+        auto& topic = _getOrCreateTopic();
         input.bind(topic);
         return topic;
     }
@@ -324,10 +324,20 @@ public:
         return topic.transform(func);
     }
 
-    template<typename TCallable>
+    template<typename TCallable, typename = std::enable_if_t<std::is_invocable_v<TCallable, const T&>>>
     friend Topic<typename _CallableExtractor<TCallable, T>::TResult>& operator>>(Output& output, TCallable func)
     {
         return output.transformDirect(func);
+    }
+
+    Topic<T>& _getOrCreateTopic()
+    {
+        if (topic == nullptr)
+        {
+            bind(Topic<T>::allocInstance());
+        }
+
+        return *topic;
     }
 };
 

@@ -6,7 +6,7 @@
  * @details 模块名，一行一个
  */
 inline const char* VERBOSE_LOG_MODULES[] = {
-    "MyTask",
+    "Msg",
 };
 
 /*
