@@ -1,14 +1,14 @@
 #ifndef BOARD_LINK_USER_H
 #define BOARD_LINK_USER_H
 
-#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
 #include "StopMode.h"
 #include "Messaging.h"
 
 #pragma region Interface Marco Definitions
 
-#ifdef GIMBAL_BOARD
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
 #define GtoC_Interface Input
 #define CtoG_Interface Output
 #endif
@@ -56,6 +56,6 @@ struct __packed CtoG_PackedData
     float y;
 };
 
-#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
 #endif  // BOARD_LINK_USER_H

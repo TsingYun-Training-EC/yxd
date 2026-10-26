@@ -1,8 +1,8 @@
-#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
 #include "BoardLinkTask.h"
 
-#ifdef GIMBAL_BOARD
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
 BoardLinkTask::BoardLinkTask() : GtoC(transmitter.data), CtoG(receiver.data)
 {
 }
@@ -16,7 +16,17 @@ BoardLinkTask::BoardLinkTask() : GtoC(receiver.data), CtoG(transmitter.data)
 
 void BoardLinkTask::Init()
 {
-#ifdef GIMBAL_BOARD
+    // 两个方向占用互不重叠的标准 ID 区间；容量另由全局 CAN 设备表检查。
+    if (!(uint32_t(GtoC_id_base) + GtoC_Class::FRAME_N <= CtoG_id_base ||
+          uint32_t(CtoG_id_base) + CtoG_Class::FRAME_N <= GtoC_id_base))
+    {
+        elog_error("BoardLink", "Overlapping direction IDs");
+        Error_Handler();
+        return;
+    }
+    receiver.can_type = transmitter.can_type = can_type;
+    transmitter.watchdog_threshold = receiver.watchdog_threshold;
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
     receiver.can_id_base = CtoG_id_base;
     transmitter.can_id_base = GtoC_id_base;
 
@@ -57,4 +67,4 @@ TaskPara BoardLinkTask::GetTaskPara()
 
 BoardLinkTask BoardLinkTask::link;
 
-#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)

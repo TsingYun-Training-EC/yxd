@@ -1,8 +1,8 @@
-#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
 #include "BoardLinkTask.h"
 
-#ifdef GIMBAL_BOARD
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
 void BoardLinkTask::GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst)
 {
     dst.stop_state = (uint8_t)src.stop_state;
@@ -30,7 +30,7 @@ void BoardLinkTask::CtoG_Pack(CtoG_Data& src, CtoG_PackedData& dst)
 }
 #endif
 
-#ifdef GIMBAL_BOARD
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
 void BoardLinkTask::CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst)
 {
     dst.stop_state = (StopState)src.stop_state;
@@ -39,4 +39,4 @@ void BoardLinkTask::CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst)
 }
 #endif
 
-#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)

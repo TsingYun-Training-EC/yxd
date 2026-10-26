@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "CAN_Para.h"
+#include "CAN_Config.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -36,7 +37,7 @@ extern "C"
  * - 管理设备注册表
  * - 从 ISR 向软件队列转移接收帧
  * - 在任务上下文中分发接收帧
- * - 统一发送经典 CAN 帧
+ * - 按用途配置发送经典 CAN / CAN FD 帧
  * - 设备离线检测
  * - BusOff 恢复调度
  *
@@ -48,7 +49,7 @@ extern "C"
  * 推荐使用流程：
  * 1. 系统启动时调用 CAN_Init()
  * 2. 初始化每个设备对应的 CAN_Device_t
- * 3. 调用 CAN_RegisterDevice() 注册设备
+ * 3. 经典通用设备使用 CAN_RegisterDevice()，DM/BoardLink 使用带角色的扩展注册
  * 4. 在你自己的 RTOS 任务中周期性调用 CAN_Service()
  * 5. 业务模块通过 CAN_SendFrame() 或 CAN_SendDevice() 发送数据
  *
@@ -76,7 +77,7 @@ extern "C"
  *
  * void App_Init(void)
  * {
- *     CAN_Init();
+ *     if (!CAN_Init()) Error_Handler();
  *
  *     memset(&dm_can_device, 0, sizeof(dm_can_device));
  *     dm_can_device.bus = CAN_TYPE_1;
@@ -88,7 +89,7 @@ extern "C"
  *     dm_can_device.offline_callback = DM_OfflineCallback;
  *     dm_can_device.offline_timeout_ms = 20U;
  *
- *     CAN_RegisterDevice(&dm_can_device);
+ *     CAN_RegisterDeviceEx(&dm_can_device, CAN_DEVICE_ROLE_DM);
  * }
  *
  * void Motor_Task(void *argument)
@@ -135,14 +136,14 @@ extern "C"
  */
 #define CAN_TX_MUTEX_TIMEOUT_MS 2U
 
-     CanType_e CAN_ChannelToType(uint8_t channel);
+    CanType_e CAN_ChannelToType(uint8_t channel);
 
     /**
      * @brief 统一的接收帧结构体。
      *
      * @details
-     * 这是软件层用来传递 CAN 帧的统一格式。
-     * ISR 从硬件 FIFO 取出一帧后，会整理成这个结构体并压入软件队列。
+     * 这是旧版兼容短帧格式，也用于 FD 达妙的 8 字节协议数据。
+     * ISR 在内部队列保存格式和时间元数据；分发短帧时通过本结构调用旧回调。
      * 后续由 CAN_Service() 在任务上下文中分发。
      */
     typedef struct
@@ -197,6 +198,77 @@ extern "C"
         uint32_t offline_timeout_ms; /**< 离线判定超时时间，单位 ms。 */
     } CAN_Device_t;
 
+    /** @brief 新设备角色；旁表存储，不改变 CAN_Device_t 布局。 */
+    typedef enum
+    {
+        CAN_DEVICE_ROLE_GENERIC = 0,
+        CAN_DEVICE_ROLE_DM,
+        CAN_DEVICE_ROLE_BOARDLINK
+    } CAN_DeviceRole_e;
+
+    /** @brief 长帧及接收元数据。dlc 仍为字节数，不能填 HAL DLC 编码。 */
+    typedef struct
+    {
+        CanType_e bus;
+        uint32_t id;
+        uint8_t is_ext;
+        uint8_t dlc;
+        uint8_t data[64];
+        uint8_t is_fd;
+        uint8_t brs;
+        uint32_t rx_tick;
+    } CAN_FrameEx_t;
+    /** @brief CANTask 上下文回调；frame 仅在回调期间有效，禁止阻塞。 */
+    typedef void (*CAN_RxCallbackEx_t)(void* device, const CAN_FrameEx_t* frame);
+
+    /** @brief Init 注册角色；Task 可注册/注销，但对象须存活到分发结束。
+     * @details 注册后不得直接修改 bus/ID/回调。先停止使用并注销，再重新注册。
+     * rx_length 为 0 时不额外约束长度；非零时仅接受该长度。
+     * 达妙固定校验标准 ID 和 8 字节；旧回调永远不会收到截断的长帧。
+     * 返回槽位或 CAN_INVALID_INDEX。可选扩展回调与旧回调不能同时设置。
+     */
+#ifdef __cplusplus
+    uint8_t CAN_RegisterDeviceEx(CAN_Device_t* device, CAN_DeviceRole_e role, CAN_RxCallbackEx_t callback = nullptr, uint8_t rx_length = 0);
+#else
+uint8_t CAN_RegisterDeviceEx(CAN_Device_t* device, CAN_DeviceRole_e role, CAN_RxCallbackEx_t callback, uint8_t rx_length);
+#endif
+    /** @brief Task 非等待发送。成功仅表示写入硬件 FIFO；失败由调用者重试/覆盖。
+     * @attention 不允许在 ISR 或临界区中调用。Frame 接口仅用于经典总线。
+     */
+    uint8_t CAN_TrySendFrame(CanType_e bus, uint32_t id, uint8_t is_ext, const uint8_t* data, uint8_t len);
+    /** @brief 与 CAN_SendDevice 相同的格式选择，仅锁等待为零；不隐式补齐载荷。 */
+    uint8_t CAN_TrySendDevice(const CAN_Device_t* device, const uint8_t* data, uint8_t len);
+    /** @brief 查询编译期配置；无效总线返回 CAN_INVALID_INDEX/0。 */
+    uint8_t CAN_GetBusProfile(CanType_e bus);
+    uint8_t CAN_GetBusPayloadCapacity(CanType_e bus);
+
+    /** @brief 累积诊断计数及峰值；Init/Task 通过快照读取，单位见字段名。
+     * @details 硬件 lost 为事件次数，无法推算实际丢失帧数；所有计数允许回绕。
+     */
+    typedef struct
+    {
+        uint32_t rx_dropped;
+        uint32_t rx_rejected;
+        uint32_t rx_hal_errors;
+        uint32_t rx_hw_lost;
+        uint32_t tx_busy;
+        uint32_t tx_rejected;
+        uint32_t tx_hal_errors;
+        uint32_t recovery_failed;
+        uint32_t last_error_code;
+        uint32_t rx_queue_high_water;
+        uint32_t max_rx_age_ms;
+    } CAN_BusStats_t;
+    typedef struct
+    {
+        uint32_t max_service_us;
+        uint32_t max_task_us;
+    } CAN_ServiceStats_t;
+    uint8_t CAN_GetBusStats(CanType_e bus, CAN_BusStats_t* stats);
+    void CAN_GetServiceStats(CAN_ServiceStats_t* stats);
+    /** @brief 由 CANTask 单一调用者记录整轮耗时（含电机服务）。 */
+    void CAN_RecordTaskDuration(uint32_t duration_us);
+
     /**
      * @brief 初始化 CAN 管理模块。
      *
@@ -249,18 +321,18 @@ extern "C"
      * 以避免多个任务同时操作同一路 FDCAN。
      *
      * @warning
-     * 这个函数面向任务上下文使用，不建议在 ISR 中调用。
+     * 这个函数仅允许 Init/Task 上下文调用，禁止在 ISR 或临界区内调用。
      */
     uint8_t CAN_SendFrame(CanType_e bus, uint32_t id, uint8_t is_ext, const uint8_t* data, uint8_t len);
 
     /**
-     * @brief 使用设备默认配置发送一帧经典 CAN 数据。
+     * @brief 使用设备总线配置发送经典或 FD 数据；保留原有锁等待行为。
      *
      * @param device 指向一个设备描述结构体。
      * @param data 指向发送数据区。
-     * @param len 数据长度，必须在 [0, 8]。
+     * @param len 经典/达妙最多 8 字节；FD BoardLink 支持配置容量内的合法 DLC 长度。
      *
-     * @retval 1 发送成功。
+     * @retval 1 成功写入硬件 FIFO（不表示已发送或 ACK）。
      * @retval 0 发送失败。
      */
     uint8_t CAN_SendDevice(const CAN_Device_t* device, const uint8_t* data, uint8_t len);
@@ -270,12 +342,13 @@ extern "C"
      *
      * @param wait_ms
      * 等待接收队列数据的最长阻塞时间，单位 ms。
-     * 传 0 表示不阻塞，立即返回。
+     * 传 0 表示不等待队列，但仍处理本轮已有数据及维护逻辑。
+     * wait_ms 仅作用于短帧队列；混合 FD 使用推荐值 0，避免长帧被额外延迟。
      *
      * @details
      * 这个函数适合放在你自己的 RTOS 任务循环里调用。
      * 单次调用会完成：
-     * - 从接收软件队列中取出并分发一批 CAN 帧
+     * - 有界分发短帧队列与独立的 FD BoardLink 队列
      * - 处理待恢复的 BusOff 总线
      * - 检查设备离线状态
      *

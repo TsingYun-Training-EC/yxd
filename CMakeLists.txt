@@ -106,10 +106,16 @@ endfunction()
 # 云台板构建目标
 CreateTarget(GimbalBoard)
 target_compile_definitions(GimbalBoard PRIVATE GIMBAL_BOARD __GIMBAL__BOARD__ DUAL_BOARD)
+target_compile_definitions(GimbalBoard PRIVATE
+    "CAN_BOARD_CONFIG_HEADER=\"${CMAKE_CURRENT_SOURCE_DIR}/User/Config/GimbalCAN_Config.h\""
+)
 
 # 底盘板构建目标
 CreateTarget(ChassisBoard)
 target_compile_definitions(ChassisBoard PRIVATE CHASSIS_BOARD __CHASSIS__BOARD__ DUAL_BOARD)
+target_compile_definitions(ChassisBoard PRIVATE
+    "CAN_BOARD_CONFIG_HEADER=\"${CMAKE_CURRENT_SOURCE_DIR}/User/Config/ChassisCAN_Config.h\""
+)
 
 # 单板构建目标
 # CreateTarget(SingleBoard)

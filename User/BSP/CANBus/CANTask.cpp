@@ -1,757 +1,714 @@
 #include "CANTask.h"
 
+#include <algorithm>
+#include <cassert>
+#include "CANBusPolicy.h"
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "semphr.h"
 #include "task.h"
+#include "IRQ.h"
+#include "PreciseTime.h"
 #include "elog.h"
-#include "Debug_Config.h"
-#include <cassert>
 
 namespace
 {
-    constexpr uint32_t kCanNotifyMask =
-        FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
-        FDCAN_IT_RX_FIFO0_FULL |
-        FDCAN_IT_RX_FIFO0_MESSAGE_LOST |
-        FDCAN_IT_RX_FIFO1_NEW_MESSAGE |
-        FDCAN_IT_RX_FIFO1_FULL |
-        FDCAN_IT_RX_FIFO1_MESSAGE_LOST |
-        FDCAN_IT_BUS_OFF |
-        FDCAN_IT_ERROR_WARNING |
-        FDCAN_IT_ERROR_PASSIVE;
+    constexpr uint32_t NOTIFY_MASK = FDCAN_IT_RX_FIFO0_NEW_MESSAGE | FDCAN_IT_RX_FIFO0_FULL |
+                                     FDCAN_IT_RX_FIFO0_MESSAGE_LOST | FDCAN_IT_RX_FIFO1_NEW_MESSAGE | FDCAN_IT_RX_FIFO1_FULL |
+                                     FDCAN_IT_RX_FIFO1_MESSAGE_LOST | FDCAN_IT_BUS_OFF | FDCAN_IT_ERROR_WARNING | FDCAN_IT_ERROR_PASSIVE;
+    constexpr uint8_t DLC_LENGTHS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
+    constexpr uint32_t DLC_CODES[] = {FDCAN_DLC_BYTES_0, FDCAN_DLC_BYTES_1, FDCAN_DLC_BYTES_2, FDCAN_DLC_BYTES_3, FDCAN_DLC_BYTES_4, FDCAN_DLC_BYTES_5, FDCAN_DLC_BYTES_6, FDCAN_DLC_BYTES_7, FDCAN_DLC_BYTES_8, FDCAN_DLC_BYTES_12, FDCAN_DLC_BYTES_16, FDCAN_DLC_BYTES_20, FDCAN_DLC_BYTES_24, FDCAN_DLC_BYTES_32, FDCAN_DLC_BYTES_48, FDCAN_DLC_BYTES_64};
 
-    CAN_Device_t* s_can_device_list[CAN_DEVICE_MAX] = {0};
-    QueueHandle_t s_can_rx_queue = nullptr;
-    SemaphoreHandle_t s_can_tx_mutex[CAN_BUS_NUM] = {nullptr, nullptr, nullptr};
-    volatile uint8_t s_can_bus_off_pending[CAN_BUS_NUM] = {0U, 0U, 0U};
-    uint32_t s_last_bus_off_recover_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
-    uint32_t s_last_bus_off_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
-    bool s_tx_fifo_full_flag[CAN_BUS_NUM] = {false, false, false};
-    uint32_t s_last_tx_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
-    uint32_t s_error_code[CAN_BUS_NUM] = {0U, 0U, 0U};
-    uint32_t s_last_error_log_tick[CAN_BUS_NUM] = {0U, 0U, 0U};
-    constexpr uint32_t MIN_LOG_DURATION = 1000;
-
-    static FDCAN_HandleTypeDef* CAN_GetHandle(CanType_e bus)
+    struct DeviceEntry
     {
-        switch (bus)
+        CAN_Device_t* device = nullptr;
+        CAN_DeviceRole_e role = CAN_DEVICE_ROLE_GENERIC;
+        CAN_RxCallbackEx_t callback = nullptr;
+        uint8_t rx_length = 0;
+    };
+    // 元数据不进入旧公共结构；电机队列不承担 64 字节载荷开销。
+    struct ShortRx
+    {
+        CAN_Frame_t frame;
+        uint32_t rx_tick;
+        uint8_t is_fd, brs;
+    };
+    DeviceEntry s_devices[CAN_DEVICE_MAX]{};
+    QueueHandle_t s_short_queue = nullptr;
+#if CAN_HAS_FD_BOARDLINK
+    QueueHandle_t s_long_queue = nullptr;
+#endif
+    SemaphoreHandle_t s_tx_mutex[CAN_BUS_NUM]{};
+    CAN_BusStats_t s_stats[CAN_BUS_NUM]{};
+    CAN_ServiceStats_t s_service_stats{};
+    bool s_bus_off[CAN_BUS_NUM]{};
+    uint32_t s_recover_tick[CAN_BUS_NUM]{};
+    uint32_t s_log_tick = 0;
+    CAN_BusStats_t s_logged[CAN_BUS_NUM]{};
+    bool s_initialized = false;
+
+    bool ValidBus(CanType_e bus)
+    {
+        return static_cast<uint32_t>(bus) < CAN_BUS_NUM;
+    }
+    FDCAN_HandleTypeDef* Handle(CanType_e bus)
+    {
+        FDCAN_HandleTypeDef* const handles[] = {&hfdcan1, &hfdcan2, &hfdcan3};
+        return ValidBus(bus) ? handles[bus] : nullptr;
+    }
+    int BusIndex(FDCAN_HandleTypeDef* handle)
+    {
+        for (uint32_t index = 0; index < CAN_BUS_NUM; ++index)
+            if (Handle(static_cast<CanType_e>(index)) == handle)
+                return index;
+        return -1;
+    }
+    bool ValidId(uint32_t id, uint8_t is_ext)
+    {
+        return is_ext <= 1 && id <= (is_ext ? 0x1FFFFFFFU : 0x7FFU);
+    }
+    void Increment(uint32_t& value)
+    {
+        TASK_CRITICAL
         {
-            case CAN_TYPE_1:
-                return &hfdcan1;
-
-            case CAN_TYPE_2:
-                return &hfdcan2;
-
-            case CAN_TYPE_3:
-                return &hfdcan3;
-
-            default:
-                return nullptr;
+            ++value;
         }
     }
-
-    static uint8_t CAN_TryGetBusFromHandle(FDCAN_HandleTypeDef* hfdcan, CanType_e* bus)
+    uint8_t Length(uint32_t dlc)
     {
-        if ((hfdcan == nullptr) || (bus == nullptr))
-        {
-            return 0U;
-        }
-
-        if (hfdcan == &hfdcan1)
-        {
-            *bus = CAN_TYPE_1;
-            return 1U;
-        }
-
-        if (hfdcan == &hfdcan2)
-        {
-            *bus = CAN_TYPE_2;
-            return 1U;
-        }
-
-        if (hfdcan == &hfdcan3)
-        {
-            *bus = CAN_TYPE_3;
-            return 1U;
-        }
-
-        return 0U;
+        for (uint32_t index = 0; index < 16; ++index)
+            if (DLC_CODES[index] == dlc)
+                return DLC_LENGTHS[index];
+        return 0xFF;
+    }
+    uint32_t Dlc(uint8_t length)
+    {
+        for (uint32_t index = 0; index < 16; ++index)
+            if (DLC_LENGTHS[index] == length)
+                return DLC_CODES[index];
+        return 0xFFFFFFFFU;
+    }
+    bool RoleAllowed(CanType_e bus, CAN_DeviceRole_e role)
+    {
+        if (!ValidBus(bus) || role < CAN_DEVICE_ROLE_GENERIC || role > CAN_DEVICE_ROLE_BOARDLINK)
+            return false;
+        const auto profile = can_policy::CONFIGS[bus].profile;
+        return profile == CAN_PROFILE_CLASSIC ||
+               (profile == CAN_PROFILE_FD_DM && role == CAN_DEVICE_ROLE_DM) ||
+               (profile == CAN_PROFILE_FD_BOARDLINK && role == CAN_DEVICE_ROLE_BOARDLINK);
     }
 
-    static uint8_t CAN_GetBusIndex(CanType_e bus)
+    bool CreateObjects()
     {
-        switch (bus)
+        if (!s_short_queue)
+            s_short_queue = xQueueCreate(CAN_RX_QUEUE_LENGTH, sizeof(ShortRx));
+        if (!s_short_queue)
+            return false;
+#if CAN_HAS_FD_BOARDLINK
+        if (!s_long_queue)
+            s_long_queue = xQueueCreate(CAN_LONG_RX_QUEUE_LENGTH, sizeof(CAN_FrameEx_t));
+        if (!s_long_queue)
+            return false;
+#endif
+        for (auto& mutex : s_tx_mutex)
         {
-            case CAN_TYPE_1:
-                return 0U;
-
-            case CAN_TYPE_2:
-                return 1U;
-
-            case CAN_TYPE_3:
-                return 2U;
-
-            default:
-                return 0U;
+            if (!mutex)
+                mutex = xSemaphoreCreateMutex();
+            if (!mutex)
+                return false;
         }
+        return true;
     }
 
-    static uint8_t CAN_GetBusIndexByHandle(FDCAN_HandleTypeDef* hfdcan)
+    /** @brief Init：先校验所有通道并规划 RAM，随后统一 HAL_Init，最后才允许 Start。 */
+    bool ConfigureBuses()
     {
-        if (hfdcan == &hfdcan1)
+        if (HAL_RCCEx_GetPeriphCLKFreq(RCC_PERIPHCLK_FDCAN) != CAN_KERNEL_CLOCK_HZ ||
+            (FDCAN_CCU->CCFG & FDCANCCU_CCFG_CDIV) != 0U)
         {
-            return 0U;
+            elog_error("CAN", "Unexpected FDCAN clock or divider");
+            return false;
         }
-
-        if (hfdcan == &hfdcan2)
+        uint64_t offset = 0;
+        for (uint32_t index = 0; index < CAN_BUS_NUM; ++index)
         {
-            return 1U;
-        }
-
-        return 2U;
-    }
-
-    static uint8_t CAN_DlcToLength(uint32_t dlc)
-    {
-        switch (dlc)
-        {
-            case FDCAN_DLC_BYTES_0:
-                return 0U;
-            case FDCAN_DLC_BYTES_1:
-                return 1U;
-            case FDCAN_DLC_BYTES_2:
-                return 2U;
-            case FDCAN_DLC_BYTES_3:
-                return 3U;
-            case FDCAN_DLC_BYTES_4:
-                return 4U;
-            case FDCAN_DLC_BYTES_5:
-                return 5U;
-            case FDCAN_DLC_BYTES_6:
-                return 6U;
-            case FDCAN_DLC_BYTES_7:
-                return 7U;
-            case FDCAN_DLC_BYTES_8:
-                return 8U;
-            default:
-                return 8U;
-        }
-    }
-
-    static uint32_t CAN_LengthToDlc(uint8_t len)
-    {
-        switch (len)
-        {
-            case 0U:
-                return FDCAN_DLC_BYTES_0;
-            case 1U:
-                return FDCAN_DLC_BYTES_1;
-            case 2U:
-                return FDCAN_DLC_BYTES_2;
-            case 3U:
-                return FDCAN_DLC_BYTES_3;
-            case 4U:
-                return FDCAN_DLC_BYTES_4;
-            case 5U:
-                return FDCAN_DLC_BYTES_5;
-            case 6U:
-                return FDCAN_DLC_BYTES_6;
-            case 7U:
-                return FDCAN_DLC_BYTES_7;
-            default:
-                return FDCAN_DLC_BYTES_8;
-        }
-    }
-
-    static uint8_t CAN_CreateRtosObjects(void)
-    {
-        if (s_can_rx_queue == nullptr)
-        {
-            s_can_rx_queue = xQueueCreate(CAN_RX_QUEUE_LENGTH, sizeof(CAN_Frame_t));
-            if (s_can_rx_queue == nullptr)
+            auto* handle = Handle(static_cast<CanType_e>(index));
+            if (handle->State != HAL_FDCAN_STATE_READY)
+                return false;
+            auto& init = handle->Init;
+            const auto& config = can_policy::CONFIGS[index];
+            const bool fd = config.profile != CAN_PROFILE_CLASSIC;
+            init.FrameFormat = fd ? FDCAN_FRAME_FD_BRS : FDCAN_FRAME_CLASSIC;
+            init.NominalPrescaler = config.nominal.prescaler;
+            init.NominalTimeSeg1 = config.nominal.seg1;
+            init.NominalTimeSeg2 = config.nominal.seg2;
+            init.NominalSyncJumpWidth = config.nominal.sjw;
+            init.DataPrescaler = config.data.prescaler;
+            init.DataTimeSeg1 = config.data.seg1;
+            init.DataTimeSeg2 = config.data.seg2;
+            init.DataSyncJumpWidth = config.data.sjw;
+            init.RxFifo0ElmtSize = init.RxFifo1ElmtSize = init.RxBufferSize =
+                fd ? FDCAN_DATA_BYTES_64 : FDCAN_DATA_BYTES_8;
+            init.TxElmtSize = can_policy::ElementWords(can_policy::Capacity(config));
+            init.MessageRAMOffset = static_cast<uint32_t>(offset);
+            if (init.StdFiltersNbr == 0 || init.ExtFiltersNbr == 0 || init.StdFiltersNbr > 128 ||
+                init.ExtFiltersNbr > 64 || init.RxFifo0ElmtsNbr == 0 || init.RxFifo0ElmtsNbr > 64 ||
+                init.RxFifo1ElmtsNbr > 64 || init.RxBuffersNbr > 64 || init.TxEventsNbr > 32 ||
+                init.TxFifoQueueElmtsNbr == 0 || init.TxBuffersNbr + uint64_t(init.TxFifoQueueElmtsNbr) > 32)
+                return false;
+            offset += can_policy::RamWords(init.StdFiltersNbr, init.ExtFiltersNbr, init.RxFifo0ElmtsNbr, init.RxFifo1ElmtsNbr, init.RxBuffersNbr, init.TxEventsNbr, init.TxBuffersNbr, init.TxFifoQueueElmtsNbr, init.RxFifo0ElmtSize, init.TxElmtSize);
+            // 当前 HAL 以 BASE + 0x2800 - 4 校验独占末地址，不能只检查 <= 2560 words。
+            if (offset * 4U > 0x2800U - 4U)
             {
-                return 0U;
+                elog_error("CAN", "Message RAM overflow at CAN%lu", (unsigned long)(index + 1));
+                return false;
             }
         }
+        // HAL_Init 会清空本通道 RAM，必须在任意通道开始收发之前完成全部三路。
+        for (uint32_t index = 0; index < CAN_BUS_NUM; ++index)
+            if (HAL_FDCAN_Init(Handle(static_cast<CanType_e>(index))) != HAL_OK)
+                return false;
+        return true;
+    }
 
-        for (uint8_t i = 0U; i < CAN_BUS_NUM; ++i)
+    bool StartBus(FDCAN_HandleTypeDef* handle, uint32_t index)
+    {
+        FDCAN_FilterTypeDef filter{};
+        filter.FilterType = FDCAN_FILTER_MASK;
+        filter.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
+        filter.IdType = FDCAN_STANDARD_ID;
+        if (HAL_FDCAN_ConfigFilter(handle, &filter) != HAL_OK)
+            return false;
+        filter.IdType = FDCAN_EXTENDED_ID;
+        if (HAL_FDCAN_ConfigFilter(handle, &filter) != HAL_OK ||
+            HAL_FDCAN_ConfigGlobalFilter(handle, FDCAN_REJECT, FDCAN_REJECT, FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE) != HAL_OK)
+            return false;
+        const auto& config = can_policy::CONFIGS[index];
+        if (config.profile != CAN_PROFILE_CLASSIC)
         {
-            if (s_can_tx_mutex[i] == nullptr)
+            if (HAL_FDCAN_ConfigTxDelayCompensation(handle, config.tdc.offset, config.tdc.filter) != HAL_OK ||
+                HAL_FDCAN_EnableTxDelayCompensation(handle) != HAL_OK)
+                return false;
+        }
+        else if (HAL_FDCAN_DisableTxDelayCompensation(handle) != HAL_OK)
+            return false;
+        return HAL_FDCAN_Start(handle) == HAL_OK &&
+               HAL_FDCAN_ActivateNotification(handle, NOTIFY_MASK, 0) == HAL_OK;
+    }
+
+    /** @brief Task：回调前校验设备约束；回调外持有短临界区，不在其中调用用户代码。 */
+    void Dispatch(const CAN_FrameEx_t& frame)
+    {
+        const uint32_t age = HAL_GetTick() - frame.rx_tick;
+        TASK_CRITICAL
+        {
+            s_stats[frame.bus].max_rx_age_ms = std::max(s_stats[frame.bus].max_rx_age_ms, age);
+        }
+        for (uint32_t index = 0; index < CAN_DEVICE_MAX; ++index)
+        {
+            DeviceEntry entry;
+            bool deliver = false;
+            TASK_CRITICAL
             {
-                s_can_tx_mutex[i] = xSemaphoreCreateMutex();
-                if (s_can_tx_mutex[i] == nullptr)
+                entry = s_devices[index];
+                auto* device = entry.device;
+                if (device && device->enable && device->bus == frame.bus && device->rx_id == frame.id &&
+                    device->is_ext == frame.is_ext)
                 {
-                    return 0U;
-                }
-            }
-        }
-
-        return 1U;
-    }
-
-    static uint8_t CAN_ConfigAcceptAllFilter(FDCAN_HandleTypeDef* hfdcan)
-    {
-        FDCAN_FilterTypeDef std_filter;
-        memset(&std_filter, 0, sizeof(std_filter));
-
-        std_filter.IdType = FDCAN_STANDARD_ID;
-        std_filter.FilterIndex = 0U;
-        std_filter.FilterType = FDCAN_FILTER_MASK;
-        std_filter.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
-        std_filter.FilterID1 = 0x000U;
-        std_filter.FilterID2 = 0x000U;
-
-        if (HAL_FDCAN_ConfigFilter(hfdcan, &std_filter) != HAL_OK)
-        {
-            return 0U;
-        }
-
-        FDCAN_FilterTypeDef ext_filter;
-        memset(&ext_filter, 0, sizeof(ext_filter));
-
-        ext_filter.IdType = FDCAN_EXTENDED_ID;
-        ext_filter.FilterIndex = 0U;
-        ext_filter.FilterType = FDCAN_FILTER_MASK;
-        ext_filter.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
-        ext_filter.FilterID1 = 0x00000000U;
-        ext_filter.FilterID2 = 0x00000000U;
-
-        if (HAL_FDCAN_ConfigFilter(hfdcan, &ext_filter) != HAL_OK)
-        {
-            return 0U;
-        }
-
-        if (HAL_FDCAN_ConfigGlobalFilter(hfdcan, FDCAN_REJECT, FDCAN_REJECT, FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE) != HAL_OK)
-        {
-            return 0U;
-        }
-
-        return 1U;
-    }
-
-    static uint8_t CAN_StartOneBus(FDCAN_HandleTypeDef* hfdcan)
-    {
-        if (hfdcan == nullptr)
-        {
-            return 0U;
-        }
-
-        if (CAN_ConfigAcceptAllFilter(hfdcan) == 0U)
-        {
-            return 0U;
-        }
-
-        if (HAL_FDCAN_Start(hfdcan) != HAL_OK)
-        {
-            return 0U;
-        }
-
-        if (HAL_FDCAN_ActivateNotification(hfdcan, kCanNotifyMask, 0U) != HAL_OK)
-        {
-            return 0U;
-        }
-
-        return 1U;
-    }
-
-    static void CAN_DispatchFrame(const CAN_Frame_t* frame)
-    {
-        if (frame == nullptr)
-        {
-            return;
-        }
-
-        for (uint32_t i = 0U; i < CAN_DEVICE_MAX; ++i)
-        {
-            CAN_Device_t* device = s_can_device_list[i];
-
-            if (device == nullptr)
-            {
-                continue;
-            }
-
-            if (device->enable == 0U)
-            {
-                continue;
-            }
-
-            if (device->bus != frame->bus)
-            {
-                continue;
-            }
-
-            if (device->is_ext != frame->is_ext)
-            {
-                continue;
-            }
-
-            if (device->rx_id != frame->id)
-            {
-                continue;
-            }
-
-            device->last_rx_tick = HAL_GetTick();
-            device->online = 1U;
-
-            if (device->rx_callback != nullptr)
-            {
-                device->rx_callback(device->device_ptr, frame);
-            }
-        }
-    }
-
-    static void CAN_EnqueueRxFrameFromIsr(const CAN_Frame_t* frame)
-    {
-        if ((frame == nullptr) || (s_can_rx_queue == nullptr))
-        {
-            return;
-        }
-
-        BaseType_t task_woken = pdFALSE;
-        (void)xQueueSendFromISR(s_can_rx_queue, frame, &task_woken);
-        portYIELD_FROM_ISR(task_woken);
-    }
-
-    static void CAN_RxFifoToQueueFromIsr(FDCAN_HandleTypeDef* hfdcan, uint32_t fifo)
-    {
-        if ((hfdcan == nullptr) || (s_can_rx_queue == nullptr))
-        {
-            return;
-        }
-
-        CanType_e bus = CAN_TYPE_1;
-        if (CAN_TryGetBusFromHandle(hfdcan, &bus) == 0U)
-        {
-            return;
-        }
-
-        while (HAL_FDCAN_GetRxFifoFillLevel(hfdcan, fifo) > 0U)
-        {
-            FDCAN_RxHeaderTypeDef rx_header;
-            uint8_t rx_data[8] = {0};
-
-            if (HAL_FDCAN_GetRxMessage(hfdcan, fifo, &rx_header, rx_data) != HAL_OK)
-            {
-                break;
-            }
-
-            CAN_Frame_t frame;
-            memset(&frame, 0, sizeof(frame));
-
-            frame.bus = bus;
-            frame.id = rx_header.Identifier;
-            frame.is_ext = (rx_header.IdType == FDCAN_EXTENDED_ID) ? 1U : 0U;
-            frame.dlc = CAN_DlcToLength(rx_header.DataLength);
-
-            if (frame.dlc > 8U)
-            {
-                frame.dlc = 8U;
-            }
-
-            memcpy(frame.data, rx_data, frame.dlc);
-            CAN_EnqueueRxFrameFromIsr(&frame);
-        }
-    }
-
-    static void CAN_MarkBusOffPendingFromIsr(FDCAN_HandleTypeDef* hfdcan)
-    {
-        if (hfdcan == nullptr)
-        {
-            return;
-        }
-
-        const uint8_t bus_index = CAN_GetBusIndexByHandle(hfdcan);
-        s_can_bus_off_pending[bus_index] = 1U;
-    }
-
-    static void CAN_ProcessBusOffRecovery(void)
-    {
-        const uint32_t now_tick = HAL_GetTick();
-
-        for (uint8_t i = 0U; i < CAN_BUS_NUM; ++i)
-        {
-            if (s_can_bus_off_pending[i] == 0U)
-            {
-                continue;
-            }
-
-            if (now_tick - s_last_bus_off_log_tick[i] >= MIN_LOG_DURATION)
-            {
-                elog_warn("CAN", "CAN%d Bus-Off", (int)(i + 1));
-
-                s_last_bus_off_log_tick[i] = now_tick;
-            }
-
-            if ((now_tick - s_last_bus_off_recover_tick[i]) < 50U)
-            {
-                continue;
-            }
-
-            FDCAN_HandleTypeDef* hfdcan = CAN_GetHandle((CanType_e)i);
-            if (hfdcan == nullptr)
-            {
-                continue;
-            }
-
-            s_last_bus_off_recover_tick[i] = now_tick;
-            s_can_bus_off_pending[i] = 0U;
-
-            (void)HAL_FDCAN_Stop(hfdcan);
-            (void)HAL_FDCAN_Start(hfdcan);
-            (void)HAL_FDCAN_ActivateNotification(hfdcan, kCanNotifyMask, 0U);
-        }
-    }
-
-    static void CAN_ProcessOfflineCheck(uint32_t now_ms)
-    {
-        for (uint32_t i = 0U; i < CAN_DEVICE_MAX; ++i)
-        {
-            CAN_Device_t* device = s_can_device_list[i];
-
-            if (device == nullptr)
-            {
-                continue;
-            }
-
-            if (device->enable == 0U)
-            {
-                continue;
-            }
-
-            if (device->offline_timeout_ms == 0U)
-            {
-                continue;
-            }
-
-            if ((now_ms - device->last_rx_tick) > device->offline_timeout_ms)
-            {
-                if (device->online != 0U)
-                {
-                    device->online = 0U;
-
-                    if (device->offline_callback != nullptr)
+                    const bool valid = (!entry.rx_length || entry.rx_length == frame.dlc) &&
+                                       (entry.role != CAN_DEVICE_ROLE_DM || (!frame.is_ext && frame.dlc == 8)) &&
+                                       (entry.callback || frame.dlc <= 8);
+                    if (!valid)
+                        ++s_stats[frame.bus].rx_rejected;
+                    else if (!device->offline_timeout_ms || age <= device->offline_timeout_ms)
                     {
-                        device->offline_callback(device->device_ptr);
+                        device->last_rx_tick = frame.rx_tick;
+                        device->online = 1;
+                        deliver = true;
                     }
                 }
             }
+            if (!deliver)
+                continue;
+            if (entry.callback)
+                entry.callback(entry.device->device_ptr, &frame);
+            else if (entry.device->rx_callback)
+            {
+                CAN_Frame_t short_frame{};
+                short_frame.bus = frame.bus;
+                short_frame.id = frame.id;
+                short_frame.is_ext = frame.is_ext;
+                short_frame.dlc = frame.dlc;
+                memcpy(short_frame.data, frame.data, frame.dlc);
+                entry.device->rx_callback(entry.device->device_ptr, &short_frame);
+            }
         }
     }
 
-    static void CAN_LogTxError()
+    /** @brief ISR：仅处理入口时已有的帧。HAL 按 DLC 拷贝，目标必须能容纳 64 字节。 */
+    void Receive(FDCAN_HandleTypeDef* handle, uint32_t fifo)
     {
-        for (int i = 0; i < CAN_BUS_NUM; i++)
+        const int index = BusIndex(handle);
+        if (index < 0 || !s_short_queue)
+            return;
+        const auto bus = static_cast<CanType_e>(index);
+        const auto profile = CAN_GetBusProfile(bus);
+        const uint32_t count = HAL_FDCAN_GetRxFifoFillLevel(handle, fifo);
+        BaseType_t task_woken = pdFALSE;
+        for (uint32_t received = 0; received < count; ++received)
         {
-            if (s_tx_fifo_full_flag[i])
+            FDCAN_RxHeaderTypeDef header{};
+            CAN_FrameEx_t frame{};
+            if (HAL_FDCAN_GetRxMessage(handle, fifo, &header, frame.data) != HAL_OK)
             {
-                if (HAL_GetTick() - s_last_tx_log_tick[i] >= 1000)
-                {
-                    elog_warn("CAN", "CAN%d Tx FIFO full", i + 1);
-
-                    s_tx_fifo_full_flag[i] = false;
-                    s_last_tx_log_tick[i] = HAL_GetTick();
-                }
+                Increment(s_stats[index].rx_hal_errors);
+                break;
             }
-
-            if (s_error_code[i])
+            frame.bus = bus;
+            frame.id = header.Identifier;
+            frame.dlc = Length(header.DataLength);
+            frame.is_ext = header.IdType == FDCAN_EXTENDED_ID;
+            frame.is_fd = header.FDFormat == FDCAN_FD_CAN;
+            frame.brs = header.BitRateSwitch == FDCAN_BRS_ON;
+            frame.rx_tick = HAL_GetTick();
+            const bool valid = header.RxFrameType == FDCAN_DATA_FRAME &&
+                               ValidId(frame.id, frame.is_ext) && frame.dlc <= CAN_GetBusPayloadCapacity(bus) &&
+                               (profile == CAN_PROFILE_CLASSIC ? !frame.is_fd : (frame.is_fd && frame.brs)) &&
+                               (profile != CAN_PROFILE_FD_DM || (!frame.is_ext && frame.dlc == 8));
+            if (!valid)
             {
-                if (HAL_GetTick() - s_last_error_log_tick[i] >= 1000)
-                {
-                    static const char* CAN_ERROR_MSG[] = {"", "ERROR_STUFF", "ERROR_FORM", "ERROR_ACK", "ERROR_BIT1", "ERROR_BIT0", "ERROR_CRC"};
-                    const char* error_msg;
-                    if (1 <= s_error_code[i] && s_error_code[i] <= 6)
-                        error_msg = CAN_ERROR_MSG[s_error_code[i]];
-                    else
-                        error_msg = "(unknown error code)";
-
-                    elog_warn("CAN", "CAN%d error: %d %s", i + 1, (int)s_error_code[i], error_msg);
-
-                    s_error_code[i] = 0;
-                    s_last_error_log_tick[i] = HAL_GetTick();
-                }
+                Increment(s_stats[index].rx_rejected);
+                continue;
+            }
+            QueueHandle_t queue = s_short_queue;
+            BaseType_t success;
+#if CAN_HAS_FD_BOARDLINK
+            if (profile == CAN_PROFILE_FD_BOARDLINK)
+            {
+                queue = s_long_queue;
+                success = xQueueSendFromISR(queue, &frame, &task_woken);
+            }
+            else
+#endif
+            {
+                ShortRx short_rx{};
+                short_rx.frame.bus = bus;
+                short_rx.frame.id = frame.id;
+                short_rx.frame.is_ext = frame.is_ext;
+                short_rx.frame.dlc = frame.dlc;
+                memcpy(short_rx.frame.data, frame.data, frame.dlc);
+                short_rx.rx_tick = frame.rx_tick;
+                short_rx.is_fd = frame.is_fd;
+                short_rx.brs = frame.brs;
+                success = xQueueSendFromISR(queue, &short_rx, &task_woken);
+            }
+            if (success != pdTRUE)
+                Increment(s_stats[index].rx_dropped);
+            const uint32_t depth = uxQueueMessagesWaitingFromISR(queue);
+            TASK_CRITICAL
+            {
+                s_stats[index].rx_queue_high_water = std::max(s_stats[index].rx_queue_high_water, depth);
             }
         }
+        portYIELD_FROM_ISR(task_woken);
+    }
+
+    void Recover()
+    {
+        const uint32_t now = HAL_GetTick();
+        for (uint32_t index = 0; index < CAN_BUS_NUM; ++index)
+        {
+            bool pending;
+            TASK_CRITICAL
+            {
+                pending = s_bus_off[index];
+            }
+            if (!pending || now - s_recover_tick[index] < 50U)
+                continue;
+            if (xSemaphoreTake(s_tx_mutex[index], 0) != pdTRUE)
+                continue;
+            s_recover_tick[index] = now;
+            auto* handle = Handle(static_cast<CanType_e>(index));
+            // READY 表示上次已 Stop 而 Start 失败；重试不能被重复 Stop 的错误阻断。
+            // 先取走本次请求；恢复期间新到达的 BusOff 中断必须留到下轮处理。
+            TASK_CRITICAL
+            {
+                s_bus_off[index] = false;
+            }
+            bool success = handle->State == HAL_FDCAN_STATE_READY || HAL_FDCAN_Stop(handle) == HAL_OK;
+            success = success && HAL_FDCAN_Start(handle) == HAL_OK;
+            success = success && HAL_FDCAN_ActivateNotification(handle, NOTIFY_MASK, 0) == HAL_OK;
+            if (!success)
+            {
+                TASK_CRITICAL
+                {
+                    s_bus_off[index] = true;
+                }
+                Increment(s_stats[index].recovery_failed);
+            }
+            xSemaphoreGive(s_tx_mutex[index]);
+        }
+    }
+    void CheckOffline()
+    {
+        const uint32_t now = HAL_GetTick();
+        for (uint32_t index = 0; index < CAN_DEVICE_MAX; ++index)
+        {
+            CAN_Device_t* offline = nullptr;
+            TASK_CRITICAL
+            {
+                auto* device = s_devices[index].device;
+                if (device && device->enable && device->online && device->offline_timeout_ms &&
+                    now - device->last_rx_tick > device->offline_timeout_ms)
+                {
+                    device->online = 0;
+                    offline = device;
+                }
+            }
+            if (offline && offline->offline_callback)
+                offline->offline_callback(offline->device_ptr);
+        }
+    }
+    void LogStats()
+    {
+        if (HAL_GetTick() - s_log_tick < 1000U)
+            return;
+        s_log_tick = HAL_GetTick();
+        for (uint32_t index = 0; index < CAN_BUS_NUM; ++index)
+        {
+            CAN_BusStats_t stats{};
+            CAN_GetBusStats(static_cast<CanType_e>(index), &stats);
+            const auto& prev = s_logged[index];
+            if (stats.rx_dropped != prev.rx_dropped || stats.rx_rejected != prev.rx_rejected ||
+                stats.rx_hw_lost != prev.rx_hw_lost || stats.rx_hal_errors != prev.rx_hal_errors ||
+                stats.tx_busy != prev.tx_busy || stats.tx_rejected != prev.tx_rejected ||
+                stats.tx_hal_errors != prev.tx_hal_errors || stats.recovery_failed != prev.recovery_failed ||
+                stats.last_error_code != prev.last_error_code)
+            {
+                elog_warn("CAN", "CAN%lu drop=%lu reject=%lu hwloss=%lu rxerr=%lu busy=%lu txreject=%lu txerr=%lu recovery=%lu lec=%lu", (unsigned long)(index + 1), (unsigned long)stats.rx_dropped, (unsigned long)stats.rx_rejected, (unsigned long)stats.rx_hw_lost, (unsigned long)stats.rx_hal_errors, (unsigned long)stats.tx_busy, (unsigned long)stats.tx_rejected, (unsigned long)stats.tx_hal_errors, (unsigned long)stats.recovery_failed, (unsigned long)stats.last_error_code);
+            }
+            s_logged[index] = stats;
+        }
+    }
+
+    /** @brief Init/Task 共用发送；禁止 ISR/临界区调用，成功只表示硬件接收请求。 */
+    uint8_t Send(CanType_e bus, uint32_t id, uint8_t is_ext, const uint8_t* data, uint8_t len, bool fd, uint32_t wait_ms)
+    {
+        if (!ValidBus(bus))
+            return 0;
+        if (!s_initialized || !data || !ValidId(id, is_ext) || !can_policy::LegalLength(len) ||
+            len > CAN_GetBusPayloadCapacity(bus) || (!fd && CAN_GetBusProfile(bus) != CAN_PROFILE_CLASSIC))
+        {
+            Increment(s_stats[bus].tx_rejected);
+            return 0;
+        }
+        const bool running = xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
+        if (running && xSemaphoreTake(s_tx_mutex[bus], pdMS_TO_TICKS(wait_ms)) != pdTRUE)
+        {
+            Increment(s_stats[bus].tx_busy);
+            return 0;
+        }
+        auto* handle = Handle(bus);
+        uint8_t success = 0;
+        bool pending;
+        TASK_CRITICAL
+        {
+            pending = s_bus_off[bus];
+        }
+        if (pending || HAL_FDCAN_GetTxFifoFreeLevel(handle) == 0)
+            Increment(s_stats[bus].tx_busy);
+        else
+        {
+            FDCAN_TxHeaderTypeDef header{};
+            header.Identifier = id;
+            header.IdType = is_ext ? FDCAN_EXTENDED_ID : FDCAN_STANDARD_ID;
+            header.TxFrameType = FDCAN_DATA_FRAME;
+            header.DataLength = Dlc(len);
+            header.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+            header.FDFormat = fd ? FDCAN_FD_CAN : FDCAN_CLASSIC_CAN;
+            header.BitRateSwitch = fd ? FDCAN_BRS_ON : FDCAN_BRS_OFF;
+            header.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+            // HAL 按 4 字节读取；零填充私有副本，避免读取调用者数组边界之外。
+            alignas(4) uint8_t staged[64]{};
+            memcpy(staged, data, len);
+            if (HAL_FDCAN_AddMessageToTxFifoQ(handle, &header, staged) == HAL_OK)
+                success = 1;
+            else
+                Increment(s_stats[bus].tx_hal_errors);
+        }
+        if (running)
+            xSemaphoreGive(s_tx_mutex[bus]);
+        return success;
+    }
+    uint8_t SendDevice(const CAN_Device_t* device, const uint8_t* data, uint8_t len, uint32_t wait_ms)
+    {
+        if (!device || !ValidBus(device->bus))
+            return 0;
+        const auto bus = device->bus;
+        const bool fd = CAN_GetBusProfile(bus) != CAN_PROFILE_CLASSIC;
+        if (fd)
+        {
+            bool allowed = false;
+            TASK_CRITICAL
+            {
+                for (const auto& entry : s_devices)
+                    if (entry.device == device && device->enable && RoleAllowed(bus, entry.role))
+                    {
+                        allowed = entry.role != CAN_DEVICE_ROLE_DM || !device->is_ext;
+                        break;
+                    }
+            }
+            if (!allowed)
+            {
+                Increment(s_stats[bus].tx_rejected);
+                return 0;
+            }
+        }
+        // 经典总线保持旧行为：发送不要求注册或 enable；旧调用者无需迁移。
+        return Send(bus, device->tx_id, device->is_ext, data, len, fd, wait_ms);
     }
 }  // namespace
 
 uint8_t CAN_Init(void)
 {
-    if (CAN_CreateRtosObjects() == 0U)
+    if (s_initialized)
+        return 0;  // 不能运行中清空共享 RAM 或注册表。
+    if (!CreateObjects() || !ConfigureBuses())
     {
-        return 0U;
+        elog_error("CAN", "CAN initialization failed");
+        return 0;
     }
-
-    if (s_can_rx_queue != nullptr)
+    xQueueReset(s_short_queue);
+#if CAN_HAS_FD_BOARDLINK
+    xQueueReset(s_long_queue);
+#endif
+    for (auto& entry : s_devices)
+        entry = {};
+    memset(s_stats, 0, sizeof(s_stats));
+    for (uint32_t index = 0; index < CAN_BUS_NUM; ++index)
     {
-        (void)xQueueReset(s_can_rx_queue);
+        if (!StartBus(Handle(static_cast<CanType_e>(index)), index))
+        {
+            for (uint32_t stop = 0; stop <= index; ++stop)
+            {
+                auto* handle = Handle(static_cast<CanType_e>(stop));
+                HAL_FDCAN_DeactivateNotification(handle, NOTIFY_MASK);
+                if (handle->State == HAL_FDCAN_STATE_BUSY)
+                    HAL_FDCAN_Stop(handle);
+            }
+            elog_error("CAN", "CAN%lu start failed", (unsigned long)(index + 1));
+            return 0;
+        }
     }
-
-    taskENTER_CRITICAL();
-    memset(s_can_device_list, 0, sizeof(s_can_device_list));
-    memset((void*)s_can_bus_off_pending, 0, sizeof(s_can_bus_off_pending));
-    memset(s_last_bus_off_recover_tick, 0, sizeof(s_last_bus_off_recover_tick));
-    taskEXIT_CRITICAL();
-
-    if (CAN_StartOneBus(&hfdcan1) == 0U)
-    {
-        return 0U;
-    }
-
-    if (CAN_StartOneBus(&hfdcan2) == 0U)
-    {
-        return 0U;
-    }
-
-    if (CAN_StartOneBus(&hfdcan3) == 0U)
-    {
-        return 0U;
-    }
-
-    return 1U;
+    s_initialized = true;
+    return 1;
 }
 
 CanType_e CAN_ChannelToType(uint8_t channel)
 {
-    switch (channel)
-    {
-        case 1U:
-            return CAN_TYPE_1;
-        case 2U:
-            return CAN_TYPE_2;
-        case 3U:
-            return CAN_TYPE_3;
-        default:
-            return CAN_TYPE_1;
-    }
+    return channel >= 1 && channel <= 3 ? static_cast<CanType_e>(channel - 1) : CAN_TYPE_1;
 }
-
+uint8_t CAN_GetBusProfile(CanType_e bus)
+{
+    return ValidBus(bus) ? can_policy::CONFIGS[bus].profile : CAN_INVALID_INDEX;
+}
+uint8_t CAN_GetBusPayloadCapacity(CanType_e bus)
+{
+    return ValidBus(bus) ? can_policy::Capacity(can_policy::CONFIGS[bus]) : 0;
+}
 uint8_t CAN_RegisterDevice(CAN_Device_t* device)
 {
-    assert(device != nullptr);
-
-    taskENTER_CRITICAL();
-
-    for (uint32_t i = 0U; i < CAN_DEVICE_MAX; ++i)
-    {
-        if (s_can_device_list[i] == device)
-        {
-            device->enable = 1U;
-            device->online = 0U;
-            device->last_rx_tick = HAL_GetTick();
-            taskEXIT_CRITICAL();
-            return (uint8_t)i;
-        }
-    }
-
-    for (uint32_t i = 0U; i < CAN_DEVICE_MAX; ++i)
-    {
-        if (s_can_device_list[i] == nullptr)
-        {
-            device->enable = 1U;
-            device->online = 0U;
-            device->last_rx_tick = HAL_GetTick();
-            s_can_device_list[i] = device;
-            taskEXIT_CRITICAL();
-            return (uint8_t)i;
-        }
-    }
-
-    taskEXIT_CRITICAL();
-
-#ifdef USE_STRICT_CHECK
-    assert(false);
-#endif
-    return CAN_INVALID_INDEX;
+    return CAN_RegisterDeviceEx(device, CAN_DEVICE_ROLE_GENERIC);
 }
-
+uint8_t CAN_RegisterDeviceEx(CAN_Device_t* device, CAN_DeviceRole_e role, CAN_RxCallbackEx_t callback, uint8_t rx_length)
+{
+    if (!device || !RoleAllowed(device->bus, role) || !ValidId(device->rx_id, device->is_ext) ||
+        !ValidId(device->tx_id, device->is_ext) || (callback && device->rx_callback) ||
+        (role == CAN_DEVICE_ROLE_DM && (device->is_ext || (rx_length && rx_length != 8))) ||
+        !can_policy::LegalLength(rx_length) || rx_length > CAN_GetBusPayloadCapacity(device->bus) ||
+        (!callback && rx_length > 8))
+    {
+        elog_error("CAN", "Invalid device: bus=%u role=%u rx=%lu tx=%lu", device ? (unsigned)device->bus + 1 : 0, (unsigned)role, device ? (unsigned long)device->rx_id : 0, device ? (unsigned long)device->tx_id : 0);
+        return CAN_INVALID_INDEX;
+    }
+    uint8_t slot = CAN_INVALID_INDEX;
+    TASK_CRITICAL
+    {
+        for (uint32_t index = 0; index < CAN_DEVICE_MAX; ++index)
+            if (s_devices[index].device == device)
+            {
+                slot = index;
+                break;
+            }
+        if (slot == CAN_INVALID_INDEX)
+            for (uint32_t index = 0; index < CAN_DEVICE_MAX; ++index)
+                if (!s_devices[index].device)
+                {
+                    slot = index;
+                    break;
+                }
+        if (slot != CAN_INVALID_INDEX)
+        {
+            s_devices[slot] = {device, role, callback, rx_length};
+            device->enable = 1;
+            device->online = 0;
+            device->last_rx_tick = HAL_GetTick();
+        }
+    }
+    if (slot == CAN_INVALID_INDEX)
+        elog_error("CAN", "Device table full");
+    return slot;
+}
 void CAN_UnregisterDevice(CAN_Device_t* device)
 {
-    if (device == nullptr)
-    {
+    if (!device)
         return;
-    }
-
-    taskENTER_CRITICAL();
-
-    for (uint32_t i = 0U; i < CAN_DEVICE_MAX; ++i)
+    TASK_CRITICAL
     {
-        if (s_can_device_list[i] == device)
-        {
-            device->enable = 0U;
-            device->online = 0U;
-            s_can_device_list[i] = nullptr;
-            break;
-        }
+        for (auto& entry : s_devices)
+            if (entry.device == device)
+            {
+                device->enable = 0;
+                device->online = 0;
+                entry = {};
+                break;
+            }
     }
-
-    taskEXIT_CRITICAL();
 }
-
 uint8_t CAN_SendFrame(CanType_e bus, uint32_t id, uint8_t is_ext, const uint8_t* data, uint8_t len)
 {
-    FDCAN_HandleTypeDef* hfdcan = CAN_GetHandle(bus);
-
-    if ((hfdcan == nullptr) || (data == nullptr) || (len > 8U))
-    {
-        return 0U;
-    }
-
-    const uint8_t bus_index = CAN_GetBusIndex(bus);
-    SemaphoreHandle_t mutex = s_can_tx_mutex[bus_index];
-    const BaseType_t scheduler_running = (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) ? pdTRUE : pdFALSE;
-
-    if ((scheduler_running != pdFALSE) && (mutex != nullptr))
-    {
-        if (xSemaphoreTake(mutex, pdMS_TO_TICKS(CAN_TX_MUTEX_TIMEOUT_MS)) != pdTRUE)
-        {
-            return 0U;
-        }
-    }
-
-    uint8_t success = 0U;
-
-    do
-    {
-        if (HAL_FDCAN_GetTxFifoFreeLevel(hfdcan) == 0U)
-        {
-            break;
-        }
-
-        FDCAN_TxHeaderTypeDef tx_header;
-        memset(&tx_header, 0, sizeof(tx_header));
-
-        tx_header.Identifier = id;
-        tx_header.IdType = (is_ext != 0U) ? FDCAN_EXTENDED_ID : FDCAN_STANDARD_ID;
-        tx_header.TxFrameType = FDCAN_DATA_FRAME;
-        tx_header.DataLength = CAN_LengthToDlc(len);
-        tx_header.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
-        tx_header.BitRateSwitch = FDCAN_BRS_OFF;
-        tx_header.FDFormat = FDCAN_CLASSIC_CAN;
-        tx_header.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
-        tx_header.MessageMarker = 0U;
-
-        if (HAL_FDCAN_AddMessageToTxFifoQ(hfdcan, &tx_header, const_cast<uint8_t*>(data)) != HAL_OK)
-        {
-            break;
-        }
-
-        success = 1U;
-    } while (0);
-
-    if ((scheduler_running != pdFALSE) && (mutex != nullptr))
-    {
-        (void)xSemaphoreGive(mutex);
-    }
-
-    if (!success)
-    {
-        s_tx_fifo_full_flag[bus_index] = true;
-
-        FDCAN_ProtocolStatusTypeDef protocol_status;
-        if (HAL_FDCAN_GetProtocolStatus(hfdcan, &protocol_status) == HAL_OK)
-        {
-            uint32_t err = protocol_status.LastErrorCode;
-            if (err != FDCAN_PROTOCOL_ERROR_NONE && err != FDCAN_PROTOCOL_ERROR_NO_CHANGE)
-                s_error_code[bus_index] = err;
-        }
-    }
-
-    return success;
+    return Send(bus, id, is_ext, data, len, false, CAN_TX_MUTEX_TIMEOUT_MS);
 }
-
+uint8_t CAN_TrySendFrame(CanType_e bus, uint32_t id, uint8_t is_ext, const uint8_t* data, uint8_t len)
+{
+    return Send(bus, id, is_ext, data, len, false, 0);
+}
 uint8_t CAN_SendDevice(const CAN_Device_t* device, const uint8_t* data, uint8_t len)
 {
-    if (device == nullptr)
-    {
-        return 0U;
-    }
-
-    return CAN_SendFrame(device->bus, device->tx_id, device->is_ext, data, len);
+    return SendDevice(device, data, len, CAN_TX_MUTEX_TIMEOUT_MS);
 }
-
+uint8_t CAN_TrySendDevice(const CAN_Device_t* device, const uint8_t* data, uint8_t len)
+{
+    return SendDevice(device, data, len, 0);
+}
 void CAN_Service(uint32_t wait_ms)
 {
-    CAN_Frame_t frame;
-    if ((s_can_rx_queue != nullptr) &&
-        (xQueueReceive(s_can_rx_queue, &frame, pdMS_TO_TICKS(wait_ms)) == pdTRUE))
+    const uint32_t started = DWT->CYCCNT;
+    ShortRx short_rx{};
+    for (uint32_t count = 0; count < CAN_SHORT_RX_SERVICE_BUDGET; ++count)
     {
-        CAN_DispatchFrame(&frame);
-
-        while (xQueueReceive(s_can_rx_queue, &frame, 0U) == pdTRUE)
-        {
-            CAN_DispatchFrame(&frame);
-        }
+        if (!s_short_queue || xQueueReceive(s_short_queue, &short_rx, count == 0 ? pdMS_TO_TICKS(wait_ms) : 0) != pdTRUE)
+            break;
+        CAN_FrameEx_t frame{};
+        frame.bus = short_rx.frame.bus;
+        frame.id = short_rx.frame.id;
+        frame.is_ext = short_rx.frame.is_ext;
+        frame.dlc = short_rx.frame.dlc;
+        memcpy(frame.data, short_rx.frame.data, frame.dlc);
+        frame.rx_tick = short_rx.rx_tick;
+        frame.is_fd = short_rx.is_fd;
+        frame.brs = short_rx.brs;
+        Dispatch(frame);
     }
-
-    const uint32_t now_tick = HAL_GetTick();
-    CAN_ProcessBusOffRecovery();
-    CAN_ProcessOfflineCheck(now_tick);
-
-    CAN_LogTxError();
+#if CAN_HAS_FD_BOARDLINK
+    CAN_FrameEx_t frame{};
+    for (uint32_t count = 0; count < CAN_LONG_RX_SERVICE_BUDGET; ++count)
+    {
+        if (!s_long_queue || xQueueReceive(s_long_queue, &frame, 0) != pdTRUE)
+            break;
+        Dispatch(frame);
+    }
+#endif
+    if (s_initialized)
+        Recover();
+    CheckOffline();
+    LogStats();
+    const uint32_t elapsed = static_cast<uint32_t>(uint64_t(DWT->CYCCNT - started) * 1000000U / SystemCoreClock);
+    TASK_CRITICAL
+    {
+        s_service_stats.max_service_us = std::max(s_service_stats.max_service_us, elapsed);
+    }
 }
-
 uint8_t CAN_IsDeviceOnline(const CAN_Device_t* device)
 {
-    if (device == nullptr)
+    uint8_t online = 0;
+    TASK_CRITICAL
     {
-        return 0U;
+        if (device)
+            online = device->online;
     }
-
-    return device->online;
+    return online;
 }
-
-extern "C" void __attribute__((stack_protect)) HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t RxFifo0ITs)
+uint8_t CAN_GetBusStats(CanType_e bus, CAN_BusStats_t* stats)
 {
-    const uint32_t rx_events =
-        FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
-        FDCAN_IT_RX_FIFO0_FULL |
-        FDCAN_IT_RX_FIFO0_MESSAGE_LOST;
-
-    if ((RxFifo0ITs & rx_events) != 0U)
+    if (!ValidBus(bus) || !stats)
+        return 0;
+    TASK_CRITICAL
     {
-        CAN_RxFifoToQueueFromIsr(hfdcan, FDCAN_RX_FIFO0);
+        *stats = s_stats[bus];
     }
+    return 1;
 }
-
-extern "C" void __attribute__((stack_protect)) HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef* hfdcan, uint32_t RxFifo1ITs)
+void CAN_GetServiceStats(CAN_ServiceStats_t* stats)
 {
-    const uint32_t rx_events =
-        FDCAN_IT_RX_FIFO1_NEW_MESSAGE |
-        FDCAN_IT_RX_FIFO1_FULL |
-        FDCAN_IT_RX_FIFO1_MESSAGE_LOST;
-
-    if ((RxFifo1ITs & rx_events) != 0U)
+    if (stats)
     {
-        CAN_RxFifoToQueueFromIsr(hfdcan, FDCAN_RX_FIFO1);
+        TASK_CRITICAL
+        {
+            *stats = s_service_stats;
+        }
     }
 }
-
-extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef* hfdcan, uint32_t ErrorStatusITs)
+void CAN_RecordTaskDuration(uint32_t duration_us)
 {
-    if ((ErrorStatusITs & FDCAN_IR_BO) != 0U)
+    TASK_CRITICAL
     {
-        CAN_MarkBusOffPendingFromIsr(hfdcan);
+        s_service_stats.max_task_us = std::max(s_service_stats.max_task_us, duration_us);
     }
 }
 
-extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorCallback(FDCAN_HandleTypeDef* hfdcan)
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef* handle, uint32_t events)
 {
-    FDCAN_ProtocolStatusTypeDef protocol_status;
-    memset(&protocol_status, 0, sizeof(protocol_status));
-
-    if (HAL_FDCAN_GetProtocolStatus(hfdcan, &protocol_status) != HAL_OK)
-    {
+    const int index = BusIndex(handle);
+    if (index < 0)
         return;
-    }
-
-    if (protocol_status.BusOff != 0U)
+    if (events & FDCAN_IT_RX_FIFO0_MESSAGE_LOST)
+        Increment(s_stats[index].rx_hw_lost);
+    if (events & (FDCAN_IT_RX_FIFO0_NEW_MESSAGE | FDCAN_IT_RX_FIFO0_FULL | FDCAN_IT_RX_FIFO0_MESSAGE_LOST))
+        Receive(handle, FDCAN_RX_FIFO0);
+}
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef* handle, uint32_t events)
+{
+    const int index = BusIndex(handle);
+    if (index < 0)
+        return;
+    if (events & FDCAN_IT_RX_FIFO1_MESSAGE_LOST)
+        Increment(s_stats[index].rx_hw_lost);
+    if (events & (FDCAN_IT_RX_FIFO1_NEW_MESSAGE | FDCAN_IT_RX_FIFO1_FULL | FDCAN_IT_RX_FIFO1_MESSAGE_LOST))
+        Receive(handle, FDCAN_RX_FIFO1);
+}
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorStatusCallback(FDCAN_HandleTypeDef* handle, uint32_t events)
+{
+    const int index = BusIndex(handle);
+    if (index >= 0 && (events & FDCAN_IT_BUS_OFF))
     {
-        CAN_MarkBusOffPendingFromIsr(hfdcan);
+        TASK_CRITICAL
+        {
+            s_bus_off[index] = true;
+        }
     }
-
-    uint32_t bus_index = CAN_GetBusIndexByHandle(hfdcan);
-    uint32_t err = protocol_status.LastErrorCode;
-    if (err != FDCAN_PROTOCOL_ERROR_NONE && err != FDCAN_PROTOCOL_ERROR_NO_CHANGE)
-        s_error_code[bus_index] = err;
+}
+extern "C" void __attribute__((stack_protect)) HAL_FDCAN_ErrorCallback(FDCAN_HandleTypeDef* handle)
+{
+    const int index = BusIndex(handle);
+    FDCAN_ProtocolStatusTypeDef status{};
+    if (index < 0 || HAL_FDCAN_GetProtocolStatus(handle, &status) != HAL_OK)
+        return;
+    TASK_CRITICAL
+    {
+        if (status.BusOff)
+            s_bus_off[index] = true;
+        if (status.LastErrorCode != FDCAN_PROTOCOL_ERROR_NONE && status.LastErrorCode != FDCAN_PROTOCOL_ERROR_NO_CHANGE)
+            s_stats[index].last_error_code = status.LastErrorCode;
+    }
 }

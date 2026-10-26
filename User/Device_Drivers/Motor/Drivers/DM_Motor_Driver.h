@@ -58,6 +58,7 @@ public:
 
     bool ever_rx = false;
     bool enabled = false;
+    uint32_t last_feedback_time_ms = 0;  // 最近处理合法 CAN 反馈帧的系统时间，单位 ms。
 
     float pos_rad = 0.0f;
 
@@ -66,6 +67,7 @@ private:
 
     uint8_t control_frame[8]{};
     size_t control_frame_size = 0;
+    uint32_t control_frame_revision = 0;  // 防止发送完成时清除更新的目标
 
     uint32_t enable_frame_cd = 0;
     uint32_t error_report_cd = 0;
@@ -73,6 +75,9 @@ private:
     float intensity_set = 0.0f;
 
     bool motor_error_state = false;
+    bool control_command_valid = false;  // 非法命令不能被随后调用的 Control() 重新使能。
+    bool command_error_reported = false;
+    uint32_t last_command_error_report_time_ms = 0;
 
     uint32_t control_duration = 1;
 
@@ -101,7 +106,7 @@ public:
 private:
     uint16_t GetTxID() const;
 
-    void SendControlFrame(const uint8_t* data, size_t size);
+    bool SendControlFrame(const uint8_t* data, size_t size);
 
     void Service();
 
