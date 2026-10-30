@@ -1,10 +1,14 @@
 #include "UartSender.h"
 
+#include "elog.h"
+
 #include <cstdlib>
 #include <cassert>
 #include <cstring>
 #include "dma_memory.h"
 #include "IRQ.h"
+
+constexpr uint32_t ERROR_LOG_INTERVAL = 1000;
 
 void UartSender::Init()
 {
@@ -24,7 +28,8 @@ void UartSender::Init()
     tx_device = {
         .uart_id = uart_id,
         .context = this,
-        .tx_cplt_callback = TxCpltCallback_Wrapper
+        .tx_cplt_callback = TxCpltCallback_Wrapper,
+        .tx_error_callback = TxErrorCallback_Wrapper
     };
     UartManager::manager.RegisterTx(&tx_device);
 
@@ -81,16 +86,43 @@ void UartSender::StartTransmit()
     TASK_CRITICAL
     {
         std::memcpy(dma_buffer, data_buffer, data_length);
-        tx_device.StartTransmit(dma_buffer, data_length);
 
-        data_length = 0;
+        // 发送失败: 保留待发数据，由后续Handle()重试
+        if (tx_device.StartTransmit(dma_buffer, data_length))
+        {
+            data_length = 0;
+            last_send_tick = HAL_GetTick();
+        }
     }
+}
 
-    last_send_tick = HAL_GetTick();
+void UartSender::TxErrorCallback(uint32_t error_code)
+{
+    if (!initialized)
+        return;
+
+    error_count++;
+    last_error_code = error_code;
+
+    // Tx错误由HAL自动终止并恢复gState，此处仅记录
+    uint32_t now = HAL_GetTick();
+    if (now - last_error_log_time >= ERROR_LOG_INTERVAL)
+    {
+        last_error_log_time = now;
+#ifdef UART_LOG_ERRORS
+        elog_warn("UART", "UART%d Tx error: code=0x%X count=%u", (int)uart_id, (unsigned)error_code, (unsigned)error_count);
+#endif
+    }
 }
 
 void UartSender::TxCpltCallback_Wrapper(void* context)
 {
     auto* self = (UartSender*)context;
     self->TxCpltCallback();
+}
+
+void UartSender::TxErrorCallback_Wrapper(void* context, uint32_t error_code)
+{
+    auto* self = (UartSender*)context;
+    self->TxErrorCallback(error_code);
 }

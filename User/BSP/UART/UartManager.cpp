@@ -141,6 +141,23 @@ void UartManager::UartTxCpltCallback(UART_HandleTypeDef* huart)
     }
 }
 
+void UartManager::UartErrorCallback(UART_HandleTypeDef* huart, uint32_t error_code)
+{
+    auto* route = GetRoute(huart, false);
+    if (route == nullptr)
+        return;
+
+    if (route->rx_device != nullptr && route->rx_device->rx_error_callback != nullptr)
+    {
+        (*route->rx_device->rx_error_callback)(route->rx_device->context, error_code);
+    }
+
+    if (route->tx_device != nullptr && route->tx_device->tx_error_callback != nullptr)
+    {
+        (*route->tx_device->tx_error_callback)(route->tx_device->context, error_code);
+    }
+}
+
 UartRoute* UartManager::GetRoute(UART_HandleTypeDef* huart, bool create_if_nonexist)
 {
     assert(huart != nullptr);
@@ -170,7 +187,7 @@ UartRoute* UartManager::GetRoute(UART_HandleTypeDef* huart, bool create_if_nonex
 
 UART_HandleTypeDef* UartManager::GetHandleByID(uint32_t id)
 {
-    static UART_HandleTypeDef* UART_HANDLES[] = {nullptr, &huart1, nullptr, nullptr, nullptr, &huart5, nullptr, &huart7, &huart8, &huart9, &huart10};
+    static UART_HandleTypeDef* UART_HANDLES[] = {nullptr, &huart1, &huart2, &huart3, nullptr, &huart5, nullptr, &huart7, &huart8, &huart9, &huart10};
     constexpr size_t UART_HANDLE_COUNT = sizeof(UART_HANDLES) / sizeof(UART_HANDLES[0]);
 
     if (id >= UART_HANDLE_COUNT)
