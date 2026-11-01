@@ -87,6 +87,7 @@ private:
         return *topic;
     }
 
+public:
     void publish(const T& data, uint32_t expiry)
     {
         // 计算有效期
@@ -114,7 +115,6 @@ private:
         }
     }
 
-public:
     /**
      * @brief 注册话题钩子 (数据发布时自动调用的回调函数)
      * @param callback 回调函数

@@ -60,23 +60,22 @@ Output<typename _CallableExtractor_Mock<TCallable>::TResult>& MsgMock(TCallable 
 #define MsgMockExpr(expr) MsgMock([]() -> auto { return (expr); })
 
 /**
- * @brief 创建一个模拟的消息输出端 (常量)
+ * @brief 创建一个模拟的消息话题 (常量)
  * @param value 模拟数据
- * @return 消息输出端
+ * @return 话题
  */
 template<typename T>
-Output<T>& MsgMockConst(const T& value)
+Topic<T>& MsgMockConst(const T& value)
 {
     assert(IsMallocAllowed());
 
-    auto* output = (Output<T>*)std::malloc(sizeof(Output<T>));
-    assert(output != nullptr);
-    new (output) Output<T>{};
+    auto* topic = (Topic<T>*)std::malloc(sizeof(Topic<T>));
+    assert(topic != nullptr);
+    new (topic) Topic<T>{};
 
-    output->setNoExpiry();
-    output->write(value);
+    topic->publish(value, UINT32_MAX);
 
-    return *output;
+    return *topic;
 }
 
 #endif  // MESSAGING_MOCK_H
