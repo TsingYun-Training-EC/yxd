@@ -5,7 +5,7 @@
 #ifndef UART_CONFIG_H
 #define UART_CONFIG_H
 
-#define UART_LOG_ERRORS  // 日志中记录UART错误
+// #define UART_LOG_ERRORS  // 日志中记录UART错误
 
 #ifdef GIMBAL_BOARD
 

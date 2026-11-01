@@ -7,6 +7,7 @@
 #include <cstring>
 #include "dma_memory.h"
 #include "IRQ.h"
+#include "UART_Config.h"
 
 constexpr uint32_t ERROR_LOG_INTERVAL = 1000;
 

@@ -132,7 +132,9 @@ void UartReceiver::StartReceive()
         if (now - last_error_log_time >= ERROR_LOG_INTERVAL)
         {
             last_error_log_time = now;
+#ifdef UART_LOG_ERRORS
             elog_warn("UART", "UART%d Rx restart failed", (int)uart_id);
+#endif
         }
     }
 }
