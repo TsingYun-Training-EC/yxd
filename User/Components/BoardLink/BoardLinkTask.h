@@ -1,7 +1,7 @@
 #ifndef BOARD_LINK_TASK_H
 #define BOARD_LINK_TASK_H
 
-#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
 #include "BoardLink.h"
 #include "Task_Para.h"
@@ -12,11 +12,11 @@
  */
 class BoardLinkTask
 {
-    using GtoC_Class = BoardLink<GtoC_Data, GtoC_PackedData>;
-    using CtoG_Class = BoardLink<CtoG_Data, CtoG_PackedData>;
+    using GtoC_Class = BoardLink<GtoC_Data, GtoC_PackedData, BOARDLINK_FRAME_BYTES>;
+    using CtoG_Class = BoardLink<CtoG_Data, CtoG_PackedData, BOARDLINK_FRAME_BYTES>;
 
 public:
-#ifdef GIMBAL_BOARD
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
     CtoG_Class::Receiver receiver;
     GtoC_Class::Transmitter transmitter;
 #endif
@@ -51,7 +51,7 @@ private:
     static void GtoC_Unpack(const GtoC_PackedData& src, GtoC_Data& dst);
 #endif
 
-#ifdef GIMBAL_BOARD
+#if defined(GIMBAL_BOARD) || defined(ARM_BOARD)
     static void CtoG_Unpack(const CtoG_PackedData& src, CtoG_Data& dst);
     static void GtoC_Pack(GtoC_Data& src, GtoC_PackedData& dst);
 #endif
@@ -60,6 +60,6 @@ public:
     static BoardLinkTask link;
 };
 
-#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
 #endif  // BOARD_LINK_TASK_H

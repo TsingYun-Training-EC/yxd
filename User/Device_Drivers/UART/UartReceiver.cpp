@@ -1,12 +1,16 @@
 #include "UartReceiver.h"
 
 #include "cmsis_os2.h"
+#include "elog.h"
 
 #include <cassert>
 #include <cstring>
 #include <cstdlib>
 #include "dma_memory.h"
 #include "IRQ.h"
+#include "UART_Config.h"
+
+constexpr uint32_t ERROR_LOG_INTERVAL = 1000;
 
 void UartReceiver::Init()
 {
@@ -29,7 +33,8 @@ void UartReceiver::Init()
         .context = this,
         .rx_cplt_callback = RxCpltCallback_Wrapper,
         .rx_event_callback = RxEventCallback_Wrapper,
-        .rx_abort_callback = nullptr
+        .rx_abort_callback = nullptr,
+        .rx_error_callback = RxErrorCallback_Wrapper
     };
     UartManager::manager.RegisterRx(&rx_device);
 
@@ -121,6 +126,17 @@ void UartReceiver::StartReceive()
     {
         receive_start_time = osKernelGetTickCount();
     }
+    else
+    {
+        uint32_t now = osKernelGetTickCount();
+        if (now - last_error_log_time >= ERROR_LOG_INTERVAL)
+        {
+            last_error_log_time = now;
+#ifdef UART_LOG_ERRORS
+            elog_warn("UART", "UART%d Rx restart failed", (int)uart_id);
+#endif
+        }
+    }
 }
 
 void UartReceiver::RxCpltCallback()
@@ -139,6 +155,33 @@ void UartReceiver::RxEventCallback(uint16_t size)
     Process_RxCplt(size);
 }
 
+void UartReceiver::RxErrorCallback(uint32_t error_code)
+{
+    if (!initialized)
+        return;
+
+    error_count++;
+    last_error_code = error_code;
+
+    // 错误会终止Rx传输，需在中断上下文立即重启接收
+    if (!rx_device.IsRxBusy())
+    {
+        TASK_CRITICAL
+        {
+            StartReceive();
+        }
+    }
+
+    uint32_t now = osKernelGetTickCount();
+    if (now - last_error_log_time >= ERROR_LOG_INTERVAL)
+    {
+        last_error_log_time = now;
+#ifdef UART_LOG_ERRORS
+        elog_warn("UART", "UART%d rx error: code=0x%X count=%u", (int)uart_id, (unsigned)error_code, (unsigned)error_count);
+#endif
+    }
+}
+
 void UartReceiver::RxCpltCallback_Wrapper(void* context)
 {
     auto* self = (UartReceiver*)context;
@@ -149,4 +192,10 @@ void UartReceiver::RxEventCallback_Wrapper(void* context, uint16_t size)
 {
     auto* self = (UartReceiver*)context;
     self->RxEventCallback(size);
+}
+
+void UartReceiver::RxErrorCallback_Wrapper(void* context, uint32_t error_code)
+{
+    auto* self = (UartReceiver*)context;
+    self->RxErrorCallback(error_code);
 }

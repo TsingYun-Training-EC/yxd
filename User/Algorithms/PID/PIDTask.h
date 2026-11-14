@@ -216,7 +216,7 @@ protected:
     float Integral_Error = 0.0f; /**< 积分内部状态 */
     float D_Out_Filtered = 0.0f; /**< 微分项滤波状态 */
 
-    float last_handle_time = 0.0f;  // 上次计算时间
+    uint64_t last_handle_time_us = UINT64_MAX;  // 上次计算时间
 };
 
 #endif  // PIDTASK_H

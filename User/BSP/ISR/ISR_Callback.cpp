@@ -22,6 +22,11 @@ void __attribute__((stack_protect)) HAL_UART_TxCpltCallback(UART_HandleTypeDef* 
     UartManager::manager.UartTxCpltCallback(huart);
 }
 
+void __attribute__((stack_protect)) HAL_UART_ErrorCallback(UART_HandleTypeDef* huart)
+{
+    UartManager::manager.UartErrorCallback(huart, huart->ErrorCode);
+}
+
 void __attribute__((stack_protect)) HAL_SPI_TxCpltCallback(SPI_HandleTypeDef* hspi)
 {
     BMI088::SpiTxCpltCallback(hspi);

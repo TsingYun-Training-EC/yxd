@@ -6,7 +6,13 @@
  * @details 模块名，一行一个
  */
 inline const char* VERBOSE_LOG_MODULES[] = {
-    "MyTask",
+    "Msg",
 };
+
+/*
+ * 日志输出方式配置
+ */
+
+#define LOG_OUTPUT_USE_RTT  // 日志通过RTT输出
 
 #endif  // LOGGING_CONFIG_H

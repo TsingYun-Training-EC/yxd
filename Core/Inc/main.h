@@ -57,8 +57,28 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define UART8_BAUDRATE 115200
+#define UART10_BAUDRATE 921600
+#define UART5_BAUDRATE 100000
+#define UART1_BAUDRATE 115200
+#define UART7_BAUDRATE 921600
+#define UART9_BAUDRATE 115200
+#define UART2_BAUDRATE 921600
+#define UART3_BAUDRATE 921600
 
 /* USER CODE BEGIN Private defines */
+
+#undef UART1_BAUDRATE
+#undef UART7_BAUDRATE
+#undef UART8_BAUDRATE
+#undef UART9_BAUDRATE
+#undef UART10_BAUDRATE
+#undef UART5_BAUDRATE
+#undef UART2_BAUDRATE
+#undef UART3_BAUDRATE
+
+// 使用用户定义的UART波特率常量
+#include "../../User/Config/UART_Config.h"
 
 /* USER CODE END Private defines */
 

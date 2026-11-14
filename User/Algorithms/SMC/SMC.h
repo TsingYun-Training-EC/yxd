@@ -71,6 +71,7 @@ private:
     float Error_Deadband = 0.0f, Velocity_Deadband = 0.0f, Acceleration_Deadband = 0.0f;
     float Target = 0.0f, Now = 0.0f, Velocity = 0.0f, Out = 0.0f;
     float Pre_Target = 0.0f, Pre_Target_Dot = 0.0f;
+    float K_Acc = 0.0f;
 
     static float Sign(float value);
     static float SignedPower(float value, float exponent);

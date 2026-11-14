@@ -11,11 +11,13 @@
 
 void CANTask_Service(uint32_t now_ms)
 {
+    const uint32_t started = DWT->CYCCNT;
     MotorTask_Service(now_ms);
 
     CAN_Service(0);
 
     DWT_OverflowDetect();
+    CAN_RecordTaskDuration(static_cast<uint32_t>(uint64_t(DWT->CYCCNT - started) * 1000000U / SystemCoreClock));
 }
 
 constexpr TaskPara CANTask_Para = {
@@ -30,7 +32,11 @@ void SystemTasks_Init()
     Health_Init();
 
     // 初始化CAN总线服务
-    CAN_Init();
+    if (!CAN_Init())
+    {
+        Error_Handler();
+        return;
+    }
     AddTask(CANTask_Service, "CANTask", CANTask_Para);
 
     // 初始化CAN设备相关服务

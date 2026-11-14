@@ -1,208 +1,257 @@
 #ifndef BOARD_LINK_H
 #define BOARD_LINK_H
 
-#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
+#if defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD) || defined(ARM_BOARD)
 
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 #include "CANTask.h"
+#include "CANBusPolicy.h"
+#include "IRQ.h"
 #include "elog.h"
 
-/**
- * @brief 双板通信 (单向)
- * @details Transmitter/Receiver子类为发送端/接收端
- * @tparam TData
- * @tparam TPackedData
+/** @brief 双板通信单向传输。旧的两参数实例化与 8 字节线上格式保持兼容。
+ * @tparam FrameBytes 帧字节数（含一个版本字节），必须是合法的 CAN FD 载荷长度。
+ * @details Init 配置后固定总线/ID。发送端由单一 Task 服务；接收拼包和 unpack
+ * 在 CANTask 中运行，unpack 不得阻塞。跨任务业务数据继续使用 Messaging。
  */
-template<typename TData, typename TPackedData>
+template<typename TData, typename TPackedData, size_t FrameBytes = 8>
 class BoardLink
 {
-    static constexpr size_t FRAME_N = sizeof(TPackedData) / 7 + (sizeof(TPackedData) % 7 != 0 ? 1 : 0);
+public:
+    static_assert(FrameBytes >= 8 && can_policy::LegalLength(FrameBytes), "Invalid BoardLink frame size");
+    static constexpr size_t PAYLOAD_BYTES = FrameBytes - 1;
+    static constexpr size_t FRAME_N = (sizeof(TPackedData) + PAYLOAD_BYTES - 1) / PAYLOAD_BYTES;
+    static_assert(FRAME_N <= CAN_DEVICE_MAX, "BoardLink exceeds device table capacity");
+    using PackFunc = void(TData& src, TPackedData& dst);
+    using UnpackFunc = void(const TPackedData& src, TData& dst);
+
+private:
+    static bool Validate(CanType_e bus, uint16_t id_base)
+    {
+        const uint8_t profile = CAN_GetBusProfile(bus);
+        return id_base + FRAME_N - 1 <= 0x7FF && FrameBytes <= CAN_GetBusPayloadCapacity(bus) &&
+               (profile == CAN_PROFILE_CLASSIC || profile == CAN_PROFILE_FD_BOARDLINK);
+    }
+    static void InitFailure()
+    {
+        elog_error("BoardLink", "Invalid configuration or device registration");
+        Error_Handler();
+    }
 
 public:
-    using PackFunc = void(TData& src, TPackedData& dst);          // 数据打包函数
-    using UnpackFunc = void(const TPackedData& src, TData& dst);  // 数据解包函数
-
-    /**
-     * @brief 双板通信发送端
-     */
+    /** @brief 发送端：固定消息快照；FD 每轮至多提交一片，忙时保留进度。 */
     class Transmitter
     {
     public:
-        TData data{};  // 待发送的数据
-
-        CanType_e can_type = CAN_TYPE_1;  // CAN总线编号
-        uint16_t can_id_base = 1;         // 首个CAN帧ID (后续CAN帧ID依次递增)
-
-        uint32_t last_transmit_time = 0;  // 上次成功发送的时间
+        TData data{};
+        CanType_e can_type = CAN_TYPE_1;
+        uint16_t can_id_base = 1;
+        uint32_t last_transmit_time = 0;
+        uint32_t watchdog_threshold = 500;  // 待发消息的最大存活时间，ms
+        uint32_t dropped_messages = 0;
 
     private:
-        CAN_Device_t can_devices[FRAME_N]{};  // CAN Tx设备
-
-        TPackedData packed_data{};        // 打包后的数据
-        uint8_t frame_buf[FRAME_N][8]{};  // CAN帧发送缓冲区
-        uint8_t version_id = 0;           // 当前发送的数据版本ID，每次发送时自增
+        CAN_Device_t can_devices[FRAME_N]{};
+        TPackedData packed_data{};
+        uint8_t frame_buf[FRAME_N][FrameBytes]{};
+        uint8_t version_id = 0;
+        size_t next_frame = 0;
+        uint32_t started_at = 0;
+        bool pending = false;
+        bool initialized = false;
 
     public:
+        /** @brief Init：注册 TX 条目；失败不会留下半注册的本端设备。 */
         void Init()
         {
-            for (size_t frame_i = 0; frame_i < FRAME_N; frame_i++)
+            if (initialized || !Validate(can_type, can_id_base) || !pack_func)
             {
-                auto& device = can_devices[frame_i];
-
-                device.bus = can_type;
-                device.tx_id = can_id_base + frame_i;
-                device.rx_id = 0;
-                device.rx_callback = nullptr;
-                device.offline_callback = nullptr;
-
-                auto errcode = CAN_RegisterDevice(&device);
-                assert(errcode != CAN_INVALID_INDEX);
+                InitFailure();
+                return;
             }
-        }
-
-        void Service(uint32_t now_ms)
-        {
-            // 打包数据
-            assert(pack_func != nullptr);
-            (*pack_func)(data, packed_data);
-
-            // 数据版本ID自增
-            version_id++;
-
-            for (size_t frame_i = 0; frame_i < FRAME_N; frame_i++)
+            for (size_t index = 0; index < FRAME_N; ++index)
             {
-                // 构造并发送数据帧
-                frame_buf[frame_i][0] = version_id;
-
-                uint8_t* packed_data_buf = (uint8_t*)&packed_data;
-                size_t copy_len = std::min((size_t)7, sizeof(TPackedData) - frame_i * 7);
-                std::memcpy(&frame_buf[frame_i][1], &packed_data_buf[frame_i * 7], copy_len);
-
-                // 检查发送是否成功
-                bool success = CAN_SendDevice(&can_devices[frame_i], frame_buf[frame_i], 8);
-                if (!success)
+                auto& device = can_devices[index];
+                device.bus = can_type;
+                device.tx_id = can_id_base + index;
+                if (CAN_RegisterDeviceEx(&device, CAN_DEVICE_ROLE_BOARDLINK) == CAN_INVALID_INDEX)
                 {
+                    for (size_t undo = 0; undo < index; ++undo)
+                        CAN_UnregisterDevice(&can_devices[undo]);
+                    InitFailure();
                     return;
                 }
             }
-
-            last_transmit_time = now_ms;
+            initialized = true;
+        }
+        /** @brief Task：失败保留当前分片，过期丢弃后下一轮创建新版本。 */
+        void Service(uint32_t now_ms)
+        {
+            if (!initialized)
+                return;
+            if (pending && now_ms - started_at > watchdog_threshold)
+            {
+                pending = false;
+                ++dropped_messages;
+                return;
+            }
+            if (!pending)
+            {
+                pack_func(data, packed_data);
+                ++version_id;
+                memset(frame_buf, 0, sizeof(frame_buf));
+                for (size_t index = 0; index < FRAME_N; ++index)
+                {
+                    frame_buf[index][0] = version_id;
+                    const size_t length = std::min(PAYLOAD_BYTES, sizeof(TPackedData) - index * PAYLOAD_BYTES);
+                    memcpy(&frame_buf[index][1], reinterpret_cast<const uint8_t*>(&packed_data) + index * PAYLOAD_BYTES, length);
+                }
+                pending = true;
+                next_frame = 0;
+                started_at = now_ms;
+            }
+            const size_t budget = CAN_GetBusProfile(can_type) == CAN_PROFILE_CLASSIC ? FRAME_N : 1;
+            for (size_t sent = 0; sent < budget && next_frame < FRAME_N; ++sent)
+            {
+                if (!CAN_TrySendDevice(&can_devices[next_frame], frame_buf[next_frame], FrameBytes))
+                    return;
+                ++next_frame;
+            }
+            if (next_frame == FRAME_N)
+            {
+                pending = false;
+                TASK_CRITICAL
+                {
+                    last_transmit_time = now_ms;
+                }
+            }
         }
     };
 
-    /**
-     * @brief 双板通信接收端
-     */
+    /** @brief 接收端：用位图去重，一个版本只发布一次完整消息。 */
     class Receiver
     {
     public:
-        TData data{};  // 接收到的数据
-
-        CanType_e can_type = CAN_TYPE_1;    // CAN总线编号
-        uint16_t can_id_base = 1;           // 首个CAN帧ID (后续CAN帧ID依次递增)
-        uint32_t watchdog_threshold = 500;  // 看门狗阈值时间 (ms)
-
+        TData data{};
+        CanType_e can_type = CAN_TYPE_1;
+        uint16_t can_id_base = 1;
+        uint32_t watchdog_threshold = 500;
         uint32_t last_received_time = 0;
         uint32_t last_can_rx_time = 0;
 
     private:
-        CAN_Device_t can_devices[FRAME_N]{};  // CAN Rx设备
-
-        TPackedData packed_data{};                // 打包后的数据
-        uint8_t current_version_id = 0;           // 当前接收的版本ID
-        size_t current_version_received_cnt = 0;  // 当前版本接收到的帧数量
+        CAN_Device_t can_devices[FRAME_N]{};
+        TPackedData packed_data{};
+        uint8_t current_version_id = 0;
+        bool seen[FRAME_N]{};
+        size_t received_count = 0;
+        uint32_t started_at = 0;
+        bool collecting = false;
+        bool published = false;
+        bool ever_received = false;
+        bool initialized = false;
+        uint32_t last_health_log = 0;
 
     public:
         void Init()
         {
-            for (size_t frame_i = 0; frame_i < FRAME_N; frame_i++)
+            if (initialized || !Validate(can_type, can_id_base) || !unpack_func)
             {
-                auto& device = can_devices[frame_i];
-
+                InitFailure();
+                return;
+            }
+            for (size_t index = 0; index < FRAME_N; ++index)
+            {
+                auto& device = can_devices[index];
                 device.bus = can_type;
-                device.tx_id = 0;
-                device.rx_id = can_id_base + frame_i;
-                device.rx_callback = CAN_RxCallback_Wrapper;
-                device.offline_callback = nullptr;
+                device.rx_id = can_id_base + index;
                 device.device_ptr = this;
-
-                auto errcode = CAN_RegisterDevice(&device);
-                assert(errcode != CAN_INVALID_INDEX);
-            }
-        }
-
-        bool HealthCheck()
-        {
-            if (HAL_GetTick() - last_received_time > watchdog_threshold)
-            {
-                if (HAL_GetTick() - last_can_rx_time > watchdog_threshold)
+                device.offline_timeout_ms = watchdog_threshold;
+                if (CAN_RegisterDeviceEx(&device, CAN_DEVICE_ROLE_BOARDLINK, CAN_RxCallback_Wrapper, FrameBytes) == CAN_INVALID_INDEX)
                 {
-                    elog_warn("BoardLink.R", "BoardLink offline: no CAN Rx.");
+                    for (size_t undo = 0; undo < index; ++undo)
+                        CAN_UnregisterDevice(&can_devices[undo]);
+                    InitFailure();
+                    return;
                 }
-                else
-                {
-                    elog_warn("BoardLink.R", "BoardLink offline: data integrity error.");
-                }
-
-                return false;
             }
-
-            return true;
+            initialized = true;
         }
-
         bool Online() const
         {
-            return HAL_GetTick() - last_received_time <= watchdog_threshold;
+            bool online = false;
+            TASK_CRITICAL
+            {
+                online = ever_received && HAL_GetTick() - last_received_time <= watchdog_threshold;
+            }
+            return online;
+        }
+        bool HealthCheck()
+        {
+            if (Online())
+                return true;
+            const uint32_t now = HAL_GetTick();
+            if (now - last_health_log >= 1000)
+            {
+                uint32_t last_rx;
+                TASK_CRITICAL
+                {
+                    last_rx = last_can_rx_time;
+                }
+                elog_warn("BoardLink.R", "BoardLink offline: %s", now - last_rx > watchdog_threshold ? "no CAN Rx" : "incomplete message");
+                last_health_log = now;
+            }
+            return false;
         }
 
     private:
-        void CAN_RxCallback(const CAN_Frame_t* frame)
+        void CAN_RxCallback(const CAN_FrameEx_t* frame)
         {
-            assert(can_id_base <= frame->id && frame->id < can_id_base + FRAME_N);
-
-            last_can_rx_time = HAL_GetTick();
-
-            size_t frame_i = frame->id - can_id_base;  // 帧编号
-
-            // 检查数据版本是否变化
-            uint8_t received_version_id = frame->data[0];
-            if (received_version_id != current_version_id)
+            if (frame->is_ext || frame->dlc != FrameBytes || frame->id < can_id_base || frame->id >= can_id_base + FRAME_N)
+                return;
+            const uint32_t now = frame->rx_tick;
+            TASK_CRITICAL
             {
-                // 开始接收下一版本
-                current_version_id = received_version_id;
-                current_version_received_cnt = 0;
+                last_can_rx_time = now;
             }
-
-            // 拷贝数据
-            uint8_t* packed_data_buf = (uint8_t*)&packed_data;
-            size_t copy_len = std::min((size_t)7, sizeof(TPackedData) - frame_i * 7);
-            std::memcpy(&packed_data_buf[frame_i * 7], &frame->data[1], copy_len);
-
-            current_version_received_cnt++;
-            if (current_version_received_cnt == FRAME_N)
+            const bool expired = collecting && now - started_at > watchdog_threshold;
+            if (!collecting || expired || frame->data[0] != current_version_id)
             {
-                // 当前版本数据接收完成，执行解包
-                assert(unpack_func != nullptr);
-                (*unpack_func)(packed_data, data);
-
-                last_received_time = HAL_GetTick();
+                current_version_id = frame->data[0];
+                memset(seen, 0, sizeof(seen));
+                received_count = 0;
+                published = false;
+                collecting = true;
+                started_at = now;
+            }
+            const size_t index = frame->id - can_id_base;
+            if (published || seen[index])
+                return;
+            const size_t length = std::min(PAYLOAD_BYTES, sizeof(TPackedData) - index * PAYLOAD_BYTES);
+            memcpy(reinterpret_cast<uint8_t*>(&packed_data) + index * PAYLOAD_BYTES, &frame->data[1], length);
+            seen[index] = true;
+            if (++received_count == FRAME_N)
+            {
+                unpack_func(packed_data, data);
+                published = true;
+                TASK_CRITICAL
+                {
+                    last_received_time = now;
+                    ever_received = true;
+                }
             }
         }
-
-        static void CAN_RxCallback_Wrapper(void* context, const CAN_Frame_t* frame)
+        static void CAN_RxCallback_Wrapper(void* context, const CAN_FrameEx_t* frame)
         {
-            Receiver* receiver = (Receiver*)context;
-            receiver->CAN_RxCallback(frame);
+            static_cast<Receiver*>(context)->CAN_RxCallback(frame);
         }
     };
-
-    inline static PackFunc* pack_func;      // 数据打包函数
-    inline static UnpackFunc* unpack_func;  // 数据解包函数
-
+    inline static PackFunc* pack_func = nullptr;
+    inline static UnpackFunc* unpack_func = nullptr;
     BoardLink() = delete;
 };
 
-#endif  // defined(GIMBAL_BOARD) || defined(CHASSIS_BOARD)
-
+#endif  // Board roles
 #endif  // BOARD_LINK_H

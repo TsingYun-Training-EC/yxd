@@ -67,8 +67,8 @@ FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 1024K
 _estack = ORIGIN(DTCMRAM) + LENGTH(DTCMRAM);    /* end of RAM */
 
 /* 在这里配置堆/栈空间 */
-_Min_Heap_Size = 64K;   /* 堆大小最小值 (malloc)  */
-_Min_Stack_Size = 16K;  /* 主栈大小最小值 */
+_Min_Heap_Size = 0x8000;      /* required amount of heap  */
+_Min_Stack_Size = 0x4000; /* required amount of stack */
 
 /* Define output sections */
 SECTIONS

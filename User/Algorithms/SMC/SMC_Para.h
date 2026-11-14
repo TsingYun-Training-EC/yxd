@@ -16,6 +16,7 @@ struct SMC_Para_t
     float error_epsilon = 0.0f;   // 误差正则化阈值
     float d_t = 0.001f;           // 控制周期，单位 s
     float boundary_layer = 0.0f;  // 饱和函数边界层，0 表示使用符号函数
+    float k_acc = 0.0f;           // 目标加速度增益
 };
 
 #endif  // SMC_PARA_H

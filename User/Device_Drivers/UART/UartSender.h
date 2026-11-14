@@ -21,6 +21,10 @@ private:
     size_t data_length = 0;          // 当前数据长度
     uint32_t last_send_tick = 0;     // 上次发送时间
 
+    uint32_t error_count = 0;          // 累计错误次数
+    uint32_t last_error_code = 0;      // 最近一次错误码 (HAL_UART_ERROR_xxx)
+    uint32_t last_error_log_time = 0;  // 上次错误日志输出时间
+
 public:
     UartSender()
     {
@@ -62,11 +66,13 @@ public:
 
 private:
     void TxCpltCallback();
+    void TxErrorCallback(uint32_t error_code);
 
     void StartTransmit();
 
 private:
     static void TxCpltCallback_Wrapper(void* context);
+    static void TxErrorCallback_Wrapper(void* context, uint32_t error_code);
 };
 
 #endif  // UART_SENDER_H

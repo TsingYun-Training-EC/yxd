@@ -101,7 +101,12 @@ void DJI_Motor_Driver::Init(const DJI_Motor_Para_t& para, uint32_t control_type,
         .offline_callback = nullptr,
         .offline_timeout_ms = 100
     };
-    CAN_RegisterDevice(&can_device);
+    if (CAN_RegisterDevice(&can_device) == CAN_INVALID_INDEX)
+    {
+        elog_error("DJI", "CAN registration failed");
+        Error_Handler();
+        return;
+    }
 
     feedback.online = false;
 }
@@ -260,7 +265,7 @@ void DJI_Motor_Driver::Static_Send_ControlFrames()
 
             if (should_send)
             {
-                CAN_SendFrame((CanType_e)can_i, DJI_CONTROL_FRAME_ID[frame_i], false, frame, 8);
+                CAN_TrySendFrame((CanType_e)can_i, DJI_CONTROL_FRAME_ID[frame_i], false, frame, 8);
             }
         }
     }

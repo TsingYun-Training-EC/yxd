@@ -170,12 +170,12 @@ float Class_PID::ComputeVariableIntegralRatio(float abs_error) const
 void Class_PID::TIM_Adjust_PeriodElapsedCallback()
 {
     // 自动计算dt
-    if (last_handle_time > 0.0f)
-    {
-        float time_now = PreciseTime() / 1000.0f;
-        D_T = time_now - last_handle_time;
-        last_handle_time = time_now;
-    }
+    uint64_t now_time_us = PreciseTime_Us();
+    if (last_handle_time_us != UINT64_MAX)
+        D_T = (now_time_us - last_handle_time_us) * 1e-6f;
+    else
+        D_T = 1e-3f;
+    last_handle_time_us = now_time_us;
 
     float p_out = 0.0f;
     float i_out = 0.0f;

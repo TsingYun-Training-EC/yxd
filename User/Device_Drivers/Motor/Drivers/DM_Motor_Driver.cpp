@@ -1,7 +1,9 @@
 #include "DM_Motor_Driver.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstring>
+#include "cmsis_os2.h"
 #include "elog.h"
 #include "Motor_Config.h"
 #include "Debug_Config.h"
@@ -30,6 +32,11 @@ void DM_Motor_Driver::Init(const DM_Motor_Para_t& para, uint32_t control_type, b
     assert(static_initialized);
 
     assert(para.master_id != para.can_id);
+    assert(control_type <= static_cast<uint32_t>(DM_Motor_Mode::PSI));
+    assert(control_duration > 0);
+    assert(std::isfinite(para.PMAX) && para.PMAX > 0.0f);
+    assert(std::isfinite(para.VMAX) && para.VMAX > 0.0f);
+    assert(std::isfinite(para.TMAX) && para.TMAX > 0.0f);
 
     this->para = para;
     this->mode = (DM_Motor_Mode)control_type;
@@ -47,7 +54,13 @@ void DM_Motor_Driver::Init(const DM_Motor_Para_t& para, uint32_t control_type, b
         .rx_callback = CAN_RxCallback_Wrapper,
         .offline_timeout_ms = 100
     };
-    CAN_RegisterDevice(&can_device);
+    // 经典/FD 使用同一注册路径，角色只用于 CANBus 准入检查。
+    if (CAN_RegisterDeviceEx(&can_device, CAN_DEVICE_ROLE_DM) == CAN_INVALID_INDEX)
+    {
+        elog_error("DM", "CAN registration failed");
+        Error_Handler();
+        return;
+    }
 
     // 设置电机特性参数
     motor_trait = {
@@ -158,14 +171,23 @@ void DM_Motor_Driver::UpdateFeedback()
 
 void DM_Motor_Driver::StopControl()
 {
-    enabled = false;
-    control_frame_size = 0;
-    enable_frame_cd = 0;
+    TASK_CRITICAL
+    {
+        enabled = false;
+        control_frame_size = 0;
+        ++control_frame_revision;
+        enable_frame_cd = 0;
+    }
 }
 
 void DM_Motor_Driver::Control()
 {
-    enabled = true;
+    TASK_CRITICAL
+    {
+        // MIT 命令校验失败时，Motor 随后的 Control() 调用仍保持失能。
+        enabled = (mode != DM_Motor_Mode::MIT && mode != DM_Motor_Mode::MIT_Intensity) ||
+                  control_command_valid;
+    }
 }
 
 const Motor_Trait_t& DM_Motor_Driver::GetMotorTrait() const
@@ -194,8 +216,31 @@ void DM_Motor_Driver::Pack_MIT(float kp, float kd, float p_des, float v_des, flo
 {
     assert(mode == DM_Motor_Mode::MIT || mode == DM_Motor_Mode::MIT_Intensity);
 
-    if (!enabled)
+    // 先验证运行期输入，再做浮点转整数，避免 NaN/Inf 导致未定义行为。
+    const bool valid = std::isfinite(kp) && kp >= 0.0f && kp <= 500.0f &&
+                       std::isfinite(kd) && kd >= 0.0f && kd <= 5.0f &&
+                       std::isfinite(p_des) && std::isfinite(v_des) && std::isfinite(t_ff) &&
+                       std::isfinite(para.PMAX) && para.PMAX > 0.0f &&
+                       std::isfinite(para.VMAX) && para.VMAX > 0.0f &&
+                       std::isfinite(para.TMAX) && para.TMAX > 0.0f;
+    TASK_CRITICAL
+    {
+        control_command_valid = valid;
+    }
+    if (!valid)
+    {
+        StopControl();
+        const uint32_t now_ms = osKernelGetTickCount();
+        if (!command_error_reported || now_ms - last_command_error_report_time_ms >= 1000U)
+        {
+            elog_warn("DM_Motor", "Motor %s rejected invalid MIT command or range", name ?: "(unnamed)");
+            command_error_reported = true;
+            last_command_error_report_time_ms = now_ms;
+        }
         return;
+    }
+
+    // 失能期间也准备新命令；恢复时不能先用固件上次残留的旧目标使能。
 
     if (reverse)
     {
@@ -224,6 +269,7 @@ void DM_Motor_Driver::Pack_MIT(float kp, float kd, float p_des, float v_des, flo
         frame->kd_H = kd_tmp >> 4;
 
         control_frame_size = 8;
+        ++control_frame_revision;
     }
 }
 
@@ -239,9 +285,9 @@ uint16_t DM_Motor_Driver::GetTxID() const
     return tx_id_base + para.can_id;
 }
 
-void DM_Motor_Driver::SendControlFrame(const uint8_t* data, size_t size)
+bool DM_Motor_Driver::SendControlFrame(const uint8_t* data, size_t size)
 {
-    CAN_SendDevice(&can_device, data, size);
+    return size <= 8 && CAN_TrySendDevice(&can_device, data, static_cast<uint8_t>(size));
 }
 
 void DM_Motor_Driver::Service()
@@ -249,37 +295,59 @@ void DM_Motor_Driver::Service()
     if (g_motor_control_cycle % control_duration != 0)
         return;
 
+    uint8_t pending[8]{};
+    size_t pending_size = 0;
+    uint32_t revision = 0;
+    bool working = false, send_enable = false;
+#ifdef ENABLE_DM_MOTOR_AUTO_RECOVER
+    bool clear_error = false;
+#endif
+    // 只快照共享状态。获取互斥锁、HAL 发送均在临界区外，避免 RTOS 上下文违规。
     TASK_CRITICAL
     {
-        if (enabled && can_device.online && !motor_error_state && Global_MotorEnabled())
+        working = enabled && can_device.online && !motor_error_state && Global_MotorEnabled();
+        if (working)
         {
-            if (control_frame_size > 0)
-            {
-                SendControlFrame(control_frame, control_frame_size);
-                control_frame_size = 0;
-            }
-
+            pending_size = control_frame_size;
+            memcpy(pending, control_frame, pending_size);
+            revision = control_frame_revision;
             if (enable_frame_cd > 0)
-                enable_frame_cd--;
-
-            if (enable_frame_cd == 0)
-            {
-                SendControlFrame(DM_CMD_ENABLE, 8);
-                enable_frame_cd = DM_ENABLE_FRAME_DURATION;
-            }
+                --enable_frame_cd;
+            send_enable = enable_frame_cd == 0;
         }
-        else
-        {
-            SendControlFrame(DM_CMD_DISABLE, 8);
-        }
-
 #ifdef ENABLE_DM_MOTOR_AUTO_RECOVER
-        if (motor_error_state)
-        {
-            SendControlFrame(DM_CMD_CLEAR_ERROR, 8);
-        }
+        clear_error = motor_error_state;
 #endif
     }
+    if (working)
+    {
+        if (pending_size && Global_MotorEnabled() && SendControlFrame(pending, pending_size))
+        {
+            // 若其他任务已写入新目标，不能清除新帧；失败则保留待发帧供下轮重试。
+            TASK_CRITICAL
+            {
+                if (control_frame_revision == revision)
+                    control_frame_size = 0;
+            }
+        }
+        if (send_enable && Global_MotorEnabled() && SendControlFrame(DM_CMD_ENABLE, 8))
+        {
+            TASK_CRITICAL
+            {
+                if (enabled)
+                    enable_frame_cd = DM_ENABLE_FRAME_DURATION;
+            }
+        }
+    }
+    if (!working || !Global_MotorEnabled())
+    {
+        // 失能与清错每周期重试，无需推进状态。
+        SendControlFrame(DM_CMD_DISABLE, 8);
+    }
+#ifdef ENABLE_DM_MOTOR_AUTO_RECOVER
+    if (clear_error)
+        SendControlFrame(DM_CMD_CLEAR_ERROR, 8);
+#endif
 }
 
 void DM_Motor_Driver::CAN_RxCallback(const CAN_Frame_t* frame)
@@ -287,10 +355,12 @@ void DM_Motor_Driver::CAN_RxCallback(const CAN_Frame_t* frame)
     if (!(frame->dlc == 8 && !frame->is_ext))
         return;
 
+    const uint32_t now_ms = osKernelGetTickCount();
     TASK_CRITICAL
     {
         std::memcpy(&feedback_raw, frame->data, 8);
         ever_rx = true;
+        last_feedback_time_ms = now_ms;
 
         motor_error_state = feedback_raw.err != 0 && feedback_raw.err != 1;
     }

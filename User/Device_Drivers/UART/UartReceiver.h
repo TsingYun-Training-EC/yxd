@@ -24,6 +24,10 @@ private:
     uint32_t receive_start_time = 0;  // 开始接收时间
     bool online_flag = false;         // 在线标志
 
+    uint32_t error_count = 0;          // 累计错误次数
+    uint32_t last_error_code = 0;      // 最近一次错误码 (HAL_UART_ERROR_xxx)
+    uint32_t last_error_log_time = 0;  // 上次错误日志输出时间
+
 public:
     UartReceiver()
     {
@@ -90,9 +94,11 @@ private:
 
     void RxCpltCallback();
     void RxEventCallback(uint16_t size);
+    void RxErrorCallback(uint32_t error_code);
 
     static void RxCpltCallback_Wrapper(void* context);
     static void RxEventCallback_Wrapper(void* context, uint16_t size);
+    static void RxErrorCallback_Wrapper(void* context, uint32_t error_code);
 };
 
 #endif  // UART_RECEIVER_H

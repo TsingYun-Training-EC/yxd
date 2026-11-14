@@ -328,9 +328,7 @@ hold explicit before calling the code. */
 #ifndef traceTASK_SWITCHED_IN
 	/* Called after a task has been selected to run.  pxCurrentTCB holds a pointer
 	to the task control block of the selected task. */
-    #define traceTASK_SWITCHED_IN()              \
-        extern void TaskStackGuard_Update(void); \
-        TaskStackGuard_Update();
+	#define traceTASK_SWITCHED_IN()
 #endif
 
 #ifndef traceINCREASE_TICK_COUNT

@@ -2,6 +2,7 @@
 #define FREQ_COUNTER_H
 
 #include <cstdint>
+#include "cmsis_os2.h"
 #include "IRQ.h"
 #include "PreciseTime.h"
 
@@ -12,21 +13,29 @@ class FreqCounter
 {
 public:
     /**
-     * @brief 滤波时间常数
-     * @details 越大越平滑，响应越慢
-     * @details 默认参数的阶跃响应大约在1s左右
+     * @brief 滤波时间常数 (τ)
      */
     float filter_tau = 0.1f;
 
 private:
     uint32_t event_cnt = 0;
-    float last_time = 0.0f;
+    uint32_t last_tick = 0;
     uint32_t last_cnt = 0;
     float filtered_freq = 0.0f;
 
 public:
     FreqCounter()
     {
+    }
+
+    /**
+     * @brief 根据预期频率自动设置滤波参数
+     * @param expect_freq 预期事件频率 (Hz)
+     * @param relative_error 抖动误差接受范围 (相对值, 0~1)
+     */
+    void set_expectation(float expect_freq, float relative_error = 0.1)
+    {
+        filter_tau = 1.0f / (2.0f * expect_freq * relative_error * relative_error);
     }
 
     /**
@@ -70,17 +79,22 @@ public:
 private:
     void update()
     {
-        float now_time = PreciseTime();
+        uint32_t now_tick = PreciseTime_Us();
 
-        float dt_sec = (now_time - last_time) * 0.001f;
-        uint32_t dc = event_cnt - last_cnt;
+        if (now_tick != last_tick)
+        {
+            uint32_t dt_us = now_tick - last_tick;
+            uint32_t dc = event_cnt - last_cnt;
 
-        float freq_raw = (float)dc / dt_sec;
-        float alpha = dt_sec / (filter_tau + dt_sec);
-        filtered_freq = alpha * freq_raw + (1.0f - alpha) * filtered_freq;
+            float freq_raw = (float)dc / (dt_us * 1e-6f);
 
-        last_time = now_time;
-        last_cnt = event_cnt;
+            float dt_sec = dt_us * 1e-6f;
+            float alpha = dt_sec / (filter_tau + dt_sec);
+            filtered_freq = alpha * freq_raw + (1.0f - alpha) * filtered_freq;
+
+            last_tick = now_tick;
+            last_cnt = event_cnt;
+        }
     }
 };
 

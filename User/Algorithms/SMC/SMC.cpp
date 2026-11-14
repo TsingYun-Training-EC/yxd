@@ -57,6 +57,7 @@ void SMC::SetPara(const SMC_Para_t& para)
     Error_Epsilon = para.error_epsilon;
     D_T = para.d_t > 0.0f ? para.d_t : 0.001f;
     Boundary_Layer = para.boundary_layer;
+    K_Acc = para.k_acc;
 }
 
 void SMC::Set_Target(float __Target) { Target = __Target; }
@@ -108,7 +109,8 @@ void SMC::TIM_Adjust_PeriodElapsedCallback(float target_dot, float target_ddot)
     const float sliding_surface_dot = -Epsilon * Saturation(sliding_surface) - K * sliding_surface;
     const float nonlinear_term = C * exponent * std::pow(error_magnitude, exponent - 1.0f) * error_dot;
 
-    Out = J * (target_ddot + sliding_surface_dot - nonlinear_term);
+    Out = J * (sliding_surface_dot - nonlinear_term);
+    Out += target_ddot * K_Acc;
     if (U_Max > 0.0f)
         Math_Constrain(&Out, -U_Max, U_Max);
 

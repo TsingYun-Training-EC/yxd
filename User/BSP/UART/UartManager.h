@@ -8,7 +8,9 @@ constexpr size_t UART_MAX_COUNT = 10;
 using RxCpltCallback = void(void* context);
 using RxEventCallback = void(void* context, uint16_t size);
 using RxAbortCallback = void(void* context);
+using RxErrorCallback = void(void* context, uint32_t error_code);
 using TxCpltCallback = void(void* context);
+using TxErrorCallback = void(void* context, uint32_t error_code);
 
 /**
  * @brief UART Rx设备
@@ -22,6 +24,7 @@ struct UartRxDevice
     RxCpltCallback* rx_cplt_callback = nullptr;    // Rx接收完毕回调函数
     RxEventCallback* rx_event_callback = nullptr;  // Rx事件回调函数 (空闲中断)
     RxAbortCallback* rx_abort_callback = nullptr;  // Rx中止接收回调函数
+    RxErrorCallback* rx_error_callback = nullptr;  // Rx错误回调函数
 
     bool StartReceive(uint8_t* buffer, size_t length);          // 开启接收
     bool StartIdleReceive(uint8_t* buffer, size_t max_length);  // 开启空闲中断接收
@@ -37,8 +40,9 @@ struct UartTxDevice
     uint32_t uart_id = 0;                 // UART端口编号 (UARTx/USARTx)
     UART_HandleTypeDef* huart = nullptr;  // UART句柄 (注册后由UartManager负责填写)
 
-    void* context = nullptr;                     // 上下文指针
-    TxCpltCallback* tx_cplt_callback = nullptr;  // Tx发送完毕回调函数
+    void* context = nullptr;                       // 上下文指针
+    TxCpltCallback* tx_cplt_callback = nullptr;    // Tx发送完毕回调函数
+    TxErrorCallback* tx_error_callback = nullptr;  // Tx错误回调函数
 
     bool StartTransmit(const uint8_t* buffer, size_t length);  // 发送数据
     bool IsTxBusy();                                           // 判断是否正在发送
@@ -82,6 +86,8 @@ public:
     void UartRxAbortCallback(UART_HandleTypeDef* huart);
 
     void UartTxCpltCallback(UART_HandleTypeDef* huart);
+
+    void UartErrorCallback(UART_HandleTypeDef* huart, uint32_t error_code);
 
 private:
     UartRoute* GetRoute(UART_HandleTypeDef* huart, bool create_if_nonexist);
