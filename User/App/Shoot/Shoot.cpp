@@ -11,6 +11,8 @@ void Shoot::Init(const Shoot_Para& para)
     this->para.motor_para.power_type = PowerType::AmmoBooster;
 
     motor.Init(para.driver_para, this->para.motor_para, para.pid, "Loader");
+
+    shoot_freq_counter.set_expectation(10.0f, 0.1);
 }
 
 void Shoot::Service(uint32_t)
@@ -166,6 +168,18 @@ void Shoot::Service_Feedback()
         .current_heat = current_heat,
         .is_blocked = state == ShootState::Block
     });
+
+    static uint32_t last_log_time = 0;
+    uint32_t now_time = HAL_GetTick();
+    if (now_time - last_shoot_time <= 2000 && now_time - last_log_time >= 500)
+    {
+        if (shoot_judge_in.available())
+            elog_verbose("Shoot", "Shoot freq=%.1fHz (judge)", shoot_judge_in->shoot_freq_hz);
+        else
+            elog_verbose("Shoot", "Shoot freq=%.1fHz (local, maybe inaccurate)", shoot_freq_counter.frequency());
+
+        last_log_time = now_time;
+    }
 }
 
 bool Shoot::IsShootAllowedNow()
@@ -189,5 +203,5 @@ void Shoot::ShootOneBullet()
     current_heat_local += para.heat_per_bullet;  // 本地热量累积
     shoot_freq_counter.trigger();                // 频率统计
 
-    elog_info("Shoot", "Shoot total=%d freq=%.2fHz", (int)shoot_freq_counter.total_count(), shoot_freq_counter.frequency());
+    elog_verbose("Shoot", "Shoot one bullet, target_angle=%.2f, total=%d", target_angle, (int)shoot_freq_counter.total_count());
 }
