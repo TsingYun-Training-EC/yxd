@@ -25,4 +25,10 @@ constexpr float STACK_WATERMARK_WARN_THRESHOLD = 0.75f;  // 任务栈水位警�
 
 #define ENABLE_CUSTOM_HEALTH_CHECK  // 启用各任务自定义的自检逻辑
 
+/*
+ * Messaging错误检查配置
+ */
+
+#define CHECK_UNREFRESHED_INPUT_ACCESS  // 访问未刷新的消息输入接口时断言失败
+
 #endif  // DEBUG_CONFIG_H
