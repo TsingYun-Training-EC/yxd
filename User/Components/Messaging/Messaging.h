@@ -7,6 +7,7 @@
 #include <optional>
 #include <functional>
 #include <cstdlib>
+#include "Debug_Config.h"
 
 uint32_t GetMessagingTimestamp();  // 获取消息时间戳
 
@@ -365,6 +366,10 @@ private:
     std::optional<Message<T>> cache = std::nullopt;  // 数据缓存
     bool is_updated = false;                         // 数据是否有更新
 
+#ifdef CHECK_UNREFRESHED_INPUT_ACCESS
+    bool ever_refreshed = false;  // 是否调用过refresh()
+#endif
+
 public:
     Input()
     {
@@ -403,6 +408,10 @@ public:
      */
     Input& refresh()
     {
+#ifdef CHECK_UNREFRESHED_INPUT_ACCESS
+        ever_refreshed = true;
+#endif
+
         if (topic == nullptr)
         {
             clearCache();
@@ -438,6 +447,8 @@ public:
      */
     bool updated() const
     {
+        accessCheck();
+
         return is_updated;
     }
 
@@ -447,6 +458,8 @@ public:
      */
     bool available() const
     {
+        accessCheck();
+
         return cache.has_value();
     }
 
@@ -466,6 +479,8 @@ public:
      */
     const T& operator*() const
     {
+        accessCheck();
+
         assert(available());
         return cache.value().data;
     }
@@ -477,6 +492,8 @@ public:
      */
     const T* operator->() const
     {
+        accessCheck();
+
         assert(available());
         return &cache.value().data;
     }
@@ -488,6 +505,8 @@ public:
      */
     std::optional<std::reference_wrapper<const T>> read() const
     {
+        accessCheck();
+
         return available() ? std::cref(cache.value().data) : std::nullopt;
     }
 
@@ -498,6 +517,8 @@ public:
      */
     const T& getOrDefault(const T& default_value) const
     {
+        accessCheck();
+
         return available() ? cache.value().data : default_value;
     }
 
@@ -508,6 +529,8 @@ public:
      */
     uint32_t timestamp() const
     {
+        accessCheck();
+
         assert(available());
         return cache.value().timestamp;
     }
@@ -517,6 +540,13 @@ private:
     {
         cache = std::nullopt;
         is_updated = false;
+    }
+
+    void accessCheck() const
+    {
+#ifdef CHECK_UNREFRESHED_INPUT_ACCESS
+        assert(ever_refreshed);
+#endif
     }
 
 public:
