@@ -32,7 +32,8 @@ struct Shoot_Para
 
     float alpha = 0.95f;  // 高低通互补滤波权重 (本地热量/裁判系统热量)
 
-    uint32_t shoot_min_duration = 50;  // 最小发射间隔时间 (ms)
+    uint32_t shoot_min_duration = 50;     // 最小发射间隔时间 (ms)
+    float shoot_freq_degrade_range = 50;  // (热量上限-当前热量)小于该值时，开始逐渐降低弹频
 };
 
 /**

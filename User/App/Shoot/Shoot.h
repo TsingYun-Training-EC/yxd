@@ -60,6 +60,8 @@ private:
 
     void Service_Feedback();
 
+    uint32_t GetShootMinDuration();
+
     bool IsShootAllowedNow();
 
     void ShootOneBullet();

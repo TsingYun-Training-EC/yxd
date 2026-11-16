@@ -66,6 +66,7 @@ void Shoot::Service_HeatCalc()
 
         // 互补滤波: 本地热量(高通), 裁判系统热量(低通)
         current_heat = para.alpha * current_heat_local + (1.0f - para.alpha) * judge_data.current_heat;
+        current_heat = std::max(current_heat, shoot_judge_in->current_heat);  // 保底: 估计热量不应小于裁判系统反馈热量
     }
     else
     {
@@ -161,13 +162,7 @@ void Shoot::Service_FSM()
 void Shoot::Service_Feedback()
 {
     feedback_out.setExpiry(10);
-    feedback_out.write({
-        .working = state != ShootState::None,
-        .count = shoot_freq_counter.total_count(),
-        .current_freq = shoot_freq_counter.frequency(),
-        .current_heat = current_heat,
-        .is_blocked = state == ShootState::Block
-    });
+    feedback_out.write({.working = state != ShootState::None, .count = shoot_freq_counter.total_count(), .current_freq = shoot_freq_counter.frequency(), .current_heat = current_heat, .is_blocked = state == ShootState::Block});
 
     static uint32_t last_log_time = 0;
     uint32_t now_time = HAL_GetTick();
@@ -182,10 +177,27 @@ void Shoot::Service_Feedback()
     }
 }
 
+uint32_t Shoot::GetShootMinDuration()
+{
+    // 接近热量上限时: 射击间隔在满速与持续射频间插值
+    if (current_heat > heat_limit - para.shoot_freq_degrade_range)
+    {
+        float k = (heat_limit - current_heat) / para.shoot_freq_degrade_range;
+        float stable_freq = heat_cooldown / para.heat_per_bullet;
+        uint32_t min_duration = std::ceil(para.shoot_min_duration + k * (1000.0f / stable_freq - para.shoot_min_duration));
+        min_duration = std::min(min_duration, para.shoot_min_duration);
+        return min_duration;
+    }
+    else
+    {
+        return para.shoot_min_duration;
+    }
+}
+
 bool Shoot::IsShootAllowedNow()
 {
     // 两次发射间隔不得过短
-    if (HAL_GetTick() - last_shoot_time < para.shoot_min_duration)
+    if (HAL_GetTick() - last_shoot_time < GetShootMinDuration())
         return false;
 
     // 不得热量超限
