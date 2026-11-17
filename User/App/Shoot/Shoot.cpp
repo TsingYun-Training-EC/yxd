@@ -25,6 +25,7 @@ void Shoot::Service(uint32_t)
     Service_Feedback();
 
     Plot_Set("Loader", {motor.target.angle, motor.feedback.angle, motor.feedback.intensity});
+    Plot_Set("ShootHeat", {current_heat, heat_limit});
 }
 
 bool Shoot::HealthCheck()
