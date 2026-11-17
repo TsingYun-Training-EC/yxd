@@ -1,6 +1,8 @@
 #ifndef JUDGE_UTIL_H
 #define JUDGE_UTIL_H
 
+#include <cstdint>
+#include <cstring>
 #include "Judge_Para.h"
 
 /**
