@@ -1,5 +1,6 @@
 #include "StopMode.h"
 
+#include <cassert>
 #include "Motor_GlobalFlag.h"
 #include "BoardLinkTask.h"
 #include "elog.h"
