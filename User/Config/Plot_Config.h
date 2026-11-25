@@ -11,9 +11,11 @@
 
 /*
  * 绘图模块选择
- * 在这里填写需要绘图的模块名
+ * 在这里填写需要绘图的模块名 (如需默认关闭，则设为{nullptr})
+ * 各模块的数据将按顺序组成各绘图通道
+ * 程序运行过程中，也可使用"plot module1 module2 ..."指令修改绘图模块
  */
-inline const char* PLOT_MODULE_NAME = "MyModule";
+inline const char* PLOT_MODULES[] = {nullptr};
 
 /*
  * 上位机软件选择
@@ -30,6 +32,7 @@ inline const char* PLOT_MODULE_NAME = "MyModule";
 // #define PLOT_USE_UART                 // 使用UART与上位机通信
 constexpr uint32_t PLOT_UART_ID = 1;  // 绘图UART端口号
 
-constexpr size_t PLOT_CHANNELS_MAX_N = 16;  // 通道数量上限
+constexpr size_t PLOT_MODULES_MAX_N = 4;   // 绘图模块数上限
+constexpr size_t PLOT_CHANNELS_MAX_N = 8;  // 每个模块通道数量上限
 
 #endif  // PLOT_CONFIG_H

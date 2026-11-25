@@ -39,10 +39,15 @@ void MyLog_Init()
     MyLog_ResetLevel();
 }
 
-void MyLog_ResetLevel()
+void MyLog_ClearLevel()
 {
     s_tag_count = 0;
     s_default_log_level = LogLevel::Info;
+}
+
+void MyLog_ResetLevel()
+{
+    MyLog_ClearLevel();
 
     for (uint32_t i = 0; i < std::size(VERBOSE_LOG_MODULES); i++)
     {
@@ -63,7 +68,14 @@ void MyLog_SetTagLevel(const char* tag, LogLevel level)
         }
     }
 
-    s_tag_levels[s_tag_count++] = {tag_hash, level};
+    if (s_tag_count < MYLOG_TAG_SLOTS)
+    {
+        s_tag_levels[s_tag_count++] = {tag_hash, level};
+    }
+    else
+    {
+        elog_warn("Logging", "Log tag slots are full.");
+    }
 }
 
 void MyLog_SetDefaultLevel(LogLevel level)
@@ -71,7 +83,7 @@ void MyLog_SetDefaultLevel(LogLevel level)
     s_default_log_level = level;
 }
 
-static void MyLog_Write(const char* data, size_t data_length)
+void MyLog_Write(const char* data, size_t data_length)
 {
 #ifdef LOG_OUTPUT_USE_RTT
 
@@ -147,5 +159,19 @@ void MyLog_Output(const char* tag, uint32_t tag_hash, LogLevel level, const char
     }
 
 cleanup:
+    va_end(fmt_args);
+}
+
+void MyLog_PrintfDirect(const char* fmt, ...)
+{
+    va_list fmt_args;
+    va_start(fmt_args, fmt);
+
+    TASK_CRITICAL
+    {
+        uint32_t buf_cnt = std::vsnprintf(s_log_line_buf, MYLOG_LINE_BUF_SIZE, fmt, fmt_args);
+        MyLog_Write(s_log_line_buf, buf_cnt);
+    }
+
     va_end(fmt_args);
 }

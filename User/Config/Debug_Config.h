@@ -31,4 +31,10 @@ constexpr float STACK_WATERMARK_WARN_THRESHOLD = 0.75f;  // 任务栈水位警�
 
 #define CHECK_UNREFRESHED_INPUT_ACCESS  // 访问未刷新的消息输入接口时断言失败
 
+/*
+ * 调试指令配置
+ */
+
+#define ENABLE_DEBUG_COMMAND  // 是否启用调试指令
+
 #endif  // DEBUG_CONFIG_H

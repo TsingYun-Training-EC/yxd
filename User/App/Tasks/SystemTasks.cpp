@@ -8,6 +8,8 @@
 #include "Plot.h"
 #include "Judge.h"
 #include "PreciseTime.h"
+#include "DebugCmd.h"
+#include "Commands.h"
 
 void CANTask_Service(uint32_t now_ms)
 {
@@ -23,6 +25,18 @@ void CANTask_Service(uint32_t now_ms)
 constexpr TaskPara CANTask_Para = {
     .period_ms = 1,
     .stack_words = 2048,
+    .priority = kPriorityFeedbackBus
+};
+
+static void DebugTask_Service(uint32_t now_ms)
+{
+    Plot_Service(now_ms);
+    DebugCmd_HandleReceivers(now_ms);
+}
+
+constexpr TaskPara DebugTask_Para = {
+    .period_ms = 1,
+    .stack_words = 512,
     .priority = kPriorityFeedbackBus
 };
 
@@ -45,14 +59,18 @@ void SystemTasks_Init()
     // 初始化急停服务
     AddTask(StopMode::stop, "StopModeTask");
 
-    // 初始化绘图服务
-    Plot_Init();
-
     // 初始化裁判系统通信
 #if defined(JUDGE_NORMAL) || defined(JUDGE_TRANSMISSION)
     Judge::judge.Init();
     AddTask(Judge::judge, "JudgeTask");
 #endif
+
+    // 初始化绘图&调试指令服务，合并为一个RTOS任务
+    Plot_Init();
+    DebugCmd_InitReceivers();
+    Init_Commands();
+
+    AddTask(DebugTask_Service, "DebugTask", DebugTask_Para);
 }
 
 void Tasks_Init()

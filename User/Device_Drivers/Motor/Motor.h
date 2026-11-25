@@ -2,8 +2,7 @@
 #define MOTOR_H
 
 #include <cassert>
-#include "Motor_Para.h"
-#include "Motor_Data.h"
+#include "Motor_Base.h"
 #include "Driver_math.h"
 #include "Motor_GlobalFlag.h"
 #include "elog.h"
@@ -23,7 +22,7 @@
  * @tparam TFilter 滤波器类型
  */
 template<typename TDriver, template<typename...> typename TController = Torque_Controller, typename TFilter = None_Filter>
-class Motor
+class Motor : public Motor_Base
 {
 private:
     using Controller = TController<TDriver>;
@@ -80,6 +79,8 @@ public:
     Motor(const Motor&) = delete;
     Motor(Motor&&) = delete;
 
+    ~Motor() override = default;
+
     /**
      * @brief 初始化电机
      * @param driver_para 驱动层参数
@@ -123,7 +124,7 @@ public:
         first_enter = true;
 
         // 注册到全局电机表
-        Motor_GlobalRegister(this, MotorTask_Service_Wrapper);
+        Motor_GlobalRegister(this);
 
         initialized = true;
     }
@@ -139,37 +140,11 @@ public:
         control.RefreshPara(control_para);
     }
 
-    /**
-     * @brief 判断电机是否在线 (通讯是否正常)
-     * @return 电机是否在线
-     */
-    bool Online() const
-    {
-        assert(initialized);
-
-        return motor_feedback.online;
-    }
-
-    /**
-     * @brief 判断电机是否已使能
-     * @details 失能状态下，控制算法不工作，电机无输出，但可照常读取反馈
-     * @details 电机使能受SetEnabled()函数和全局使能标志控制，只有二者同时使能时，电机才会使能
-     * @return 电机是否已使能
-     */
-    bool Enabled() const
+    bool Enabled() const override
     {
         assert(initialized);
 
         return enabled && Global_MotorEnabled();
-    }
-
-    /**
-     * @brief 判断电机是否正在工作 (在线+使能)
-     * @return 是否正在工作
-     */
-    bool Working() const
-    {
-        return Online() && Enabled();
     }
 
     /**
@@ -208,13 +183,24 @@ public:
         ext_angle_feedback = angle_feedback;
     }
 
-    /**
-     * @brief 获取电机特性参数
-     * @return 电机特性参数
-     */
-    const Motor_Trait_t& GetMotorTrait() const
+    const Motor_Para_t& GetMotorPara() const override
+    {
+        return motor_para;
+    }
+
+    const Motor_Trait_t& GetMotorTrait() const override
     {
         return motor_trait;
+    }
+
+    const Motor_Feedback_t& GetFeedback() const override
+    {
+        return feedback;
+    }
+
+    const char* GetName() const override
+    {
+        return name;
     }
 
     /**
@@ -309,8 +295,8 @@ public:
 #undef ENABLE_IF_TORQUE_CONTROLLER
 #undef ENABLE_IF_INTENSITY
 
-private:
-    void MotorTask_Service()
+public:
+    void MotorTask_Service() override
     {
         assert(initialized);
 
@@ -356,8 +342,11 @@ private:
             {
                 AngleLimit();
             }
+        }
 
-            // 驱动层执行控制
+        // 驱动层执行控制
+        if (Working() && !force_disable_flag)
+        {
             driver.Control();
         }
         else
@@ -368,12 +357,7 @@ private:
         last_working = Working();
     }
 
-    static void MotorTask_Service_Wrapper(void* context)
-    {
-        auto* motor = (Motor*)context;
-        motor->MotorTask_Service();
-    }
-
+private:
     /**
      * @brief 更新反馈数据
      */
