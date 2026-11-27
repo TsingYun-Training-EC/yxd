@@ -131,7 +131,8 @@ def eprint(*args, **kwargs) -> None:
     if _console is not None:
         _console.write_line(' '.join(str(a) for a in args), sys.stderr)
         return
-    print(*args, file=sys.stderr, **kwargs)
+    print(_RESET + ' '.join(str(a) for a in args), file=sys.stderr,
+          **kwargs)
 
 
 # ── console with a self-drawn input line ───────────────────────────────────
@@ -230,7 +231,7 @@ class Console:
             if redraw:
                 stream.write('\r' + ' ' * (self._PROMPT_WIDTH +
                                            len(self._pending)) + '\r')
-            stream.write(text + '\n')
+            stream.write(_RESET + text + '\n')
             if redraw:
                 stream.write(self._PROMPT + self._pending)
             stream.flush()
@@ -301,7 +302,7 @@ def out_line(text: str) -> None:
     if _console is not None:
         _console.write_line(text, sys.stdout)
     else:
-        print(text, flush=True)
+        print(_RESET + text, flush=True)
 
 
 def _raise_interrupt() -> None:
