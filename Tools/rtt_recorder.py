@@ -1487,6 +1487,30 @@ class OpenOCDServer:
                     continue
                 if is_error and text.lower().startswith('error'):
                     self._error_count += 1
+                # One-shot on-site hint: OpenOCD failing to read an RTT
+                # up-channel almost always means the target was NOT running
+                # when this server started (or an old control block from a
+                # previously flashed firmware is still sitting in RAM).
+                # The error-burst auto-restart below cannot fix that, so say
+                # so explicitly instead of silently restarting forever.
+                if (('Failed to read from up-channel' in text
+                     or 'Failed to read memory at 0x' in text)
+                        and not getattr(self, '_rtt_hint_shown', False)):
+                    self._rtt_hint_shown = True
+                    eprint(
+                        f'{_YELLOW}[REC] 提示：OpenOCD 读 RTT 缓冲区失败。'
+                        f'通常是「启动本服务时板子没上电/没跑起来」或'
+                        f'「改宏重烧后 RAM 残留旧版控制块」。{_RESET}')
+                    eprint(
+                        f'{_YELLOW}[REC] 处理：板子完整断电 ≥5 秒 → 上电确认'
+                        f'电源灯亮/电机在动 → 再重启本服务；单纯重启服务无效。'
+                        f'{_RESET}')
+                # Surface OpenOCD's own diagnostics.  They used to be
+                # swallowed entirely, which made "port is listening but no
+                # RTT data arrives" impossible to diagnose from this window:
+                # the control-block search result and target errors are the
+                # only reliable way to tell a dead target from a dead server.
+                eprint(f'{_CYAN}[OCD]{_RESET} {text}')
         except Exception:
             pass            # cancellation propagates (CancelledError is not
                             # an Exception subclass since Python 3.8)

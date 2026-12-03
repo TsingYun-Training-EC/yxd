@@ -6,11 +6,11 @@
 
 ## 文档
 
-[**Wiki链接**](https://github.com/TsingYun-RoboMaster/TsingYun_Electronic_Control_Framework_RTOS/wiki)
+[**Wiki链接**](https://github.com/TsingYun-Training-EC/TsingYun_Electronic_Control_Framework_RTOS/wiki)
 
 本仓库的文档由GitHub Wiki统一管理。
 
-[**电控工具仓库**](https://github.com/TsingYun-RoboMaster/Electronic_Control_Toolsets): Skills等
+[**电控工具仓库**](https://github.com/TsingYun-Training-EC/Electronic_Control_Toolsets): Skills等
 
 使用脚本一键将Wiki, Skills同步到当前目录下:
 

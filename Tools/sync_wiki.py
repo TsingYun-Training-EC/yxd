@@ -14,10 +14,10 @@ from pathlib import Path
 
 # ── 常量 ────────────────────────────────────────────────────────────────────
 
-REPO_URL = "https://github.com/TsingYun-RoboMaster/TsingYun_Electronic_Control_Framework_RTOS.wiki.git"
+REPO_URL = "https://github.com/TsingYun-Training-EC/TsingYun_Electronic_Control_Framework_RTOS.wiki.git"
 ROOT = Path(__file__).resolve().parent.parent  # 仓库根目录，任意 CWD 运行均正确
 WIKI_DIR = ROOT / "Wiki"
-SKILLS_CMD = "npx skills add TsingYun-RoboMaster/Electronic_Control_Toolsets -y"
+SKILLS_CMD = "npx skills add TsingYun-Training-EC/Electronic_Control_Toolsets -y"
 
 # ── 辅助函数 ────────────────────────────────────────────────────────────────
 

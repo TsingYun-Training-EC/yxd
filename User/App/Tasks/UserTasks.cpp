@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "BMI088.h"
+#include "MotorTest.h"
 #include "TaskManager.h"
 #include "TestingFunction.h"
 #include "spi.h"
@@ -14,6 +15,8 @@
  */
 
 BMI088 imu{};
+
+MotorTest motor_test{};  // 电机闭环测试 (培训作业)
 
 void User_TaskInstance_Init()
 {
@@ -30,6 +33,10 @@ void User_TaskInstance_Init()
     imu.gyro_cs_pin = GPIO_PIN_3;
     imu.Init();
     AddTask(imu, "IMUTask");
+
+    // 电机闭环测试: 参数见 MotorTest_Para.h
+    motor_test.Init(MOTOR_TEST_PARA);
+    AddTask(motor_test, "MotorTestTask");
 }
 
 #pragma endregion

@@ -15,7 +15,7 @@
  * 各模块的数据将按顺序组成各绘图通道
  * 程序运行过程中，也可使用"plot module1 module2 ..."指令修改绘图模块
  */
-inline const char* PLOT_MODULES[] = {nullptr};
+inline const char* PLOT_MODULES[] = {"MotorTest"};
 
 /*
  * 上位机软件选择

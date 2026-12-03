@@ -73,6 +73,11 @@ foreach(HEADER_FILE ${USER_HEADER_FILES})
 endforeach()
 list(REMOVE_DUPLICATES USER_INCLUDE_DIRECTORIES)
 
+# 占位目标（见 cmake/stm32cubemx-wrapper/CMakeLists.txt）已被 EXCLUDE_FROM_ALL，
+# 不会参与默认构建，但仍会出现在 compile_commands.json 里。给它补上 User 头文件路径，
+# 避免 CLion 索引其 main.c 时标红 "User_main.h: No such file"。
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${USER_INCLUDE_DIRECTORIES})
+
 # 函数: 创建一个构建目标
 function(CreateTarget target_name)
     add_executable(${target_name})
@@ -118,5 +123,5 @@ target_compile_definitions(ChassisBoard PRIVATE
 )
 
 # 单板构建目标
-# CreateTarget(SingleBoard)
-# target_compile_definitions(SingleBoard PRIVATE SINGLE_BOARD)
+CreateTarget(SingleBoard)
+target_compile_definitions(SingleBoard PRIVATE SINGLE_BOARD)
